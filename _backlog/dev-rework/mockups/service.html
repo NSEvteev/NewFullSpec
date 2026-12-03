@@ -232,38 +232,23 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .facts .more { margin-left: var(--s-2); }
 
 /* разделы: заголовок с числом и чертой, без рамки вокруг раздела */
-.sections { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-8) var(--s-6); align-items: start; }
-.sec { grid-column: span var(--span, 12); min-width: 0; }
+/* разделы идут один под другим, каждый во всю ширину документа: рядом два раздела не стоят */
+.sections { display: block; }
+.sec { min-width: 0; }
+.sec + .sec { margin-top: var(--s-8); }
 .sec-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4); padding: var(--s-4) 0; border-top: 1px solid var(--ink); }
 .sec-h h2 { margin: 0; font-size: 1.27rem; line-height: 1.25; font-weight: 600; white-space: nowrap; }
 .sec-h h2 .cnt { margin-left: var(--s-3); font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .sec-h .note { font-size: 13px; color: var(--ink-3); }
-.grid { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: var(--s-6); align-items: start; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr)); gap: var(--s-6); align-items: start; }
+/* блок с длинной таблицей — во всю ширину раздела */
+.grid > .wide { grid-column: 1 / -1; }
 .grid > .blk, .grid > .scheme { margin: 0; }
 .grid .blk .bd > p { max-width: 64ch; }
 .grid .dl dd { max-width: 62ch; }
 .grid .auto .row2 > span:not(.lbl):not(.mono) { max-width: 66ch; }
 
-#links, #methods { --cols: 3; }
-#storage { --span: 8; --cols: 2; }
-#jobs { --span: 4; }
-#settings { --span: 8; }
-#problems { --span: 4; }
-#processes { --cols: 2; }
-@media (min-width: 2200px) {
-  #storage { --span: 6; }
-  #jobs, #settings { --span: 3; }
-  #problems { --span: 4; }
-  #processes { --span: 8; }
-}
-@media (min-width: 3000px) {
-  .sections { grid-template-columns: repeat(10, minmax(0, 1fr)); }
-  #links { --span: 10; --cols: 5; }
-  #methods { --span: 6; }
-  #storage { --span: 4; }
-  #jobs, #settings, #problems { --span: 2; }
-  #processes { --span: 4; }
-}
+@media (min-width: 1500px) { #settings .blk { grid-column: span 2; } }
 
 /* связи: схема и блоки одной высоты в ряду */
 .links { align-items: stretch; }
@@ -307,7 +292,7 @@ a.node:hover, .node.is-on { border-color: var(--ink); }
 .scheme .auto .row2 > .lbl { flex-basis: 100%; }
 .scheme .auto .row2 + .row2 { margin-top: var(--s-4); }
 @media (min-width: 3000px) {
-  .links > .scheme { grid-column: auto; }
+  .links > .scheme { grid-column: span 2; }
   .scheme { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   .scheme .auto { grid-column: 1; grid-row: 3; padding: var(--s-3) var(--s-5); border-left: 0; border-top: 1px dashed var(--rule-2); border-radius: 0 0 var(--r-sheet) var(--r-sheet); }
   .scheme .auto .row2 > .lbl { flex-basis: auto; }
@@ -349,6 +334,18 @@ a.node:hover, .node.is-on { border-color: var(--ink); }
 .cut .flag { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); margin-top: var(--s-1); font-size: 13.5px; }
 
 .doc-end { margin-top: var(--s-8); padding-top: var(--s-4); border-top: 1px solid var(--ink); font-size: 13px; color: var(--ink-3); }
+
+/* длинная таблица: колонки списком в несколько столбцов; сначала первые 12 и поиск, кнопка открывает все */
+.colbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
+.colfind input { height: 28px; width: 21rem; font: inherit; font-size: 13.5px; padding: 0 var(--s-3); border: 1px solid var(--rule-2); border-radius: var(--r-field); background: var(--bg); color: var(--ink); }
+.colfind input::placeholder { color: var(--ink-3); }
+.more { margin-left: auto; border: 1px solid var(--rule-2); border-radius: var(--r-field); background: var(--sheet); padding: 3px var(--s-4); font-size: 13px; color: var(--ink); cursor: pointer; }
+.more:hover { border-color: var(--ink); }
+.collist { columns: 25rem; column-gap: var(--s-7); column-rule: 1px solid var(--rule); font-size: 13.5px; }
+.collist .cr { break-inside: avoid; display: grid; grid-template-columns: 10.5rem 6rem minmax(0, 1fr); gap: var(--s-3); padding: 5px 0; border-bottom: 1px solid var(--rule); }
+.collist .cr .c { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.collist .cr .t { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.collist .cr[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -404,7 +401,7 @@ a.node:hover, .node.is-on { border-color: var(--ink); }
   <ul><li><a href="#"><svg class="ic"><use href="#i-process"/></svg>Обновление цен<span class="n">4</span></a></li></ul>
   <h2>Сервисы</h2>
   <ul>
-    <li><a href="service.html" aria-current="page"><svg class="ic"><use href="#i-service"/></svg>orders<span class="n">14</span></a></li>
+    <li><a href="service.html" aria-current="page"><svg class="ic"><use href="#i-service"/></svg>orders<span class="n">15</span></a></li>
     <li><a href="#"><svg class="ic"><use href="#i-app"/></svg>web<span class="n">6</span></a></li>
     <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>catalog<span class="n">7</span></a></li>
     <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>stock<span class="n">5</span></a></li>
@@ -421,7 +418,7 @@ a.node:hover, .node.is-on { border-color: var(--ink); }
 
   <header class="head no-rule" data-type="service">
     <div class="head-top">
-      <h1><span class="mono">orders</span><span class="kind"><svg class="ic"><use href="#i-service"/></svg>сервис · 14 документов</span></h1>
+      <h1><span class="mono">orders</span><span class="kind"><svg class="ic"><use href="#i-service"/></svg>сервис · 15 документов</span></h1>
       <span class="addr" title="Этот документ для Claude: назови адрес — он откроет файл"><span class="mono">md/ASIS/orders/service.md</span>
         <button class="copy" type="button" data-copy="architecture/md/ASIS/orders/service.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></span>
     </div>
@@ -618,7 +615,7 @@ a.node:hover, .node.is-on { border-color: var(--ink); }
 
   <!-- ══ хранилища ══ -->
   <section class="sec" id="storage" aria-labelledby="h-storage">
-    <div class="sec-h"><h2 id="h-storage">Хранилища<span class="cnt">2</span></h2><span class="note">таблицы в своей базе Postgres</span></div>
+    <div class="sec-h"><h2 id="h-storage">Хранилища<span class="cnt">3</span></h2><span class="note">таблицы в своей базе Postgres</span></div>
     <div class="grid">
 
       <article class="blk" id="s-orders" data-type="storage">
@@ -662,6 +659,21 @@ a.node:hover, .node.is-on { border-color: var(--ink); }
           <div class="row2"><span class="lbl">читают</span><a class="key" href="#m-cancel" data-ref="m-cancel">POST /api/v1/orders/{order_id}/cancel</a></div>
         </div>
         <footer><span class="mono">md/ASIS/orders/storage/order-items.md</span><button class="copy" type="button" data-copy="architecture/md/ASIS/orders/storage/order-items.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+      </article>
+
+
+      <article class="blk wide" id="s-daily" data-type="storage">
+        <header><svg class="ic"><use href="#i-db"/></svg><h3 class="mono">order_daily</h3><span class="meta">хранилище · таблица Postgres · 200 колонок</span></header>
+        <div class="bd">
+          <p>Суточные показатели заказов: строка на день, по четыре колонки на каждую категорию товаров. Пример длинной таблицы: колонок 200.</p>
+          <div class="colbar">
+            <label class="colfind"><span class="sr">Найти колонку</span><input type="search" placeholder="Найти колонку по имени или смыслу" id="colfind-daily"></label>
+            <span class="lbl" id="colcount-daily">показано 12 из 200</span>
+            <button type="button" class="more" id="colmore-daily" aria-expanded="false">показать все 200</button>
+          </div>
+          <div class="collist" id="collist-daily" aria-label="Колонки таблицы order_daily: колонка, тип из кода, что значит"></div>
+        </div>
+        <footer><span class="mono">md/ASIS/orders/storage/order-daily.md</span><button class="copy" type="button" data-copy="architecture/md/ASIS/orders/storage/order-daily.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
       </article>
 
     </div>
@@ -767,7 +779,7 @@ a.node:hover, .node.is-on { border-color: var(--ink); }
 
   </div>
 
-  <p class="doc-end">Собрано из 15 документов: сервис и 14 документов его папки. Данные на макете — пример: магазин из проверочной карты.</p>
+  <p class="doc-end">Собрано из 16 документов: сервис и 15 документов его папки. Данные на макете — пример: магазин из проверочной карты.</p>
 </main>
 
 <aside class="rail" aria-label="На этой странице">
@@ -775,7 +787,7 @@ a.node:hover, .node.is-on { border-color: var(--ink); }
   <ul>
     <li><a href="#links" aria-current="true">Связи<span class="n">4</span></a></li>
     <li><a href="#methods">Методы<span class="n">3</span></a></li>
-    <li><a href="#storage">Хранилища<span class="n">2</span></a></li>
+    <li><a href="#storage">Хранилища<span class="n">3</span></a></li>
     <li><a href="#jobs">Фоновая работа<span class="n">1</span></a></li>
     <li><a href="#settings">Настройки<span class="n">6</span></a></li>
     <li><a href="#problems">Проблемы<span class="n">1</span></a></li>
@@ -837,6 +849,45 @@ a.node:hover, .node.is-on { border-color: var(--ink); }
       setTimeout(function () { btn.classList.remove('done'); btn.querySelector('use').setAttribute('href', '#i-copy'); }, 1200);
     });
   });
+})();
+</script>
+<script>
+/* Макет: длинная таблица. Колонки собираются здесь, чтобы не держать 200 строк в файле; данные — пример. */
+(function () {
+  var list = document.getElementById('collist-daily'), find = document.getElementById('colfind-daily'),
+      count = document.getElementById('colcount-daily'), more = document.getElementById('colmore-daily');
+  if (!list) return;
+  var rows = [['day', 'date', 'день, за который посчитано'], ['updated_at', 'timestamptz', 'когда строка пересчитана, UTC']];
+  var kinds = [['orders', 'integer', 'заказов за день'], ['amount', 'numeric', 'сумма заказов, доллары'], ['paid', 'integer', 'оплачено заказов'], ['failed', 'integer', 'брошено заказов']];
+  for (var i = 1; i <= 49; i++) {
+    var n = (i < 10 ? '0' : '') + i;
+    kinds.forEach(function (k) { rows.push(['cat' + n + '_' + k[0], k[1], 'категория ' + n + ': ' + k[2]]); });
+  }
+  rows.push(['total_orders', 'integer', 'всего заказов за день'], ['total_amount', 'numeric', 'вся сумма за день, доллары']);
+  rows.forEach(function (r) {
+    var d = document.createElement('div'); d.className = 'cr';
+    d.innerHTML = '<span class="c"></span><span class="t"></span><span></span>';
+    d.children[0].textContent = r[0]; d.children[1].textContent = r[1]; d.children[2].textContent = r[2];
+    list.appendChild(d);
+  });
+  var all = false, FIRST = 12;
+  function draw() {
+    var q = find.value.trim().toLowerCase(), shown = 0, found = 0;
+    Array.prototype.forEach.call(list.children, function (d, i) {
+      var hit = !q || d.textContent.toLowerCase().indexOf(q) !== -1;
+      if (hit) found++;
+      var show = hit && (all || q || i < FIRST);
+      d.hidden = !show; if (show) shown++;
+    });
+    count.textContent = q ? 'найдено ' + found + ' из ' + rows.length : 'показано ' + shown + ' из ' + rows.length;
+    more.textContent = all ? 'показать первые ' + FIRST : 'показать все ' + rows.length;
+    more.setAttribute('aria-expanded', String(all));
+    more.hidden = !!q;
+  }
+  find.addEventListener('input', draw);
+  more.addEventListener('click', function () { all = !all; draw(); });
+  if (/[?&]cols=all/.test(location.search)) all = true;
+  draw();
 })();
 </script>
 </body>
