@@ -9,3 +9,6 @@
 # (например, .svg) — тоже текст, правило его уже покрывает.
 
 * text=auto eol=lf
+
+# собранные страницы новой карты: дифф не показывать
+tools/new/samples/good/architecture/html/** -diff linguist-generated

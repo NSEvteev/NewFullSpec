@@ -1,0 +1,9 @@
+# Испорченный образец: проверка 6 «шаги» — ссылка «внутри» стрелки ведёт на колонку хранилища, а не на шаг среза.
+# Правка копии чистого образца samples/good/ (пути — от good/). facts — положить факты сервиса из
+# samples/facts/<сервис>.facts.json в md/ASIS/<сервис>/.facts.json; copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/ASIS/_processes/order-delivery.md
+  old: '[delivery: Узнаёт, какие заказы собраны](../delivery/processes/order-delivery.md#ready)'
+  new: '[delivery: Узнаёт, какие заказы собраны](../delivery/storage/shipments.md#status)'

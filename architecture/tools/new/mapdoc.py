@@ -746,6 +746,9 @@ def parse_doc(
         if not stripped:
             listing = None
             continue
+        if stripped.startswith("<!--") and stripped.endswith("-->"):
+            # строка-комментарий — не текст документа: так сборщик помечает собранное «руками не править»
+            continue
         heading = HEADING_RE.match(stripped)
         if not started and not (heading and len(heading.group(1)) == 1):
             errors.append(f"строка {n}: первая строка — не заголовок «# …»")

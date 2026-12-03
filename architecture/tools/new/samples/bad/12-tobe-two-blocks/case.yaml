@@ -1,0 +1,11 @@
+# Испорченный образец: проверка 12 «как-будет» — документ «как будет» стоит в «Документы:» двух блоков.
+# Правка копии чистого образца samples/good/ (пути — от good/). facts — положить факты сервиса из
+# samples/facts/<сервис>.facts.json в md/ASIS/<сервис>/.facts.json; copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/TOBE/blocks/b2.md
+  old: |
+    [Создание заказа](../_processes/order-create.md)
+  new: |
+    [Создание заказа](../_processes/order-create.md) · [orders](../orders/storage/orders.md)

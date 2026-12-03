@@ -944,6 +944,19 @@ def test_generated_pages_do_not_count_as_referrers(tmp_path):
     assert "оглавление" in mapdoc.service_docs(model, "shop")
 
 
+def test_comment_line_is_not_document_text():
+    text = (
+        "<!-- собрано, руками не править -->\n# Лавка\n\n<!-- заметка -->\nЧто это.\n"
+    )
+    doc, errors = mapdoc.parse_doc(text, "ASIS", "index.md")
+    assert errors == []
+    assert (doc.title, doc.paragraph, doc.top.text) == (
+        "Лавка",
+        "Что это.",
+        ["Что это."],
+    )
+
+
 def test_job_inside_arrow_is_a_process_step(tmp_path):
     files = {
         **SHOP,

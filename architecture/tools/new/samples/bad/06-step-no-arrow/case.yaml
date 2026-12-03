@@ -1,0 +1,16 @@
+# Испорченный образец: проверка 6 «шаги» — шаг среза не стоит ни в одном «внутри» своего процесса.
+# Правка копии чистого образца samples/good/ (пути — от good/). facts — положить факты сервиса из
+# samples/facts/<сервис>.facts.json в md/ASIS/<сервис>/.facts.json; copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/ASIS/stock/processes/order-delivery.md
+  old: |
+    · [picks.picked_at](../storage/picks.md#picked_at)
+  new: |
+    · [picks.picked_at](../storage/picks.md#picked_at)
+
+    ## Считает скидку {#discount}
+
+    Считает скидку постоянного покупателя.
+    Обрабатывает: [POST /api/v1/picks](../methods/picks-create.md)

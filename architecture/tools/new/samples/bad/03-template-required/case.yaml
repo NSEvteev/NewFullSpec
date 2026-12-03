@@ -1,0 +1,10 @@
+# Испорченный образец: проверка 3 «шаблон» — у метода нет обязательного поля «Доступ:».
+# Правка копии чистого образца samples/good/ (пути — от good/). facts — положить факты сервиса из
+# samples/facts/<сервис>.facts.json в md/ASIS/<сервис>/.facts.json; copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/ASIS/catalog/methods/products-size.md
+  old: |
+    Доступ: без входа
+  new: ''

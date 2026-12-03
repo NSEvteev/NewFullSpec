@@ -1,0 +1,11 @@
+# Испорченный образец: проверка 11 «полнота» — настройка окружения есть в фактах кода, а раздела в настройках нет.
+# Правка копии чистого образца samples/good/ (пути — от good/). facts — положить факты сервиса из
+# samples/facts/<сервис>.facts.json в md/ASIS/<сервис>/.facts.json; copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+facts:
+- orders
+replace:
+- file: architecture/md/ASIS/orders/.facts.json
+  old: '"name": "PAYMENTS_URL", "kind": "field"'
+  new: '"name": "PAYMENTS_HOST", "kind": "field"'

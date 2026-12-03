@@ -1,0 +1,9 @@
+# Испорченный образец: проверка 2 «ссылка» — ссылка md ведёт на якорь, которого нет в цели.
+# Правка копии чистого образца samples/good/ (пути — от good/). facts — положить факты сервиса из
+# samples/facts/<сервис>.facts.json в md/ASIS/<сервис>/.facts.json; copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/ASIS/delivery/links/mail.md
+  old: (../settings.md#mail_url)
+  new: (../settings.md#mail_urls)
