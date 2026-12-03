@@ -1,0 +1,39 @@
+# Реестр сервисов проверочной карты.
+# Зачем: по нему инструменты знают, какие сервисы есть, где их код и что из кода вынимать.
+# Кто пишет: при первом изменении, которое создаёт сервис. Поля записи:
+#   kind    — service | frontend | package
+#   root    — папка кода от корня репо; у сервиса без кода в этом репо поля нет и стоит code: false
+#   code    — false: кода в этом репо нет, документы есть; поле «Код:» у такого сервиса не пишется и не проверяется
+#   facts   — какие части разбора кода к сервису применять; [] — ничего не вынимать
+#   tests   — папки тестов от root
+# Шаблон: <имя>: {kind: service, root: src/<имя>, facts: [fastapi-openapi], tests: [tests]}
+
+web:
+  kind: frontend
+  root: src/web
+  facts: []
+  tests: []
+
+orders:
+  kind: service
+  root: src/orders
+  facts: [fastapi-openapi, pydantic-settings, postgres, alembic, pytest]
+  tests: [tests]
+
+shared-money:
+  kind: package
+  root: shared/money
+  facts: [python-exports]
+  tests: []
+
+catalog:
+  kind: service
+  code: false
+
+stock:
+  kind: service
+  code: false
+
+delivery:
+  kind: service
+  code: false
