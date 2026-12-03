@@ -1,0 +1,8 @@
+# Испорченный образец: проверка 11 «полнота» — документ метода есть, а метода с таким заголовком в фактах кода нет.
+# Правка копии чистого образца samples/good/ (пути — от good/): copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/ASIS/orders/methods/orders-get.md
+  old: '# GET /api/v1/orders/{order_id}'
+  new: '# GET /api/v1/orders/{id}'

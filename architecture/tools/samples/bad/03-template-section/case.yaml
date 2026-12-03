@@ -1,0 +1,14 @@
+# Испорченный образец: проверка 3 «шаблон» — у метода появился раздел, а у типа «метод» разделов нет.
+# Правка копии чистого образца samples/good/ (пути — от good/): copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/ASIS/catalog/methods/products-size.md
+  old: |
+    Читает: [products](../storage/products.md)
+  new: |
+    Читает: [products](../storage/products.md)
+
+    ## Как работает
+
+    Ищет товар по номеру.

@@ -1,0 +1,8 @@
+# Испорченный образец: проверка 6 «шаги» — участник стрелки не назван в «Участники:» процесса.
+# Правка копии чистого образца samples/good/ (пути — от good/): copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/ASIS/_processes/order-delivery.md
+  old: '| weight | stock → catalog |'
+  new: '| weight | stock → каталог |'

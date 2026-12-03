@@ -1,0 +1,8 @@
+# Испорченный образец: проверка 1 «разбор» — поле «Код:» написано без обратных кавычек.
+# Правка копии чистого образца samples/good/ (пути — от good/): copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/ASIS/orders/methods/orders-get.md
+  old: 'Код: `src/orders/orders/api.py::read_order` · `src/orders/orders/service.py::get_order`'
+  new: 'Код: src/orders/orders/api.py::read_order'

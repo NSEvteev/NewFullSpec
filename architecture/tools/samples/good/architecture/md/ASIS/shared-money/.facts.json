@@ -1,0 +1,19 @@
+{
+ "service": "shared-money",
+ "commit": "e20fd3a",
+ "extracted_at": "2026-12-03T17:10:56",
+ "parts": [
+  "python-exports"
+ ],
+ "python-exports": {
+  "all_ref": "shared/money/shared_money/__init__.py::__all__",
+  "exports": [
+   {
+    "name": "sum_items",
+    "kind": "function",
+    "signature": "(items: list[dict]) -> Decimal",
+    "ref": "shared/money/shared_money/money.py::sum_items"
+   }
+  ]
+ }
+}

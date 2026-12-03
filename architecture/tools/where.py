@@ -1,53 +1,54 @@
-"""Где мы в изменении: шаг процесса, блоки, ветка и PR, вопросы к тому, кто решает, что дальше; ворота шагов.
+"""Где мы в изменении: идёт ли оно, какой шаг из четырёх, что с блоками, какие вопросы ждут решающего, что дальше.
 
-Зачем. Шаг изменения узнаётся по признакам в файлах и git, а не по памяти сессии: обложка «как будет» есть ли,
-утверждено ли описание, у каких блоков стоит «Сделано:», слито ли в origin/main. Скилл процесса зовёт эту команду
-первой и сверяет её вывод с путеводителем CHANGELOG.md. Ворота — места, где шаг начинается только при условии:
---gate отвечает кодом выхода, открыты ли они, и называет причину.
+Зачем. Шаг изменения узнаётся по файлам, а не по памяти сессии: есть ли md/TOBE/change.md, есть ли документы
+«как будет» и блоки работ, стоит ли «Описание утверждено:», у каких блоков стоит «Сделано:». Ворота — места,
+где шаг начинается только при условии: --gate отвечает кодом выхода и называет причину.
 
-Кто зовёт. Скилл /dev — в начале каждой сессии; шаги процесса — ворота перед началом. Из корня репо, из Bash:
-  python <карта>/tools/where.py                  где мы: изменение, шаги ✅ ▶ ⬜, блоки, ветка и PR, вопросы, дальше
-  python <карта>/tools/where.py --gate ready     описание готово к «да»: нет «открыто», «предложено», узлов open,
-                                                 «как будет» без ошибок
-  python <карта>/tools/where.py --gate approved  описание утверждено: на обложке «Описание утверждено:» с датой,
-                                                 коммитом и словами в «», и с тех пор нет «открыто» и «предложено»
-  python <карта>/tools/where.py --gate blocks-done   у каждого блока работ есть «Сделано:»
-  python <карта>/tools/where.py --gate done      done.py — сделано N из N
-  python <карта>/tools/where.py --gate start     старт можно начинать: изменения нет, стою на main, main = origin/main,
-                                                 live.py — 0 ошибок; незакоммиченное только называется
-  python <карта>/tools/where.py --guide          где мы и что делать: что делать при предупреждении, нужно ли слово
-                                                 того, кто решает, что читать к шагу, полон ли журнал
-  python <карта>/tools/where.py --read <шаг>     что прочитать к шагу: dev (новая сессия), dev-start, dev-describe, …
-  python <карта>/tools/where.py --why <шаг>      почему шаг устроен так: его раздел PROCESS-WHY.md
-  … --no-facts      у --gate start: live.py без живого окружения
-  … --no-git        не ходить в git и gh: признаки только из рабочей копии (проверочные карты, тесты)
-  … --root <карта>  другая карта
-Шаг узнаётся по признакам по порядку, первый подошедший:
-  в TOBE/ есть файлы, а обложки нет        — ошибка
-  обложки нет                              — изменения нет; задачу выбирает решающий, список — backlog.py
-  обложка есть, правок и blocks.md нет     — старт, если в наборе требований (поле «Требования:» обложки) есть
-                                             пункт «(открыто)»; иначе — описание: описать изменение
-  нет «Описание утверждено:»               — описание; есть «открыто» или «предложено» — ждём того, кто решает
-Вопросы к тому, кто решает: пункты набора требований с пометкой «(открыто)» или «(не согласовано)» — с якорем d-… или
-без него (тогда — файл:строка), правки «как будет» с такими статусами, узлы доски open.
-  утверждено, но есть «открыто»/«предложено» — описание (дописать): ждём «да» на новое
-  утверждено, есть блок без «Сделано:»     — блок: первый, у которого блоки из «После:» сделаны
-  все блоки сделаны в ветке, не в origin/main — доставка
-  все блоки сделаны в origin/main          — закрытие
-Блоки читаются из ветки изменения (поле «Ветка:» обложки, git show <ветка>:…/blocks.md), а не из рабочей копии:
-сессия может стоять на main. Ветки нет — из рабочей копии, с предупреждением (если не все блоки сделаны); --no-git — из
-рабочей копии молча. Ветка, чей PR слит (gh), — не «неслитая работа»: squash-merge не делает её слитой для git. Перед сравнением с
-origin/main — git fetch, ожидание до 5 с; PR — через gh, ожидание до 5 с; не вышло — «не узнать (почему)».
-Особые состояния — предупреждением: неотправленные коммиты в main; несколько неслитых веток change/…; «как будет»
-пусто, а в ветке change/… неслитая работа; обложки нет, а в «как есть» остались «:::» или [[c-…; поле обложки
-«Размер: маленькое» при большем объёме. Поле «Размер:» — строкой вывода, только если оно есть на обложке.
+Кто зовёт. Скилл /dev — в начале сессии и на «продолжи»; скиллы шагов — ворота перед началом; change.py — как
+библиотеку (read, gate, broken_after, git): те же ворота держат его команды start, approve и land. Из корня репо:
 
-Что читает. Карту (mapmodel.py: ChangeModel — обложка, правки, блоки; статусы и кто решает — project/settings.yaml),
-git и gh. Ничего не пишет.
+  python architecture/tools/where.py
+      изменение, ветка, шаг, блоки, вопросы к решающему, что дальше
+  python architecture/tools/where.py --gate start
+      можно начинать изменение: изменения нет (или старт уже идёт); с git — не стоим на ветке change/…,
+      оставшейся от перенесённого, но не слитого изменения; незакоммиченное только называется
+  python architecture/tools/where.py --gate ready
+      описание готово к «да»: документы и блоки есть, в требованиях нет (открыто) и (не согласовано),
+      в md/TOBE нет ошибок разбора и ссылок md без цели, перенос не оставит без цели ни одной ссылки md —
+      в том числе в документах «как есть», которых изменение не трогает
+  python architecture/tools/where.py --gate approved
+      код можно начинать: в change.md стоит «Описание утверждено: <дата> · <коммит> · «<слова>»»
+      и с тех пор в требованиях не появилось (открыто) и (не согласовано)
+  python architecture/tools/where.py --gate blocks-done
+      у каждого блока работ стоит «Сделано:»
+  … --root <корень карты>   другая карта: папка с project/ и md/; без флага — карта репо
+  … --no-git                не звать git вовсе: признаки только из файлов (проверочные карты, тесты)
 
-Коды выхода: где мы — 0, ошибка состояния — 2; --gate — 0 открыты, 1 закрыты; 2 — ошибка ввода или карты.
+Шаг — по признакам, первый подошедший:
+  md/TOBE/change.md нет                  — «Изменения нет»
+  документов «как будет» и блоков нет    — старт: вопросы к решающему списком
+  нет «Описание утверждено:»             — описание: сколько пунктов (открыто) и (не согласовано) держат «да»
+  есть блок без «Сделано:»               — блоки: какие сделаны, какой следующий по «После:», какие можно
+                                           делать одновременно
+  все блоки сделаны                      — сдача: перенос ещё не сделан (change.md на месте); пройдено ли
+                                           ревью — поле «Ревью: <дата> · <итог>» в change.md
+После переноса (change.py land) change.md нет — снова «Изменения нет»; с git, пока стоим на ветке change/…, —
+ещё строка «перенос сделан, ветка не слита», и «Дальше:» ведёт на PR и слияние. Блоки читаются из рабочей папки.
 
-Чего не делает. Не правит CHANGELOG.md и обложку — это скиллы процесса. Не решает за человека: показывает вопросы.
+Строка «Дальше:» называет скилл шага и команду полным путём: изменения нет — /dev <задача>; старт — /dev-start,
+а когда его работа сделана — /dev-describe; описание — /dev-describe; блоки — /dev-block <bN> и change.py
+block-done; сдача — /dev-deliver; перенос сделан, ветка не слита — /dev-deliver (PR и слияние).
+
+Вопросы к решающему — строки требований изменения с пометкой (открыто) или (не согласовано). Требования — файл
+по полю «Требования:» в change.md и md папки задачи рядом с ним; какие файлы входят и что считается пометкой,
+решает mapdoc.py (change_requirements, requirement_marks): пометка в «кавычках», в `обратных кавычках`
+и **жирная** — слово о пометке, а не пометка. Полную проверку «как будет» делает check.py: ворота её не зовут.
+
+Что читает. Карту через mapdoc.py (change.md, блоки, документы md/TOBE), файлы требований, настройки проекта
+(decider — как назвать решающего); с git — имя текущей ветки и список незакоммиченных файлов. Ничего не пишет.
+
+Коды выхода: где мы — 0; --gate — 0 открыты, 1 закрыты и причина; 2 — неверный вызов, в корне карты нет md/
+или состояние, в котором шаг не узнать: в md/TOBE лежат документы, а change.md нет.
 """
 
 from __future__ import annotations
@@ -56,486 +57,559 @@ import argparse
 import re
 import subprocess
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import tobe_checks  # noqa: E402
-from mapmodel import (  # noqa: E402
-    WORK_FIELDS,
-    ChangeModel,
-    MapModel,
-    _fields_text,
-    _simple_sections,
-    keys_in,
-)
+import mapdoc  # noqa: E402
 
-STEPS = ("старт", "описание", "блок", "доставка", "закрытие")
-NEXT = {
+CHANGE = "TOBE/change.md"  # документ изменения: ключ в модели
+STEPS = ("старт", "описание", "блоки", "сдача")
+NO_CHANGE = "нет"  # шаг, когда изменения нет
+GATES = ("start", "ready", "approved", "blocks-done")
+# Скилл шага: его называет строка «Дальше:».
+SKILL = {
     "старт": "/dev-start",
     "описание": "/dev-describe",
-    "блок": "/dev-block",
-    "доставка": "/dev-deliver",
-    "закрытие": "/dev-close",
+    "блоки": "/dev-block",
+    "сдача": "/dev-deliver",
 }
-APPROVED_RE = re.compile(r"^\s*(\d{4}-\d{2}-\d{2})\s*·\s*([0-9a-f]{7,40})\s*·\s*«.+»\s*$")
-PROCESS = "PROCESS.md"
-WHY = "PROCESS-WHY.md"
-SIZE_SMALL = "маленькое"
-SMALL_OFF = "без агентов и ревьюеров, без новичков и сверки полноты, без вопроса «начинаем?»"
-SMALL_SERVICES, SMALL_BLOCKS = 1, 2
-JOURNAL_LIMIT = 5
-# Что прочитать к шагу. Шаг отсюда и узнаёт свой вход: скилл зовёт --read, а не держит список у себя. {map} — папка
-# карты от корня репо.
-READ = {
-    "dev": (
-        "{map}/" + PROCESS + " — целиком",
-        "{map}/CLAUDE.md — «Что где лежит», «Где искать что», «Как читать md карты»; идёт изменение — и «Как читать «как будет»»",
-        "PROJECT.md — целиком",
-        "CHANGELOG.md — где мы; _backlog/CLAUDE.md — бэклог",
-        "память Claude — записи из PROJECT.md, «Память к чтению»",
-    ),
-    "dev-start": (
-        "{map}/JOURNAL.md — неразобранные записи",
-        ".claude/skills/backlog/format.md — формат задачи и пометки",
-        "{map}/STANDARD.md — 7.6, обложка",
-    ),
-    "dev-describe": (
-        "{map}/STANDARD.md — раздел 7",
-        "{map}/CLAUDE.md — «Как читать «как будет»»",
-        "требования изменения — поле «Требования:» обложки, целиком",
-    ),
-    "dev-block": (
-        "{map}/CLAUDE.md — «Как читать «как будет»»",
-        "PROJECT.md — «Команды», «Живое окружение», «Снимки интерфейса»",
-        "{map}/standards/code.md",
-    ),
-    "dev-deliver": (
-        "PROJECT.md — «Как используется», «Команды», «Соседние репо», «CI»",
-        "{map}/TOBE/README.md — решения; {map}/TOBE/blocks.md — блоки и их «Сделано:»",
-    ),
-    "dev-close": (
-        "{map}/TOBE/README.md — решения, «Не задеты», «Судьбы проблем», «Последствия для процессов», «PR:»",
-        "{map}/STANDARD.md — разделы 1–6, если придётся писать md",
-        "PROJECT.md — «Живое окружение», «Мёртвый код», «Соседние репо»",
-    ),
-}
-# Что делать при особом состоянии: образец в тексте предупреждения → действие.
-ADVICE = (
-    ("неотправленных коммитов", "старту и описанию не мешают; до ветки изменения и до PR — отправить или спросить"),
-    ("несколько неслитых веток", "показать и спросить; ветку не переключать"),
-    ("неслитая работа", "git show <ветка>:<карта>/TOBE/README.md: обложка есть — перейти на эту ветку; нет — показать и спросить"),
-    ("закрытие не доделано", "/dev-close — доделать, а не начинать новое"),
-    ("блоки из рабочей копии", "на описании до коммита blocks.md так и есть; посреди кода — выяснить: git branch --list 'change/*'"),
-    ("git fetch не вышел", "работать дальше; слито ли — сверить перед доставкой и закрытием"),
-    ("больше маленького", "сказать решающему и либо снять поле, либо оставить его словом решающего"),
-)
+# Команды в подсказках — полным путём от корня репо.
+TOOL = "python architecture/tools/"
+OPEN, UNAGREED = mapdoc.OPEN, mapdoc.UNAGREED  # пометки пунктов требований
+ITEM_ANCHOR_RE = re.compile(r"\s*\{#([^}\s]+)\}")
+LIST_MARK_RE = re.compile(r"^(?:[-*+]|\d+\.)\s+")
+APPROVED_RE = re.compile(r"^\d{4}-\d{2}-\d{2} · `?[0-9a-f]{7,40}`? · «.+»$")
+# Маленькое изменение — один сервис, один-два блока: больше — предупреждение.
+SMALL, SMALL_SERVICES, SMALL_BLOCKS = "маленькое", 1, 2
+TEXT_LIMIT = 90  # сколько знаков пункта требований показывать в списке вопросов
 
 
 class StateError(Exception):
     """Состояние, в котором шаг узнать нельзя: код выхода 2."""
 
 
-def git(repo: Path, *args: str, timeout: int = 5) -> tuple[bool, str]:
-    try:
-        res = subprocess.run(
-            ["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8",
-            errors="replace", timeout=timeout,
+@dataclass
+class Question:
+    """Пункт требований, который ждёт решающего."""
+
+    file: str  # файл требований: путь от корня репо
+    line: int
+    mark: str  # «открыто» или «не согласовано»; в строке обе — «открыто»
+    anchor: str  # якорь пункта {#…} из той же строки; "" — якоря нет
+    text: str  # начало пункта без пометки и якоря
+
+
+@dataclass
+class State:
+    """Всё, по чему узнаётся шаг: читает read(), ничего не меняет."""
+
+    model: mapdoc.Model
+    change: mapdoc.Doc | None  # md/TOBE/change.md; None — изменения нет
+    # документы «как будет»: всё в md/TOBE, кроме change.md, блоков и собранного сборщиком
+    docs: list[mapdoc.Doc] = field(default_factory=list)
+    blocks: list[mapdoc.Block] = field(default_factory=list)
+    questions: list[Question] = field(default_factory=list)
+    # почему требования не прочитаны; пусто — прочитаны
+    unread: list[str] = field(default_factory=list)
+    step: str = NO_CHANGE
+
+    def value(self, name: str) -> str:
+        """Поле верхней части change.md без обратных кавычек; "" — поля или изменения нет."""
+        return self.change.top.value(name).strip("` ") if self.change else ""
+
+    @property
+    def title(self) -> str:
+        return self.change.title if self.change else ""
+
+    @property
+    def branch(self) -> str:
+        return self.value("Ветка")
+
+    @property
+    def approved(self) -> str:
+        """Значение «Описание утверждено:» как написано; "" — строки нет."""
+        return (
+            self.change.top.value("Описание утверждено").strip() if self.change else ""
         )
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return False, str(e)
-    return res.returncode == 0, (res.stdout if res.returncode == 0 else res.stderr).strip()
+
+    @property
+    def decider(self) -> str:
+        """Кому вопросы — в дательном падеже, из настроек проекта."""
+        who = self.model.settings.get("decider")
+        return (who.get("to") if isinstance(who, dict) else "") or "решающему"
 
 
-def gh(repo: Path, *args: str, timeout: int = 5) -> tuple[bool, str]:
+# ─── чтение ────────────────────────────────────────────────────────────────────────────────────────
+
+
+def git(repo: Path, *args: str, timeout: int = 10) -> tuple[bool, str]:
+    """Вызов git в корне репо: (вышло ли, вывод или текст ошибки). Единственное место, где зовётся git."""
     try:
         res = subprocess.run(
-            ["gh", *args], cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            ["git", "-C", str(repo), *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
         )
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return False, str(e)
-    return res.returncode == 0, (res.stdout if res.returncode == 0 else res.stderr).strip()
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return False, str(error)
+    out = res.stdout if res.returncode == 0 else res.stderr
+    return res.returncode == 0, out.strip()
 
 
-def parse_blocks(text: str) -> list[dict]:
-    """Блоки работ из текста blocks.md: якорь, заголовок, поля «Где», «Задачи», «После», «Готово, когда», «Сделано»."""
-    _, secs = _simple_sections(text.split("\n"))
+def question(mark: mapdoc.Mark) -> Question:
+    """Вопрос к решающему из строки требований с пометкой: якорь пункта и начало его текста."""
+    anchor = ITEM_ANCHOR_RE.search(mark.text)
+    short = ITEM_ANCHOR_RE.sub("", mark.plain).strip()
+    short = " ".join(LIST_MARK_RE.sub("", short).split())
+    if len(short) > TEXT_LIMIT:
+        short = short[:TEXT_LIMIT].rstrip() + "…"
+    return Question(
+        file=mark.file,
+        line=mark.line,
+        mark=mark.mark,
+        anchor=anchor.group(1) if anchor else "",
+        text=short,
+    )
+
+
+def read(root: str | Path) -> State:
+    """Состояние изменения по карте с корнем root. Нет папки md/ — mapdoc.MapError; документы в md/TOBE
+    без change.md — StateError."""
+    model = mapdoc.load(root)
+    state = State(model=model, change=model.docs.get(CHANGE))
+    state.blocks = mapdoc.blocks(model)
+    for doc in model.docs.values():
+        made = bool(doc.type) and mapdoc.TYPE[doc.type].generated
+        own = doc.type in ("изменение", "блок работ")
+        if doc.world == "TOBE" and not made and not own:
+            state.docs.append(doc)
+    if state.change is None:
+        if state.docs or state.blocks:
+            first = (state.docs or [model.docs[state.blocks[0].doc]])[0]
+            raise StateError(
+                "в md/TOBE лежат документы, а md/TOBE/change.md нет — «как будет» без"
+                f" изменения: md/{first.path}"
+            )
+        return state
+    files, state.unread = mapdoc.change_requirements(model)
+    marks = mapdoc.requirement_marks(files, model.repo)
+    state.questions = [question(mark) for mark in marks]
+    if not state.docs and not state.blocks:
+        state.step = "старт"
+    elif not state.approved:
+        state.step = "описание"
+    elif not state.blocks or any(not block.done for block in state.blocks):
+        state.step = "блоки"
+    else:
+        state.step = "сдача"
+    return state
+
+
+# ─── блоки ─────────────────────────────────────────────────────────────────────────────────────────
+
+
+def ready_blocks(blocks: list[mapdoc.Block]) -> list[mapdoc.Block]:
+    """Блоки, которые можно делать сейчас, все одновременно: не сделаны, а блоки из их «После:» сделаны."""
+    done = {block.id for block in blocks if block.done}
+    return [b for b in blocks if not b.done and all(a in done for a in b.after)]
+
+
+def stuck_blocks(blocks: list[mapdoc.Block]) -> list[str]:
+    """Блоки, которые не дождутся никогда: «После:» ведёт на блок, которого нет, или по кругу."""
+    known = {block.id for block in blocks}
     out = []
-    for s in secs:
-        if s["level"] == 2 and s["anchor"]:
-            f, t = _fields_text(s["body"], WORK_FIELDS)
-            out.append({"anchor": s["anchor"], "title": s["title"], "text": t, **f})
+    for block in blocks:
+        lost = [a for a in block.after if a not in known]
+        if lost:
+            out.append(f"{block.id}: «После:» ведёт на блок, которого нет, — {lost[0]}")
+        elif block.wave == 0:
+            out.append(f"{block.id}: «После:» идёт по кругу")
     return out
 
 
-class Where:
-    def __init__(self, root: Path, use_git: bool):
-        self.root = root.resolve()
-        self.repo = self.root.parent
-        self.use_git = use_git
-        self.warnings: list[str] = []
-        self.asis = MapModel(self.root)
-        self.chg = ChangeModel(self.root, self.asis)
-        self.maprel = self.root.relative_to(self.repo).as_posix()
-        statuses = self.asis.settings.get("statuses") or []
-        self.weak = set(statuses[2:])  # «предложено», «открыто» — слабее решений
-        self.decider = (self.asis.settings.get("decider") or {}).get("to") or "человеку"
-        tobe = self.root / "TOBE"
-        files = [p for p in tobe.rglob("*") if p.is_file() and p.name != ".gitkeep"] if tobe.is_dir() else []
-        if files and not self.chg.open:
-            raise StateError("в TOBE/ есть файлы, а обложки TOBE/README.md нет — «как будет» без обложки")
-
-    # признаки -------------------------------------------------------------------------------------
-
-    def branch(self) -> str:
-        return str(self.chg.cover.get("Ветка") or "").strip("` ")
-
-    def blocks(self) -> list[dict]:
-        local = self.root / "TOBE" / "blocks.md"
-        br = self.branch()
-        if self.use_git and br:
-            ok, text = git(self.repo, "show", f"{br}:{self.maprel}/TOBE/blocks.md")
-            if ok:
-                return parse_blocks(text)
-            local_blocks = parse_blocks(local.read_text(encoding="utf-8")) if local.is_file() else []
-            # слитую ветку доставка удаляет: блоки, все сделанные, — уже в рабочей копии main, это не тревога
-            if not (local_blocks and all(b.get("Сделано") for b in local_blocks)):
-                self.warnings.append(f"ветки {br} нет или в ней нет blocks.md — блоки из рабочей копии")
-            return local_blocks
-        elif not self.use_git and local.is_file():
-            pass
-        return parse_blocks(local.read_text(encoding="utf-8")) if local.is_file() else []
-
-    def merged_blocks(self) -> list[dict] | None:
-        """Блоки в origin/main; None — не узнать."""
-        if not self.use_git:
-            return None
-        ok, err = git(self.repo, "fetch", "origin", "main", "--quiet")
-        if not ok:
-            self.warnings.append(f"git fetch не вышел за 5 с ({err[:80]}) — сравнение с origin/main по старой копии")
-        ok, text = git(self.repo, "show", f"origin/main:{self.maprel}/TOBE/blocks.md")
-        return parse_blocks(text) if ok else []
-
-    def questions(self) -> list[str]:
-        """Пункты требований и правки со статусом «открыто» или «предложено», узлы доски open. Пункт требований —
-        якорем d-…, а без якоря — местом в файле: «открыто» без якоря тоже вопрос."""
-        out = [f"{w['anchor'] or w['file'] + ':' + str(w['line'])} ({w['status']})" for w in self.chg.req_weak]
-        out += [f"{b.number} ({b.status})" for b in self.chg.blocks if b.status in self.weak]
-        out += [f"узел {n} (open)" for n, v in (self.chg.board or {}).items() if (v or {}).get("status") == "open"]
-        return out
-
-    def approved(self) -> str:
-        return str(self.chg.cover.get("Описание утверждено") or "").strip()
-
-    def size(self) -> str:
-        return str(self.chg.cover.get("Размер") or "").strip().lower()
-
-    def journal_records(self) -> int:
-        """Сколько неразобранных записей в журнале: разделы «### …»."""
-        p = self.root / "JOURNAL.md"
-        return sum(x.startswith("### ") for x in p.read_text(encoding="utf-8").splitlines()) if p.is_file() else 0
-
-    def word_needed(self, step: str, info: dict) -> str:
-        """Нужно ли для перехода слово того, кто решает."""
-        small = self.size() == SIZE_SMALL
-        if step == "нет":
-            return "нужно: задача должна быть названа; не названа — показать список backlog.py и спросить"
-        if info.get("blank"):
-            return "не нужно: заполнить обложку и требования"
-        if step == "старт" or info["questions"]:
-            return "нужно: ответы на вопросы выше"
-        if step == "описание" and not info.get("described"):
-            return "не нужно: сначала описать"
-        if step == "описание" and not self.approved():
-            return "не нужно: у маленькой доработки «да» — слова со старта" if small else "нужно: «да» на описание и блоки"
-        if step == "доставка":
-            return "не нужно; внутри шага — что чинить по ревью и чужие коммиты в ветке"
-        return "не нужно: порядок утверждён с описанием"
-
-    def guide(self) -> list[str]:
-        """«Где мы» и что с этим делать: всё, что скилл /dev иначе держал бы таблицами."""
-        out = self.report()
-        step, info = self.last
-        if any("не узнать" in x for x in out):
-            out.append("что делать: работать дальше; PR понадобится только доставке и закрытию")
-        for w in self.warnings:
-            out.append(f"предупреждение: {w}")
-            out += [f"что делать: {text}" for sample, text in ADVICE if sample in w]
-        out.append(f"Слово {self.decider}: {self.word_needed(step, info)}")
-        skill = "dev-start" if step == "нет" else NEXT[step].lstrip("/")
-        out.append(f"Читать к шагу: python {self.maprel}/tools/where.py --read {skill}; новая сессия — ещё --read dev")
-        n = self.journal_records()
-        if n >= JOURNAL_LIMIT:
-            out.append(f"В журнале неразобранных записей: {n} — предложить сессию разбора ({PROCESS}, раздел 12)")
-        return out
-
-    def read_list(self, step: str) -> list[str]:
-        step = step.lstrip("/")
-        if step not in READ:
-            raise StateError(f"нет шага «{step}»: {', '.join(READ)}")
-        return [x.format(map=self.maprel) for x in READ[step]]
-
-    def why(self, step: str) -> list[str]:
-        """Раздел шага из PROCESS-WHY.md: от «## /<шаг>» до следующего такого заголовка."""
-        head = "## /" + step.lstrip("/")
-        p = self.root / WHY
-        if not p.is_file():
-            raise StateError(f"{WHY} нет")
-        out: list[str] = []
-        inside = False
-        for line in p.read_text(encoding="utf-8").splitlines():
-            if line.startswith("## "):
-                inside = line.strip() == head
-            if inside:
-                out.append(line)
-        if not out:
-            raise StateError(f"в {WHY} нет раздела «{head}»")
-        return out
-
-    def gate_start(self, facts: bool) -> tuple[bool, str]:
-        """Можно ли начинать старт: всё, что /dev-start иначе собирал бы несколькими командами."""
-        step, _ = self.step()
-        checks: list[str] = []
-        ok = True
-        if step == "нет":
-            checks.append("изменения нет")
-        elif step == "старт":
-            checks.append("старт уже идёт: ждём ответа на открытые вопросы")
+def block_lines(blocks: list[mapdoc.Block]) -> list[str]:
+    """Строка на блок: волна, состояние, чего ждёт, название."""
+    now = {block.id for block in ready_blocks(blocks)}
+    out = []
+    for block in blocks:
+        if block.done:
+            state = f"сделан {block.done_text.split(' · ')[0]}".rstrip()
+        elif block.id in now:
+            state = "можно делать"
         else:
-            ok = False
-            checks.append(f"СТОП: идёт шаг «{step}» — это не старт: вернуться в /dev")
-        if self.use_git:
-            done, err = git(self.repo, "fetch", "origin", "main", "--quiet")
-            if not done:
-                checks.append(f"git fetch не вышел ({err[:60]})")
-            _, branch = git(self.repo, "branch", "--show-current")
-            if step == "нет" and branch != "main":
-                ok = False
-                checks.append(f"СТОП: стою на {branch or 'отдельном коммите'}, а нужно на main")
-            _, ahead = git(self.repo, "rev-list", "--count", "origin/main..main")
-            _, behind = git(self.repo, "rev-list", "--count", "main..origin/main")
-            mark = ""
-            if ahead.strip() not in ("", "0") or behind.strip() not in ("", "0"):
-                ok = False
-                mark = "СТОП: "
-            checks.append(f"{mark}не отправлено {ahead.strip() or '?'}, не забрано {behind.strip() or '?'}")
-            _, dirty = git(self.repo, "status", "--porcelain")
-            names = [x.split(None, 1)[-1] for x in dirty.splitlines() if x.strip()]  # git() срезает пробел первой строки
-            checks.append(f"незакоммичено {len(names)}" + (f": {', '.join(names[:5])}" if names else ""))
-        live = Path(__file__).resolve().parent / "live.py"
-        res = subprocess.run(
-            [sys.executable, str(live), "--root", str(self.root), *([] if facts else ["--no-facts"])],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-        found = [x for x in res.stdout.strip().splitlines() if x.strip()]
-        if res.returncode == 0:
-            checks.append("живая проверка: 0 ошибок" + ("" if facts else " (факты не сверены)"))
-        else:
-            ok = False
-            checks.append("СТОП: живая проверка: " + "; ".join(found[:5]) if found else "СТОП: живая проверка не вышла")
-        return ok, "; ".join(checks)
+            state = "ждёт"
+        after = f" · после {', '.join(block.after)}" if block.after else ""
+        wave = f"волна {block.wave}" if block.wave else "волна не определена"
+        out.append(f"  {block.id} · {wave} · {state}{after} · {block.title}")
+    return out
 
-    def pr_merged(self, branch: str) -> bool:
-        ok, out = gh(self.repo, "pr", "list", "--head", branch, "--state", "merged", "--json", "number")
-        return ok and out.strip() not in ("", "[]")
 
-    def special_states(self) -> None:
-        if not self.use_git:
-            return
-        ok, n = git(self.repo, "rev-list", "--count", "origin/main..main")
-        if ok and n.strip() not in ("", "0"):
-            self.warnings.append(f"в main неотправленных коммитов: {n.strip()}")
-        ok, out = git(self.repo, "branch", "--list", "change/*", "--no-merged", "origin/main")
-        unmerged = [b.strip(" *+") for b in out.splitlines() if b.strip()] if ok else []
-        # squash-merge не делает ветку слитой для git: ветка, чей PR слит, — не «неслитая работа»
-        unmerged = [b for b in unmerged if not self.pr_merged(b)]
-        if len(unmerged) > 1:
-            self.warnings.append(f"несколько неслитых веток изменений: {', '.join(unmerged)}")
-        if not self.chg.open and unmerged:
-            self.warnings.append(f"«как будет» пусто, а в ветке {unmerged[0]} неслитая работа — разобрать")
-        if not self.chg.open:
-            left = [
-                rel for rel in self.asis.files
-                if re.search(r"^:::|\[\[[cdkt]-", (self.root / rel).read_text(encoding="utf-8"), re.M)
-            ]
-            if left:
-                self.warnings.append(f"обложки нет, а в «как есть» остались пометки «как будет»: {left[0]} — закрытие не доделано")
+# ─── ворота ────────────────────────────────────────────────────────────────────────────────────────
 
-    # шаг ------------------------------------------------------------------------------------------
 
-    def step(self) -> tuple[str, dict]:
-        """Шаг и подробности: блоки, текущий блок, вопросы."""
-        info: dict = {"blocks": [], "current": None, "questions": self.questions()}
-        if not self.chg.open:
-            return "нет", info
-        has_changes = bool(self.chg.blocks) or (self.root / "TOBE" / "blocks.md").is_file()
-        info["described"] = has_changes
-        if not has_changes:
-            cover = self.root / "TOBE" / "README.md"
-            if "<что сейчас не так" in cover.read_text(encoding="utf-8"):  # map.py start положил шаблон, его не заполнили
-                info["blank"] = True
-                return "старт", info
-            # старт решает развилки в требованиях: пункт «открыто» там — старт ещё ждёт ответа
-            open_word = (self.asis.settings.get("statuses") or [""])[-1]
-            if any(w["status"] == open_word for w in self.chg.req_weak):
-                return "старт", info
-            return "описание", info
-        if not self.approved() or info["questions"]:
-            return "описание", info
-        blocks = self.blocks()
-        info["blocks"] = blocks
-        done = {b["anchor"] for b in blocks if b.get("Сделано")}
-        for b in blocks:
-            if b["anchor"] in done:
+def marks_text(questions: list[Question]) -> str:
+    """«(открыто) — 1, (не согласовано) — 2»: сколько пунктов каждой пометки."""
+    count = {mark: sum(q.mark == mark for q in questions) for mark in (OPEN, UNAGREED)}
+    return ", ".join(f"({mark}) — {n}" for mark, n in count.items())
+
+
+def broken_after(model: mapdoc.Model) -> list[str]:
+    """Ссылки md, которые после переноса останутся без цели: считаются так, как будто документы md/TOBE уже
+    лежат в md/ASIS, а уходящих нет. Называет и документ «как есть», который изменение не трогает, а ссылка
+    его ведёт на уходящий документ или на якорь, которого в новом виде нет. Ссылка документа «как есть»,
+    сломанная и до изменения, не называется: её изменение не чинит."""
+    post = {
+        rel: doc
+        for rel, doc in mapdoc.view(model, "TOBE").items()
+        if doc.type not in ("изменение", "блок работ")
+    }
+    going = {link.to_path for link in mapdoc.gone(model)}
+    folders = [model.root / "md" / world for world in mapdoc.WORLDS]
+    out = []
+    for rel, doc in post.items():
+        if doc.type and mapdoc.TYPE[doc.type].generated:
+            continue  # собранное пересоберёт сборщик
+        for link in doc.links:
+            if doc.world == "ASIS" and link.problem:
                 continue
-            after = {k for k in keys_in(b.get("После", []))}
-            if after <= done:
-                info["current"] = b["anchor"]
-                break
-        if len(done) < len(blocks):
-            return "блок", info
-        merged = self.merged_blocks()
-        if merged is not None and merged and all(b.get("Сделано") for b in merged):
-            return "закрытие", info
-        return "доставка", info
+            scope, world, path, anchor = mapdoc.link_target(
+                "ASIS", rel, link.raw, model.root.name
+            )
+            problem = ""
+            if scope == mapdoc.IN_REPO:
+                problem = link.problem  # файл вне карты: путь к нему перенос не меняет
+            elif scope == mapdoc.IN_MAP and world:
+                problem = "ведёт в md/TOBE, а там после переноса пусто"
+            elif scope == mapdoc.IN_MAP and path in going:
+                problem = "документ уходит"
+            elif scope == mapdoc.IN_MAP and path not in post:
+                if not any((folder / path).exists() for folder in folders):
+                    problem = "файла нет"
+            elif scope == mapdoc.IN_MAP and anchor:
+                if anchor not in post[path].anchors():
+                    problem = "якоря нет"
+            if problem:
+                out.append(f"md/{doc.path}:{link.line} · ссылка {link.raw} — {problem}")
+    return out
 
-    def report(self) -> list[str]:
-        step, info = self.step()
-        self.last = (step, info)
-        self.special_states()
-        out: list[str] = []
-        if step == "нет":
-            out.append("Изменения нет")
-            out.append(f"Дальше: задачу выбирает решающий; список — python {self.maprel}/tools/backlog.py")
-            return out
-        ap = self.approved()
-        state = (
-            f"описание утверждено {ap.split('·')[0].strip()}" if ap and not info["questions"]
-            else "описание утверждено, есть новое без «да»" if ap
-            else "описание не утверждено"
+
+def tobe_errors(state: State) -> list[str]:
+    """Что не так в «как будет» и видно без проверки check.py: ошибки разбора документов md/TOBE, ссылки md
+    из change.md и блоков без цели, ссылки, которые останутся без цели после переноса."""
+    out = [e for e in state.model.errors if e.startswith("md/TOBE/")]
+    for doc in state.model.docs.values():
+        if doc.world == "TOBE" and doc.type in ("изменение", "блок работ"):
+            for link in doc.links:
+                if link.problem:
+                    place = f"md/{doc.path}:{link.line}"
+                    out.append(f"{place} · ссылка {link.raw} — {link.problem}")
+    return out + [f"после переноса без цели: {x}" for x in broken_after(state.model)]
+
+
+def gate_start(state: State, use_git: bool) -> tuple[bool, str]:
+    ok, notes = True, []
+    if state.step == NO_CHANGE:
+        notes.append("изменения нет")
+    elif state.step == "старт":
+        notes.append("старт уже идёт: change.md есть, документов и блоков ещё нет")
+    else:
+        ok = False
+        notes.append(
+            f"идёт шаг «{state.step}» изменения «{state.title}» — одно изменение за раз"
         )
-        out.append(f"Изменение: «{self.chg.title}» — {state}")
-        i = STEPS.index(step)
-        out.append("Шаги: " + " · ".join(
-            f"{'✅' if k < i else '▶' if k == i else '⬜'} {s}" for k, s in enumerate(STEPS)
-        ))
-        blocks = info["blocks"] or (self.blocks() if step in ("старт", "описание") else [])
-        if blocks:
-            out.append("Блоки: " + " · ".join(
-                f"Б{b['anchor'][1:]} " + ("✅" if b.get("Сделано") else "▶" if b["anchor"] == info["current"] else "⬜")
-                for b in blocks
-            ))
-        br = self.branch() or "—"
-        pr = str(self.chg.cover.get("PR") or "").strip()
-        if not pr and self.use_git and self.branch():
-            ok, outp = gh(self.repo, "pr", "list", "--head", self.branch(), "--state", "all", "--json", "number,state")
-            pr = (outp if ok and outp not in ("", "[]") else "нет") if ok else f"не узнать ({outp[:60]})"
-        out.append(f"Ветка: {br} · PR: {pr or 'нет'}")
-        size = self.size()
-        if size:
-            out.append(f"Размер: {size}" + (f" — {SMALL_OFF} ({PROCESS}, раздел 1)" if size == SIZE_SMALL else ""))
-        n_services = len(self.chg.services())
-        if size == SIZE_SMALL and (n_services > SMALL_SERVICES or len(blocks) > SMALL_BLOCKS):
-            self.warnings.append(f"сервисов {n_services}, блоков {len(blocks)} — больше маленького")
-        q = info["questions"]
-        out.append(f"Вопросы к {self.decider}: " + (f"{len(q)} — " + ", ".join(q) if q else "нет"))
-        if info.get("blank"):
-            nxt = "/dev-start — обложка из шаблона не заполнена"
-        elif step == "старт":
-            nxt = f"/dev-start — ждём ответа на открытые вопросы к {self.decider}"
-        elif step == "описание" and not info.get("described"):
-            nxt = "/dev-describe — описать изменение: решения на обложке"
-        elif step == "описание":
-            nxt = "/dev-describe" + (f" — ждём ответа на вопросы к {self.decider}" if q else " — показать и ждать «да»")
-        elif step == "блок":
-            nxt = f"/dev-block {info['current'] or '?'}"
+    if use_git:
+        got, branch = git(state.model.repo, "branch", "--show-current")
+        if not got:
+            notes.append(f"git не ответил: ветку не узнать ({branch[:80]})")
+        elif state.step == NO_CHANGE and branch.startswith("change/"):
+            ok = False
+            notes.append(
+                f"стою на ветке {branch}, а «как будет» пусто: прошлое изменение"
+                " перенесено — слить его ветку и перейти на основную, потом новое"
+            )
         else:
-            nxt = NEXT[step]
-        out.append(f"Дальше: {nxt}")
+            notes.append(f"ветка {branch or 'не названа'}")
+        got, dirty = git(state.model.repo, "status", "--porcelain")
+        if got:
+            names = [x.split(None, 1)[-1] for x in dirty.splitlines() if x.strip()]
+            some = f": {', '.join(names[:5])}" if names else ""
+            notes.append(f"незакоммичено файлов: {len(names)}{some}")
+    return ok, "; ".join(notes)
+
+
+def gate(state: State, name: str, use_git: bool = False) -> tuple[bool, str]:
+    """Открыты ли ворота name и почему: (да или нет, причина одной строкой)."""
+    if name == "start":
+        return gate_start(state, use_git)
+    if name not in GATES:
+        raise StateError(f"нет ворот «{name}»: {', '.join(GATES)}")
+    if state.change is None:
+        return False, "изменения нет: md/TOBE/change.md нет"
+    held = f"вопросы к {state.decider}: {marks_text(state.questions)}"
+    if name == "ready":
+        if not state.docs and not state.blocks:
+            return False, "описания ещё нет: ни документов «как будет», ни блоков"
+        if not state.blocks:
+            return False, "блоков работ нет: без блока код не начать"
+        if state.unread:
+            return False, f"требования не прочитать: {'; '.join(state.unread)}"
+        if state.questions:
+            return False, f"«да» держат {held}"
+        errors = tobe_errors(state)
+        if errors:
+            return False, f"в «как будет» ошибок: {len(errors)}; первая — {errors[0]}"
+        return True, "описание готово к «да»"
+    if name == "approved":
+        if not state.approved:
+            return False, "в change.md нет строки «Описание утверждено:»"
+        if not APPROVED_RE.match(state.approved):
+            return False, (
+                f"«Описание утверждено: {state.approved}» — нужно"
+                " «<дата> · <коммит> · «<слова решающего>»»"
+            )
+        if state.unread:
+            return False, f"требования не прочитать: {'; '.join(state.unread)}"
+        if state.questions:
+            return False, f"после «да» в требованиях появилось без «да» — {held}"
+        return True, f"описание утверждено: {state.approved}"
+    if not state.blocks:
+        return False, "блоков работ нет"
+    left = [block.id for block in state.blocks if not block.done]
+    if left:
+        return False, f"не сделаны: {', '.join(left)}"
+    return True, f"все блоки сделаны: {len(state.blocks)}"
+
+
+# ─── где мы ────────────────────────────────────────────────────────────────────────────────────────
+
+
+def question_lines(questions: list[Question]) -> list[str]:
+    out = []
+    for q in questions:
+        anchor = f" #{q.anchor}" if q.anchor else ""
+        out.append(f"  ({q.mark}) {q.file}:{q.line}{anchor} — {q.text}")
+    return out
+
+
+def unfilled(state: State) -> list[str]:
+    """Что в change.md осталось местом из шаблона."""
+    change = state.change
+    out = []
+    if not change.paragraph or change.paragraph.startswith("<"):
+        out.append("первый абзац — что меняем и зачем")
+    decisions = [ln for ln in change.links if ln.section == "Решения"]
+    if not decisions:
+        out.append("«Решения» — ссылки на пункты требований")
+    return out
+
+
+def warnings(state: State, use_git: bool) -> list[str]:
+    out = [f"требования не прочитать: {text}" for text in state.unread]
+    if use_git and state.branch:
+        got, branch = git(state.model.repo, "branch", "--show-current")
+        if not got:
+            out.append(f"git не ответил: текущую ветку не узнать ({branch[:80]})")
+        elif branch != state.branch:
+            now = branch or "отдельном коммите"
+            out.append(f"стою на {now}, а ветка изменения — {state.branch}")
+    if state.approved and state.questions:
+        out.append(
+            "после «да» в требованиях появилось без «да»: "
+            f"{marks_text(state.questions)} — ворота approved закрыты"
+        )
+    errors = [e for e in state.model.errors if e.startswith("md/TOBE/")]
+    if errors:
+        out.append(f"в md/TOBE ошибок разбора: {len(errors)}; первая — {errors[0]}")
+    out += [f"блок {text}" for text in stuck_blocks(state.blocks)]
+    services = {doc.service for doc in state.docs if doc.service}
+    if state.value("Размер").lower() == SMALL:
+        if len(services) > SMALL_SERVICES or len(state.blocks) > SMALL_BLOCKS:
+            out.append(
+                f"«Размер: {SMALL}», а сервисов {len(services)}, блоков"
+                f" {len(state.blocks)} — больше маленького: снять поле или оставить"
+                " словом решающего"
+            )
+    return out
+
+
+def review(state: State) -> tuple[str, str]:
+    """Поле «Ревью: <дата> · <итог>» в change.md: (дата, итог одной фразой); ("", "") — поля нет."""
+    value = state.change.top.value("Ревью").strip() if state.change else ""
+    when, _, result = value.partition(" · ")
+    return when.strip(), result.strip()
+
+
+def next_line(state: State) -> str:
+    """Строка «Дальше:» шага: скилл и, где есть, команда полным путём."""
+    step, skill, decider = state.step, SKILL[state.step], state.decider
+    opened = [q for q in state.questions if q.mark == OPEN]
+    change = f"{TOOL}change.py"
+    if step == "старт":
+        if unfilled(state):
+            return f"{skill} — заполнить change.md: {'; '.join(unfilled(state))}"
+        if opened:
+            return f"{skill} — открытые вопросы к {decider}: ждём ответа"
+        return (
+            f"{SKILL['описание']} — описывать: документ «как есть» в «как будет» —"
+            f" {change} tobe <путь>, новый — {change} new <тип> <сервис> <имя>,"
+            f' блок — {change} block <N> "<название>"'
+        )
+    if step == "описание":
+        if state.questions:
+            return f"{skill} — вопросы к {decider} держат «да»: ждём ответа"
+        return (
+            f"{skill} — дописать, проверить ({TOOL}check.py, {TOOL}where.py --gate"
+            f" ready), показать {decider} и получить «да»: {change} approve"
+            ' --commit <хеш> --words "<слова>"'
+        )
+    if step == "блоки":
+        if state.questions:
+            return (
+                f"{SKILL['описание']} — дописать описание, показать {decider} новое"
+                " и получить «да»; блоки — после"
+            )
+        now = ready_blocks(state.blocks)
+        if not state.blocks:
+            return f'{SKILL["описание"]} — блоков нет: {change} block <N> "<название>"'
+        if not now:
+            return f"{SKILL['описание']} — поправить «После:» блоков: делать нечего"
+        ids = ", ".join(block.id for block in now)
+        return f"{skill} {ids}"
+    land = (
+        f"перенос последним коммитом ветки: {change} land, затем {change} land"
+        " --yes; после — PR и слияние"
+    )
+    if review(state)[0]:
+        return f"{skill} — {land}"
+    return (
+        f"{skill} — ревью ветки и строка «Ревью: <дата> · <итог>» в change.md;"
+        f" затем {land}"
+    )
+
+
+def report(state: State, use_git: bool = False) -> list[str]:
+    """«Где мы» строками для печати."""
+    if state.step == NO_CHANGE:
+        out = ["Изменения нет: md/TOBE/change.md нет"]
+        landed = ""  # ветка изменения, которое перенесено, но ещё не слито
+        if use_git:
+            got, branch = git(state.model.repo, "branch", "--show-current")
+            if got and branch.startswith("change/"):
+                landed = branch
+                out.append(
+                    f"Ветка: {branch} — «как будет» пусто: перенос сделан, ветка"
+                    " не слита"
+                )
+        if landed:
+            out.append(
+                f"Дальше: {SKILL['сдача']} — PR и слияние ветки {landed}:"
+                f" {TOOL}devMerge.py check, затем pr и merge; слита — новое изменение"
+                " начинать с основной ветки"
+            )
+        else:
+            out.append(
+                "Дальше: /dev <задача словами> — что брать, выбирает тот, кто решает"
+            )
         return out
+    step, blocks = state.step, state.blocks
+    at = STEPS.index(step)
+    marks = [
+        f"{name} ✓" if k < at else f"{name} ←" if k == at else name
+        for k, name in enumerate(STEPS)
+    ]
+    out = [f"Изменение: «{state.title}»", f"Ветка: {state.branch or 'не названа'}"]
+    if state.value("Размер"):
+        out.append(f"Размер: {state.value('Размер')}")
+    out.append(f"Шаг: {step} — {at + 1} из {len(STEPS)}: {' · '.join(marks)}")
+    out.append(
+        f"Описание: утверждено {state.approved}"
+        if state.approved
+        else "Описание: не утверждено"
+    )
+    kinds = [mapdoc.tobe_kind(state.model, doc) for doc in state.docs]
+    gone = len(mapdoc.gone(state.model))
+    out.append(
+        f"Документы «как будет»: {len(state.docs)} — новых {kinds.count('новый')},"
+        f" меняются {kinds.count('меняет')}; уходят {gone}"
+    )
+    done = [block.id for block in blocks if block.done]
+    if blocks:
+        out.append(f"Блоки: сделано {len(done)} из {len(blocks)}")
+        out += block_lines(blocks)
+    else:
+        out.append("Блоки: нет")
+    if step == "блоки" and blocks:
+        now = ready_blocks(blocks)
+        ids = [block.id for block in now]
+        wait = [b.id for b in blocks if not b.done and b.id not in ids]
+        out.append(f"Сделаны: {', '.join(done) or 'нет'}")
+        out.append(
+            f"Следующий: {now[0].id} — {now[0].title}" if now else "Следующий: нет"
+        )
+        if len(now) > 1:
+            out.append(f"Можно делать одновременно: {', '.join(ids)}")
+        elif now:
+            out.append(f"Можно делать одновременно: только {ids[0]}")
+        if wait:
+            out.append(f"Ждут своих «После:»: {', '.join(wait)}")
+    if step == "сдача":
+        left = len(state.docs)
+        out.append(
+            f"Перенос в «как есть»: не сделан — в md/TOBE документов {left},"
+            f" уходят {gone} ({TOOL}change.py land)"
+        )
+        when, result = review(state)
+        if when:
+            out.append(f"Ревью: пройдено {when}{' — ' + result if result else ''}")
+        else:
+            out.append("Ревью: ещё не было")
+    if step == "описание":
+        held = (
+            marks_text(state.questions) if state.questions else "ничего — вопросов нет"
+        )
+        out.append(f"«Да» держат: {held}")
+    if state.questions:
+        out.append(f"Вопросы к {state.decider}: {len(state.questions)}")
+        out += question_lines(state.questions)
+    else:
+        out.append(f"Вопросы к {state.decider}: нет")
+    out.append(f"Дальше: {next_line(state)}")
+    out += [f"предупреждение: {text}" for text in warnings(state, use_git)]
+    return out
 
-    # ворота ---------------------------------------------------------------------------------------
 
-    def gate(self, name: str, facts: bool = True) -> tuple[bool, str]:
-        if name == "start":
-            return self.gate_start(facts)
-        if not self.chg.open:
-            return False, "изменения нет: обложки TOBE/README.md нет"
-        q = self.questions()
-        if name == "ready":
-            if not self.chg.blocks and not self.chg.work:
-                return False, "описания ещё нет: ни правок, ни блоков работ"
-            errs = self.chg.errors + (self.chg.world.errors if self.chg.world else []) + tobe_checks.run(self.asis, self.chg).errors
-            if q:
-                tail = f"; ещё в «как будет» ошибок: {len(errs)}; первая — {errs[0]}" if errs else ""
-                return False, f"есть вопросы к {self.decider}: {', '.join(q)}{tail}"
-            if errs:
-                return False, f"в «как будет» ошибок: {len(errs)}; первая — {errs[0]}"
-            return True, "описание готово к «да»"
-        if name == "approved":
-            ap = self.approved()
-            if not ap:
-                return False, "на обложке нет «Описание утверждено:»"
-            if not APPROVED_RE.match(ap):
-                return False, f"«Описание утверждено: {ap}» — нужно «<дата> · <коммит> · «<слова>»»"
-            if q:
-                return False, f"после «да» появилось без «да»: {', '.join(q)}"
-            return True, f"описание утверждено: {ap}"
-        if name == "blocks-done":
-            blocks = self.blocks()
-            if not blocks:
-                return False, "блоков работ нет"
-            left = [b["anchor"] for b in blocks if not b.get("Сделано")]
-            return (not left), (f"не сделаны: {', '.join(left)}" if left else "все блоки сделаны")
-        if name == "done":
-            done = Path(__file__).resolve().parent / "done.py"
-            if not done.is_file():
-                return False, "done.py нет"
-            res = subprocess.run([sys.executable, str(done), "--root", str(self.root)], capture_output=True,
-                                 text=True, encoding="utf-8", errors="replace")
-            last = (res.stdout.strip().splitlines() or [""])[-1]
-            return res.returncode == 0, last
-        raise StateError(f"нет ворот «{name}»: start, ready, approved, blocks-done, done")
+# ─── командная строка ──────────────────────────────────────────────────────────────────────────────
 
 
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="where.py", description="Где мы в изменении (шапка файла — подробно).")
-    ap.add_argument("--gate")
-    ap.add_argument("--guide", action="store_true")
-    ap.add_argument("--read")
-    ap.add_argument("--why")
-    ap.add_argument("--no-facts", action="store_true")
-    ap.add_argument("--no-git", action="store_true")
-    ap.add_argument("--root")
-    a = ap.parse_args(argv)
-    root = Path(a.root) if a.root else Path(__file__).resolve().parent.parent
-    if not (root / "project" / "settings.yaml").is_file():
-        print(f"ошибка: {root} — не корень карты (нет project/settings.yaml)", file=sys.stderr)
-        return 2
+    parser = argparse.ArgumentParser(
+        prog="where.py",
+        description="Где мы в изменении и ворота шагов. Подробности — в шапке файла.",
+    )
+    parser.add_argument(
+        "--root", help="корень карты: папка с project/ и md/; без флага — карта репо"
+    )
+    parser.add_argument("--gate", choices=GATES, help="открыты ли ворота шага")
+    parser.add_argument("--no-git", action="store_true", help="не звать git вовсе")
+    args = parser.parse_args(argv)
     try:
-        w = Where(root, not a.no_git)
-        if a.read or a.why:
-            print("\n".join(w.read_list(a.read) if a.read else w.why(a.why)))
-            return 0
-        if a.guide:
-            print("\n".join(w.guide()))
-            return 0
-        if a.gate:
-            ok, why = w.gate(a.gate, not a.no_facts)
-            print(f"ворота {a.gate}: {'открыты' if ok else 'закрыты'} — {why}")
-            for x in w.warnings:
-                print(f"предупреждение: {x}", file=sys.stderr)
+        state = read(args.root or mapdoc.default_root())
+        if args.gate:
+            ok, why = gate(state, args.gate, not args.no_git)
+            print(f"ворота {args.gate}: {'открыты' if ok else 'закрыты'} — {why}")
             return 0 if ok else 1
-        print("\n".join(w.report()))
-        for x in w.warnings:
-            print(f"предупреждение: {x}")
-        return 0
-    except StateError as e:
-        print(f"ошибка: {e}", file=sys.stderr)
+        print("\n".join(report(state, not args.no_git)))
+    except (mapdoc.MapError, StateError) as error:
+        print(f"where: {error}", file=sys.stderr)
         return 2
+    return 0
 
 
 if __name__ == "__main__":

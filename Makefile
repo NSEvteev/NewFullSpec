@@ -43,7 +43,8 @@ lint:  ## Линтинг пакетов на Python: ruff check и ruff format -
 	done; \
 	exit $$EXIT
 
-map:  ## Проверить карту, ничего не записывая
+map:  ## Проверить карту и свежесть собранных страниц, ничего не записывая
+	python architecture/tools/check.py
 	python architecture/tools/build.py --check
 
 # === Утилиты ===

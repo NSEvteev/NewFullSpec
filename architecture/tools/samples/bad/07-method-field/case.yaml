@@ -1,0 +1,8 @@
+# Испорченный образец: проверка 7 «вызов» — «Метод:» раздела связи ведёт на хранилище, а не на документ метода.
+# Правка копии чистого образца samples/good/ (пути — от good/): copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/ASIS/delivery/links/orders.md
+  old: 'Метод: [GET /api/v1/orders/{order_id}](../../orders/methods/orders-get.md)'
+  new: 'Метод: [orders](../../orders/storage/orders.md)'

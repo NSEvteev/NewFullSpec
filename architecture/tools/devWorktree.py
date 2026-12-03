@@ -5,12 +5,13 @@
 стирает зависимости основной папки. Поэтому ссылки снимает скрипт, а не память сессии.
 
 Кто зовёт. Скилл /dev-block, основная сессия. Из корня репо:
-  python <карта>/tools/devWorktree.py add <блок> [--link <путь от корня репо>]…   копия .claude/worktrees/<блок>
-                                                               на новой ветке <текущая ветка>-<блок>; папка — в
-                                                               .git/info/exclude; --link — ссылка на ту же папку основной
-  python <карта>/tools/devWorktree.py rm <блок>                снять все ссылки в копии, затем git worktree remove;
-                                                               незакоммиченное в копии — отказ, ветка остаётся
-  python <карта>/tools/devWorktree.py --selftest               самопроверка на своём временном репо
+  python architecture/tools/devWorktree.py add <блок> [--link <путь от корня репо>]…
+      копия .claude/worktrees/<блок> на новой ветке <текущая ветка>-<блок>; папка — в .git/info/exclude;
+      --link — ссылка на ту же папку основной
+  python architecture/tools/devWorktree.py rm <блок>
+      снять все ссылки в копии, затем git worktree remove; незакоммиченное в копии — отказ, ветка остаётся
+  python architecture/tools/devWorktree.py --selftest
+      самопроверка на своём временном репо
 
 Что читает и пишет. git; папку копии; .git/info/exclude. Основную папку не меняет.
 
@@ -34,7 +35,9 @@ PLACE = ".claude/worktrees"
 
 
 def shell(cmd: list[str], cwd: Path) -> tuple[int, str]:
-    res = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    res = subprocess.run(
+        cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace"
+    )
     return res.returncode, (res.stdout + res.stderr).strip()
 
 
@@ -49,7 +52,9 @@ def make_link(link: Path, target: Path) -> tuple[bool, str]:
     """Ссылка на папку. На Windows — junction: не требует прав и работает для зависимостей интерфейса."""
     link.parent.mkdir(parents=True, exist_ok=True)
     if os.name == "nt":
-        code, out = shell(["cmd", "/c", "mklink", "/J", str(link), str(target)], link.parent)
+        code, out = shell(
+            ["cmd", "/c", "mklink", "/J", str(link), str(target)], link.parent
+        )
         return code == 0, out
     os.symlink(target, link, target_is_directory=True)
     return True, ""
@@ -91,7 +96,9 @@ def add(repo: Path, block: str, links: list[str], say=print) -> bool:
         say("отказ: не на ветке")
         return False
     new = f"{branch}-{block}"
-    code, out = shell(["git", "worktree", "add", "-q", "-b", new, f"{PLACE}/{block}", "HEAD"], repo)
+    code, out = shell(
+        ["git", "worktree", "add", "-q", "-b", new, f"{PLACE}/{block}", "HEAD"], repo
+    )
     if code:
         say(f"отказ: {out[:300]}")
         return False
@@ -111,7 +118,9 @@ def add(repo: Path, block: str, links: list[str], say=print) -> bool:
             continue
         made, out = make_link(link, target)
         say(f"ссылка {rel}" if made else f"ссылка не создана: {rel}: {out[:200]}")
-    say(f"рабочая копия {PLACE}/{block}, ветка {new}. Агенту: каждая команда — cd {PLACE}/{block} && …")
+    say(
+        f"рабочая копия {PLACE}/{block}, ветка {new}. Агенту: каждая команда — cd {PLACE}/{block} && …"
+    )
     return True
 
 
@@ -131,7 +140,9 @@ def rm(repo: Path, block: str, say=print) -> bool:
     if code:
         say(f"отказ: {out[:300]}; ссылок снято {len(links)}")
         return False
-    say(f"копия {block} убрана; ссылок снято {len(links)}. Ветка блока осталась: удалить после переноса коммитов.")
+    say(
+        f"копия {block} убрана; ссылок снято {len(links)}. Ветка блока осталась: удалить после переноса коммитов."
+    )
     return True
 
 
@@ -149,7 +160,9 @@ def selftest() -> int:
         repo.mkdir()
 
         def git(*args: str) -> str:
-            code, out = shell(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], repo)
+            code, out = shell(
+                ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], repo
+            )
             if code:
                 raise RuntimeError(out)
             return out
@@ -175,7 +188,9 @@ def selftest() -> int:
             bad.append("add: ссылка не ведёт к зависимостям")
         if "main-b3" not in git("branch", "--list", "main-b3"):
             bad.append("add: ветка блока не создана")
-        if PLACE not in (repo / ".git" / "info" / "exclude").read_text(encoding="utf-8"):
+        if PLACE not in (repo / ".git" / "info" / "exclude").read_text(
+            encoding="utf-8"
+        ):
             bad.append("add: папка не в .git/info/exclude")
         if ".claude" in git("status", "--porcelain"):
             bad.append("add: копия видна в git status основной папки")
@@ -209,7 +224,10 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="devWorktree.py", description="Рабочая копия блока (шапка файла — подробно).")
+    ap = argparse.ArgumentParser(
+        prog="devWorktree.py",
+        description="Рабочая копия блока (шапка файла — подробно).",
+    )
     ap.add_argument("what", nargs="?", choices=("add", "rm"))
     ap.add_argument("block", nargs="?")
     ap.add_argument("--link", action="append", default=[])

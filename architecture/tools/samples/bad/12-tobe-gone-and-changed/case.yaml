@@ -1,0 +1,7 @@
+# Испорченный образец: проверка 12 «как-будет» — документ назван уходящим, а его версия лежит в md/TOBE.
+# Правка копии чистого образца samples/good/ (пути — от good/): copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+copy:
+- from: architecture/md/ASIS/orders/problems/no-retry.md
+  to: architecture/md/TOBE/orders/problems/no-retry.md

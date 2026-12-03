@@ -1,14 +1,15 @@
-"""Мёртвый код: то, что проверки карты не видят, потому что строки по ссылкам на месте.
+"""Мёртвый код: то, что проверка карты не видит, потому что имена по ссылкам «Код:» на месте.
 
 Зачем. Выключенный, но оставленный код проходит и тесты, и сверку ссылок, а описание при этом незаметно врёт. Скрипт
 ищет код, до которого не доходит выполнение, и следы удалённых имён.
 
-Кто зовёт. Шаг блока (/dev-block) — по файлам блока; закрытие (/dev-close) — по папкам задетых сервисов. Из корня репо:
-  python <карта>/tools/devDead.py <папка> [<папка> ...]      все .py в папках: код после безусловного выхода
-  python <карта>/tools/devDead.py --since <коммит>           только .py, которые менялись после коммита
-  python <карта>/tools/devDead.py --gone <имя> [<имя> ...] --in <папка> [<папка> ...]
-                                                             где ещё упоминаются удалённые имена
-  python <карта>/tools/devDead.py --selftest                 самопроверка на образце и порченых копиях
+Кто зовёт. Шаг блока (/dev-block) — по файлам блока; сдача (/dev-deliver) — по папкам задетых сервисов. Из корня
+репо:
+  python architecture/tools/devDead.py <папка> [<папка> ...]   все .py в папках: код после безусловного выхода
+  python architecture/tools/devDead.py --since <коммит>        только .py, которые менялись после коммита
+  python architecture/tools/devDead.py --gone <имя> [<имя> ...] --in <папка> [<папка> ...]
+                                                               где ещё упоминаются удалённые имена
+  python architecture/tools/devDead.py --selftest              самопроверка на образце и порченых копиях
 
 Что считает мёртвым. Оператор после return, raise, continue или break в том же блоке — только Python. Другие языки и
 слова, за которыми прячется оставленный код, — раздел «Мёртвый код» файла PROJECT.md.
@@ -17,8 +18,8 @@
 
 Коды выхода: 0 — чисто; 1 — нашлось; 2 — ошибка вызова.
 
-Чего не делает. Не решает, что удалять: это вопрос тому, кто решает. Не ищет функции, которые никто не зовёт: вывод
-find.py и поиск по коду. Файл с ошибкой синтаксиса называет находкой и идёт дальше.
+Чего не делает. Не решает, что удалять: это вопрос решающему. Не ищет функции, которые никто не зовёт: это поиск
+имени по коду. Файл с ошибкой синтаксиса называет находкой и идёт дальше.
 """
 
 from __future__ import annotations
@@ -49,7 +50,9 @@ def dead_in_text(text: str, name: str) -> list[str]:
                 continue
             for stmt, following in zip(block, block[1:]):
                 if isinstance(stmt, EXITS):
-                    hits.append(f"{name}:{following.lineno} — после {type(stmt).__name__.lower()}")
+                    hits.append(
+                        f"{name}:{following.lineno} — после {type(stmt).__name__.lower()}"
+                    )
                     break
     return sorted(hits)
 
@@ -66,29 +69,51 @@ def py_files(roots: list[str]) -> list[Path]:
 def changed_since(base: str, cwd: Path | None = None) -> list[Path]:
     """.py, которые менялись после коммита и ещё есть на диске."""
     res = subprocess.run(
-        ["git", "diff", "--name-only", "--diff-filter=AM", f"{base}...HEAD", "--", "*.py"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd,
+        [
+            "git",
+            "diff",
+            "--name-only",
+            "--diff-filter=AM",
+            f"{base}...HEAD",
+            "--",
+            "*.py",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=cwd,
     )
     if res.returncode != 0:
         raise ValueError(f"git diff от {base}: {res.stderr.strip()[:120]}")
     root = cwd or Path()
-    return [root / x for x in res.stdout.split("\n") if x.strip() and (root / x).is_file()]
+    return [
+        root / x for x in res.stdout.split("\n") if x.strip() and (root / x).is_file()
+    ]
 
 
 def scan(files: list[Path]) -> list[str]:
     hits = []
     for f in files:
-        hits += dead_in_text(f.read_text(encoding="utf-8", errors="replace"), f.as_posix())
+        hits += dead_in_text(
+            f.read_text(encoding="utf-8", errors="replace"), f.as_posix()
+        )
     return hits
 
 
-def gone_names(names: list[str], roots: list[str], cwd: Path | None = None) -> list[str]:
+def gone_names(
+    names: list[str], roots: list[str], cwd: Path | None = None
+) -> list[str]:
     """Где ещё упоминаются удалённые имена: только файлы под git, дословно."""
     hits = []
     for name in names:
         res = subprocess.run(
             ["git", "grep", "-nF", "--", name, *roots],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            cwd=cwd,
         )
         if res.returncode not in (0, 1):
             raise ValueError(f"git grep «{name}»: {res.stderr.strip()[:120]}")
@@ -127,13 +152,20 @@ def selftest() -> int:
         repo = Path(tmp)
 
         def git(*args: str) -> None:
-            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=repo, capture_output=True, check=True)
+            subprocess.run(
+                ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                cwd=repo,
+                capture_output=True,
+                check=True,
+            )
 
         git("init", "-q")
         (repo / "a.py").write_text(CLEAN, encoding="utf-8")
         git("add", "a.py")
         git("commit", "-qm", "первый")
-        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+        base = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True
+        ).stdout.strip()
         (repo / "b.py").write_text(SPOILS["после return"], encoding="utf-8")
         git("add", "b.py")
         git("commit", "-qm", "второй")
@@ -156,7 +188,9 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="devDead.py", description="Мёртвый код (шапка файла — подробно).")
+    ap = argparse.ArgumentParser(
+        prog="devDead.py", description="Мёртвый код (шапка файла — подробно)."
+    )
     ap.add_argument("roots", nargs="*")
     ap.add_argument("--since")
     ap.add_argument("--gone", nargs="+")

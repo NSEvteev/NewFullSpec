@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         "/api/v1/orders": { target: env.VITE_ORDERS_URL, changeOrigin: true },
+        "/api/v1/picks": { target: env.VITE_STOCK_URL, changeOrigin: true },
       },
     },
   };

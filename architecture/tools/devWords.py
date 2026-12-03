@@ -4,9 +4,9 @@
 Журнал разговора — большой файл, читать его целиком в контекст дорого: скрипт отдаёт только реплики человека.
 
 Кто зовёт. Скилл /dev-describe (сверка полноты) и любая сессия после сжатия. Из корня репо:
-  python <карта>/tools/devWords.py --since 2026-11-03            все сессии проекта с этой даты
-  python <карта>/tools/devWords.py --session <id или начало id>  одна сессия
-  python <карта>/tools/devWords.py --selftest                    самопроверка на придуманном журнале
+  python architecture/tools/devWords.py --since 2026-11-03            все сессии проекта с этой даты
+  python architecture/tools/devWords.py --session <id или начало id>  одна сессия
+  python architecture/tools/devWords.py --selftest                    самопроверка на придуманном журнале
   … --dir <папка журналов>   другая папка; по умолчанию ~/.claude/projects/<имя проекта>
   … --max <N>                обрезать реплику до N знаков; по умолчанию не обрезать
 
@@ -30,8 +30,18 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SERVICE = ("<", "[Image", "Base directory for this skill", "This session is being continued", "Caveat:")
-ANSWERED = ("The user answered", "Your questions have been answered", "User has answered")
+SERVICE = (
+    "<",
+    "[Image",
+    "Base directory for this skill",
+    "This session is being continued",
+    "Caveat:",
+)
+ANSWERED = (
+    "The user answered",
+    "Your questions have been answered",
+    "User has answered",
+)
 
 
 def project_dir() -> Path:
@@ -42,7 +52,11 @@ def project_dir() -> Path:
 def text_of(content) -> list[str]:
     if isinstance(content, str):
         return [content]
-    return [x.get("text", "") for x in content or [] if isinstance(x, dict) and x.get("type") == "text"]
+    return [
+        x.get("text", "")
+        for x in content or []
+        if isinstance(x, dict) and x.get("type") == "text"
+    ]
 
 
 def words_in(path: Path) -> list[tuple[str, str]]:
@@ -77,35 +91,86 @@ def words_in(path: Path) -> list[tuple[str, str]]:
     return out
 
 
-def collect(folder: Path, since: str | None, session: str | None) -> list[tuple[str, str, str]]:
+def collect(
+    folder: Path, since: str | None, session: str | None
+) -> list[tuple[str, str, str]]:
     rows: list[tuple[str, str, str]] = []
     for p in sorted(folder.glob("*.jsonl")):
         if session and not p.stem.startswith(session):
             continue
-        rows += [(ts, p.stem[:6], t) for ts, t in words_in(p) if not since or ts >= since]
+        rows += [
+            (ts, p.stem[:6], t) for ts, t in words_in(p) if not since or ts >= since
+        ]
     return sorted(rows, key=lambda r: r[0])
 
 
 def selftest() -> int:
     lines = [
-        {"type": "user", "timestamp": "2026-11-01T10:00:00Z", "message": {"content": "Придуманная реплика"}},
-        {"type": "user", "timestamp": "2026-11-01T10:01:00Z", "isMeta": True, "message": {"content": "служебное"}},
-        {"type": "user", "timestamp": "2026-11-01T10:02:00Z", "message": {"content": "<command-name>/dev</command-name>"}},
-        {"type": "user", "timestamp": "2026-11-01T10:03:00Z", "message": {"content": "This session is being continued"}},
-        {"type": "attachment", "timestamp": "2026-11-02T10:04:00Z", "attachment": {"type": "queued_command", "prompt": "Из очереди"}},
-        {"type": "user", "timestamp": "2026-11-02T10:05:00Z", "message": {"content": [{"type": "tool_result", "content": "вывод команды"}]}},
-        {"type": "user", "timestamp": "2026-11-02T10:06:00Z", "message": {"content": [{"type": "tool_result", "content": [{"type": "text", "text": "The user answered: да"}]}]}},
-        {"type": "assistant", "timestamp": "2026-11-02T10:07:00Z", "message": {"content": [{"type": "text", "text": "ответ сессии"}]}},
+        {
+            "type": "user",
+            "timestamp": "2026-11-01T10:00:00Z",
+            "message": {"content": "Придуманная реплика"},
+        },
+        {
+            "type": "user",
+            "timestamp": "2026-11-01T10:01:00Z",
+            "isMeta": True,
+            "message": {"content": "служебное"},
+        },
+        {
+            "type": "user",
+            "timestamp": "2026-11-01T10:02:00Z",
+            "message": {"content": "<command-name>/dev</command-name>"},
+        },
+        {
+            "type": "user",
+            "timestamp": "2026-11-01T10:03:00Z",
+            "message": {"content": "This session is being continued"},
+        },
+        {
+            "type": "attachment",
+            "timestamp": "2026-11-02T10:04:00Z",
+            "attachment": {"type": "queued_command", "prompt": "Из очереди"},
+        },
+        {
+            "type": "user",
+            "timestamp": "2026-11-02T10:05:00Z",
+            "message": {
+                "content": [{"type": "tool_result", "content": "вывод команды"}]
+            },
+        },
+        {
+            "type": "user",
+            "timestamp": "2026-11-02T10:06:00Z",
+            "message": {
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "content": [{"type": "text", "text": "The user answered: да"}],
+                    }
+                ]
+            },
+        },
+        {
+            "type": "assistant",
+            "timestamp": "2026-11-02T10:07:00Z",
+            "message": {"content": [{"type": "text", "text": "ответ сессии"}]},
+        },
     ]
     bad: list[str] = []
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
-        body = "\n".join(json.dumps(x, ensure_ascii=False) for x in lines) + "\nне json\n"
+        body = (
+            "\n".join(json.dumps(x, ensure_ascii=False) for x in lines) + "\nне json\n"
+        )
         (folder / "abcdef-1.jsonl").write_text(body, encoding="utf-8")
         got = [t for _, _, t in collect(folder, None, None)]
         if got != ["Придуманная реплика", "Из очереди", "The user answered: да"]:
             bad.append(f"реплики: {got}")
-        if [t for _, _, t in collect(folder, "2026-11-02", None)] != ["Из очереди", "The user answered: да"]:
+        if [t for _, _, t in collect(folder, "2026-11-02", None)] != [
+            "Из очереди",
+            "The user answered: да",
+        ]:
             bad.append("--since не отсёк раннее")
         if collect(folder, None, "нет"):
             bad.append("--session нашёл чужую сессию")
@@ -121,7 +186,9 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="devWords.py", description="Слова решающего (шапка файла — подробно).")
+    ap = argparse.ArgumentParser(
+        prog="devWords.py", description="Слова решающего (шапка файла — подробно)."
+    )
     ap.add_argument("--since")
     ap.add_argument("--session")
     ap.add_argument("--dir")

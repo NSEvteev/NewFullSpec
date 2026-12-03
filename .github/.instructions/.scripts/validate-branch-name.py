@@ -2,7 +2,7 @@
 """
 validate-branch-name.py — Валидация имени ветки.
 
-Ветка изменения — change/<имя> (её заводит map.py start, architecture/PROCESS.md, раздел 9). Основные ветки, служебные
+Ветка изменения — change/<имя> (её заводит change.py start, architecture/PROCESS.md, раздел 9). Основные ветки, служебные
 chore/ и backport/ и ветки Dependabot не проверяются; любая другая ветка — ошибка: работа идёт процессом /dev.
 
 Использование:

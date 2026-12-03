@@ -2,7 +2,8 @@
 """Проверка второй версии скиллов: .claude/skills/*/SKILL.md (правила формата — .claude/skills/README.md).
 
 Зачем. Скилл — только шаги: «почему», истории и правила лежат в документах процесса. Текстом это не удержать: при
-каждом уроке скилл снова растёт. Поэтому длину и запрет историй держит этот скрипт.
+каждом уроке в скилл снова тянутся случаи. Поэтому вид и запрет историй держит этот скрипт. Потолка на длину нет:
+объём держит разбор журнала (architecture/PROCESS.md, раздел 12).
 
 Кто зовёт. Проверка при коммите (.pre-commit-config.yaml, запись skills-validate) и сессия, которая пишет скилл.
 Из корня репо:
@@ -15,7 +16,6 @@
   S004–S005  description есть, от 100 до 600 знаков: он в контексте каждой сессии
   S006       allowed-tools есть
   S010       заголовок H1 один
-  S011       во всём файле не больше 15 000 знаков
   S012–S013  шаги — верхний список «N. **…**», не меньше трёх, номера подряд с единицы
   S014       первый шаг начинается со слова «Прочитать»
   S015       последняя непустая строка начинается с «**По ходу всех шагов:**»
@@ -44,7 +44,6 @@ import yaml
 
 SKILLS_DIR = Path(__file__).resolve().parents[3] / "skills"
 FILE_NAME = "SKILL.md"
-MAX_CHARS = 15_000
 DESC_MIN, DESC_MAX = 100, 600
 QUOTE_MAX = 60
 STEP_RE = re.compile(r"^(\d+)\. \*\*(.+?)\*\*", re.M)
@@ -97,8 +96,6 @@ def check(text: str, folder: str, repo: Path) -> list[tuple[str, str]]:
     h1 = len(re.findall(r"^# [^#]", body, re.M))
     if h1 != 1:
         errs.append(("S010", f"заголовков H1: {h1} — нужен один"))
-    if len(text) > MAX_CHARS:
-        errs.append(("S011", f"в файле {len(text)} знаков — потолок {MAX_CHARS}"))
     steps = STEP_RE.findall(body)
     nums = [int(n) for n, _ in steps]
     if len(nums) < 3:
@@ -145,8 +142,8 @@ def check(text: str, folder: str, repo: Path) -> list[tuple[str, str]]:
             )
         for p in PATH_RE.findall(line):
             if (
-                not p.startswith("architecture/TOBE/") and not (repo / p).exists()
-            ):  # TOBE/ есть только у идущего изменения
+                not p.startswith("architecture/md/TOBE/") and not (repo / p).exists()
+            ):  # документы md/TOBE/ есть только у идущего изменения
                 errs.append(("S030", f"строка {no}: файла {p} нет"))
     return errs
 
@@ -185,7 +182,6 @@ SPOILS = {
         "# /dev-sample — образец\n",
         "# /dev-sample — образец\n\n# Второй заголовок\n",
     ),
-    "S011": ("Придуманный шаг.\n", "ш" * (MAX_CHARS + 1) + "\n"),
     "S012": (
         "2. **Запустить:** команду шага.\n3. **Показать:** вывод решающему.\n",
         "",
