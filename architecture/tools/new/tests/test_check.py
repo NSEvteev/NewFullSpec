@@ -5,12 +5,11 @@
 держат проверки честными.
 
 Что проверяет.
-  Чистый образец ../samples/good проходит без ошибок — как есть и с фактами сервиса orders.
+  Чистый образец ../samples/good проходит без ошибок — с фактами сервисов, которые в нём лежат.
   Каждый испорченный образец ../samples/bad/<номер>-<имя>/ ловится своей ошибкой и только ею:
-    case.yaml   — правка копии чистого образца (пути — от good/): facts — положить факты сервиса из
-                  ../samples/facts/<сервис>.facts.json в md/ASIS/<сервис>/.facts.json; copy — скопировать файл;
-                  remove — удалить файлы; replace — заменить old на new (old встречается в файле ровно один раз);
-                  add — новый файл целиком. Шапка-комментарий — что испорчено;
+    case.yaml   — правка копии чистого образца (пути — от good/): copy — скопировать файл; remove — удалить
+                  файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый
+                  файл целиком. Шапка-комментарий — что испорчено. Факты сервисов лежат в самом образце;
     expect.txt  — что обязана сказать проверка: строка «код · кусок текста ошибки» или «путь[:раздел] · код ·
                   кусок текста». Номер папки — номер проверки: её код стоит в каждой строке, ошибок с другим
                   кодом на образце быть не должно.
@@ -44,7 +43,6 @@ import mapdoc  # noqa: E402
 
 GOOD = TOOLS / "samples" / "good"
 BAD = TOOLS / "samples" / "bad"
-FACTS = TOOLS / "samples" / "facts"
 CASES = sorted(p for p in BAD.iterdir() if (p / "case.yaml").is_file())
 MD = "architecture/md"
 GET = f"{MD}/ASIS/orders/methods/orders-get.md"
@@ -55,12 +53,6 @@ def copy_good(tmp: Path) -> Path:
     dst = tmp / "good"
     shutil.copytree(GOOD, dst, ignore=shutil.ignore_patterns("html", "__pycache__"))
     return dst
-
-
-def put_facts(dst: Path, service: str) -> Path:
-    target = dst / MD / "ASIS" / service / ".facts.json"
-    shutil.copyfile(FACTS / f"{service}.facts.json", target)
-    return target
 
 
 def edit(dst: Path, rel: str, old: str, new: str) -> None:
@@ -75,9 +67,7 @@ def edit(dst: Path, rel: str, old: str, new: str) -> None:
 def spoil(case: Path, dst: Path) -> None:
     """Портит копию образца по case.yaml."""
     spec = yaml.safe_load((case / "case.yaml").read_text(encoding="utf-8")) or {}
-    assert set(spec) <= {"facts", "copy", "remove", "replace", "add"}, case.name
-    for service in spec.get("facts") or []:
-        put_facts(dst, service)
+    assert set(spec) <= {"copy", "remove", "replace", "add"}, case.name
     for item in spec.get("copy") or []:
         (dst / item["to"]).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(dst / item["from"], dst / item["to"])
@@ -131,7 +121,6 @@ def test_good_sample_is_clean():
 
 def test_good_sample_with_facts_is_clean(tmp_path):
     dst = copy_good(tmp_path)
-    put_facts(dst, "orders")
     assert [str(item) for item in run(dst)] == []
     # факты читаются: служебный метод и служебные колонки пропущены, остальное описано
     facts = json.loads((dst / MD / "ASIS/orders/.facts.json").read_text("utf-8"))
@@ -569,3 +558,132 @@ def test_staged_shows_changed_documents_and_those_who_link(tmp_path, capsys):
     assert "md/ASIS/stock/processes/order-delivery.md" in shown
     assert "md/ASIS/_processes/order-delivery.md" in shown
     assert "md/ASIS/orders/methods/orders-get.md" not in shown
+
+
+# ─── один документ: --doc ──────────────────────────────────────────────────────────────────────────
+
+
+def test_doc_shows_named_documents_and_those_who_link(tmp_path, capsys):
+    """--doc — режим хука после правки md: ошибки названных документов и тех, кто на них ссылается."""
+    dst = copy_good(tmp_path)
+    root = ["--root", str(dst / "architecture")]
+    picks = "md/ASIS/stock/storage/picks.md"
+    assert check.main([*root, "--doc", picks]) == 0
+    assert capsys.readouterr().out == "ошибок: 0\n"
+    # те же три порчи, что у --staged: у хранилища пропал якорь, у метода — поле, у экрана — поле
+    edit(dst, f"architecture/{picks}", "## items {#items}", "## items")
+    edit(
+        dst,
+        f"architecture/{picks}",
+        "## picked_at {#picked_at}",
+        "## picked_at {#picked}",
+    )
+    edit(dst, GET, "Доступ: без входа\n", "")
+    edit(dst, f"{MD}/ASIS/web/pages/picking.md", "Кому виден: всем\n", "")
+    assert check.main(root) == 1
+    assert len(capsys.readouterr().out.splitlines()) == 5
+    # назван один документ: видны его ошибка и ошибка среза, который на него ссылается
+    assert check.main([*root, "--doc", picks]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert out[-1] == "ошибок: 2"
+    assert out[0].startswith(
+        "md/ASIS/stock/processes/order-delivery.md:done · ссылка · "
+    )
+    assert out[1].startswith("md/ASIS/stock/storage/picks.md:items · шаблон · ")
+    # путь — как у остальных команд: от папки md, внутри мира, полный путь файла; документов можно несколько
+    for spec in (
+        "ASIS/stock/storage/picks.md",
+        "stock/storage/picks.md",
+        str(dst / "architecture" / "md" / "ASIS" / "stock" / "storage" / "picks.md"),
+    ):
+        assert check.main([*root, "--doc", spec]) == 1
+        assert capsys.readouterr().out.splitlines() == out
+    assert check.main([*root, "--doc", picks, "md/ASIS/web/pages/picking.md"]) == 1
+    assert capsys.readouterr().out.splitlines()[-1] == "ошибок: 3"
+    # документ без ошибок, на который никто с ошибкой не ссылается, — чисто, хотя карта с ошибками
+    assert check.main([*root, "--doc", "md/ASIS/catalog/service.md"]) == 0
+    assert capsys.readouterr().out == "ошибок: 0\n"
+
+
+def test_doc_wrong_calls(tmp_path, capsys):
+    root = ["--root", str(GOOD / "architecture")]
+    # файла нет в md/ASIS и md/TOBE этой карты — неверный вызов, а не «ошибок нет»
+    assert check.main([*root, "--doc", "md/ASIS/orders/methods/nothing.md"]) == 2
+    captured = capsys.readouterr()
+    assert "документа нет в карте: md/ASIS/orders/methods/nothing.md" in captured.err
+    assert captured.out == ""
+    assert check.main([*root, "--doc", "md/notes.md"]) == 2
+    capsys.readouterr()
+    for extra in (["--staged"], ["--accept"]):
+        with pytest.raises(SystemExit) as stop:
+            check.main([*root, "--doc", "md/ASIS/orders/service.md", *extra])
+        assert stop.value.code == 2
+    with pytest.raises(SystemExit):
+        check.main([*root, "--doc"])
+
+
+def test_doc_of_a_document_with_unknown_type(tmp_path, capsys):
+    # md лежит в карте не по шаблону пути: документ есть, его ошибка разбора видна
+    dst = copy_good(tmp_path)
+    odd = dst / MD / "ASIS" / "orders" / "notes.md"
+    odd.write_text("# Заметки\n\nТекст.\n", encoding="utf-8", newline="\n")
+    assert check.main(["--root", str(dst / "architecture"), "--doc", str(odd)]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == (
+        "md/ASIS/orders/notes.md · разбор · путь не подходит ни под один тип документа"
+    )
+
+
+# ─── требования изменения и блоки без документов ───────────────────────────────────────────────────
+
+
+def test_pending_mark_in_task_folder_fires(tmp_path):
+    """Проверка 12 читает требования набором: файл по «Требования:» и md папки задачи рядом."""
+    dst = copy_good(tmp_path)
+    notes = dst / "_backlog" / "payment-retry" / "notes.md"
+    notes.parent.mkdir()
+    notes.write_text(
+        "# Заметки\n\n- (не согласовано) Вернуть деньги сразу\n"
+        "- слово о пометке **(открыто)** и «(открыто)» — не вопрос\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    found = run(dst)
+    assert codes(found) == {check.TOBE}
+    assert [item.text for item in found] == [
+        "описание утверждено, а в требованиях _backlog/payment-retry/notes.md:3 стоит"
+        " пометка (не согласовано): реши пункт с решающим и убери пометку"
+    ]
+    # не md в папке задачи — не требования
+    notes.rename(notes.with_suffix(".txt"))
+    assert run(dst) == []
+
+
+def test_block_without_documents_passes(tmp_path):
+    """Блок, который документов не меняет (проверка вживую, исправления по ревью), — без «Документы:»."""
+    dst = copy_good(tmp_path)
+    live = (
+        "# проверка вживую на настоящих данных\n\n"
+        "Весь путь заказа на настоящих данных: кода блок не меняет.\n\n"
+        "Где: orders, web\nПосле: [web: ожидание оплаты](b2.md)\n\n"
+        "## Что в коде\n\n- ничего: блок только проверяет\n\n"
+        "## Тесты\n\n- заказ с молчащим шлюзом доходит до `paid` — проверка вживую\n\n"
+        "## Готово, когда\n\n- вживую пройден весь путь заказа\n"
+    )
+    path = dst / MD / "TOBE" / "blocks" / "b3.md"
+    path.write_text(live, encoding="utf-8", newline="\n")
+    assert run(dst) == []
+    model = mapdoc.load(dst / "architecture")
+    assert [e for e in model.errors if "b3.md" in e] == []
+    block = mapdoc.blocks(model)[-1]
+    assert (block.id, block.docs, block.wave) == ("b3", [], 3)
+    # проверка 12 прежняя: документ, который не стоит ни в одном блоке, — ошибка
+    edit(
+        dst,
+        f"{MD}/TOBE/blocks/b2.md",
+        " · [pending-order](../web/storage/pending-order.md)",
+        "",
+    )
+    found = run(dst)
+    assert [place(item) for item in found] == ["md/TOBE/web/storage/pending-order.md"]
+    assert "документ не стоит ни в одном блоке работ" in found[0].text

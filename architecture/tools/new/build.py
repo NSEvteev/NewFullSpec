@@ -8,9 +8,9 @@
 
 Кто зовёт. Основная сессия после правки md и проверка при коммите — из корня репо:
 
-  python architecture/tools/new/build.py --root <корень карты>
+  python architecture/tools/build.py --root <корень карты>
       собрать всё: страницы, общие файлы и оглавления md; лишние файлы в html/ убрать
-  python architecture/tools/new/build.py --root <корень карты> --check
+  python architecture/tools/build.py --root <корень карты> --check
       ничего не писать; код 1, если собранное на диске отличается от свежего
   Без --root берётся карта репо: ближайшая папка над этим файлом, в которой есть project/settings.yaml.
   Страницы открываются с диска и с любого сервера: ссылки между ними относительные. Адрес страницы принимает
@@ -22,7 +22,8 @@ html/ он не чистит. Пишется файл, только если е�
 
 Что читает. Модель карты (mapdoc.load): project/services.yaml, project/settings.yaml, все md под md/ASIS и md/TOBE;
 факты кода md/ASIS/<сервис>/.facts.json, если файл есть (обработчик и поля метода, типы колонок, значения настроек);
-файл требований изменения — по ссылкам раздела «Решения» в md/TOBE/change.md; pages/page.css и pages/page.js.
+требования изменения: пункт решения — по ссылке раздела «Решения» в md/TOBE/change.md, пометки (открыто)
+и (не согласовано) — по всему набору требований (mapdoc.change_requirements); pages/page.css и pages/page.js.
 
 Что пишет — только внутри корня карты:
   html/ASIS/index.html                     система — главный документ md/ASIS/index.md
@@ -3230,20 +3231,24 @@ class Site:
         return self._texts[path]
 
     def requirement(self, path: str, anchor: str) -> dict:
-        """Пункт требований по якорю {#…}: название, состояние по пометке, слова решающего, текст, варианты."""
-        lines = self.read_repo(path).replace("\r\n", "\n").split("\n")
+        """Пункт требований по якорю {#…}: название, состояние по пометке, слова решающего, текст, варианты.
+        Пункт ищется в том файле требований, на который ведёт ссылка раздела «Решения»; пометки (открыто)
+        и (не согласовано) читает mapdoc.text_marks — так же, как «где мы» и проверка."""
+        text = self.read_repo(path)
+        lines = text.replace("\r\n", "\n").split("\n")
+        marks = {mark.line: mark for mark in mapdoc.text_marks(text)}
         for i, line in enumerate(lines):
             if f"{{#{anchor}}}" not in line:
                 continue
-            body, state = re.sub(r"^\s*[-*]\s+", "", line).strip(), "decided"
-            for mark, name in (
-                ("(открыто)", "open"),
-                ("(не согласовано)", "unagreed"),
-                ("(по рекомендации)", "recommended"),
-            ):
-                if mark in body:
-                    state, body = name, body.replace(mark, "").strip()
-                    break
+            mark = marks.get(i + 1)
+            body, state = line.strip(), "decided"
+            if mark:
+                body = mark.plain
+                state = "open" if mark.mark == mapdoc.OPEN else "unagreed"
+            body = re.sub(r"^[-*]\s+", "", body).strip()
+            if not mark and "(по рекомендации)" in body:
+                state = "recommended"
+                body = body.replace("(по рекомендации)", "").strip()
             bold = re.search(r"\*\*(.+?)\*\*", body)
             rest = body.split(f"{{#{anchor}}}", 1)[1].strip()
             said = who = ""
@@ -3273,16 +3278,11 @@ class Site:
             }
         return {}
 
-    def questions(self, path: str) -> int:
-        """Сколько в файле требований пунктов с пометкой «(открыто)» или «(не согласовано)»."""
-        found = 0
-        for line in self.read_repo(path).split("\n"):
-            text = line.replace("**(открыто)**", "").replace("**(не согласовано)**", "")
-            if re.match(r"^\s*[-*]\s", text) and (
-                "(открыто)" in text or "(не согласовано)" in text
-            ):
-                found += 1
-        return found
+    def questions(self) -> int:
+        """Сколько строк требований изменения ждут решающего: пометки (открыто) и (не согласовано) по всему
+        набору требований — файл по полю «Требования:» и md папки задачи рядом с ним."""
+        files, _ = mapdoc.change_requirements(self.model)
+        return len(mapdoc.requirement_marks(files, self.model.repo))
 
     def doc_ref(self, ctx: Ctx, doc: Doc) -> str:
         """Ссылка на документ с названием его типа — в списках блока работ."""
@@ -3572,10 +3572,7 @@ class Site:
             f'<span>{summary}</span></div><ol class="dec-list">{"".join(decisions)}</ol></section>'
         )
         # паспорт: можно ли начинать код
-        asked = 0
-        for ln in cdoc.links:
-            if ln.sec < 0 and ln.field == "Требования" and ln.scope == mapdoc.IN_REPO:
-                asked += self.questions(ln.to_path)
+        asked = self.questions()
         approved = top.get("Описание утверждено")
         ready = sum(1 for b in blocks if b.done)
         if asked:
@@ -3655,8 +3652,10 @@ class Site:
             note += f" · {count(procs, 'процесс')}"
         note += f" · {count(len(docs), 'документ')}"
         branch = self.inline(ctx, cdoc, top.value("Ветка"))
-        if top.get("PR"):
-            branch += f'<div><span class="lbl">PR</span> {self.inline(ctx, cdoc, top.value("PR"))}</div>'
+        # ревью ветки — рядом с «Описание утверждено»: поле пишет шаг сдачи
+        described = f'<div class="gate">{gate}</div>'
+        if top.get("Ревью"):
+            described += f'<div><span class="lbl">Ревью</span> {self.inline(ctx, cdoc, top.value("Ревью"))}</div>'
         reqs = self.inline(ctx, cdoc, top.value("Требования"))
         if top.get("Размер"):
             reqs += f'<div><span class="lbl">Размер</span> {self.inline(ctx, cdoc, top.value("Размер"))}</div>'
@@ -3684,7 +3683,7 @@ class Site:
             facts=[
                 ("Ветка", branch),
                 ("Требования", reqs),
-                ("Описание", f'<div class="gate">{gate}</div>'),
+                ("Описание", described),
                 ("Документы", f'<div class="tally">{tally(docs)}</div>'),
             ],
             legend=legend,

@@ -1,4 +1,4 @@
-"""Тесты change.py — команд изменения: start, tobe, new, block, block-done, approve, land, refs.
+"""Тесты change.py — команд изменения: start, tobe, new, block, block-done, approve, land, rm, refs.
 
 Зачем. Команды пишут в карту и переносят «как будет» в «как есть»: ошибка здесь — потерянный документ, битая
 ссылка или «да», записанное поверх открытых вопросов.
@@ -9,7 +9,11 @@
   документы «как будет» ссылаются на соседей теми же путями, что и после переноса;
   start на чистой копии, заготовки new и block из шаблонов, tobe, block-done, approve — что пишут и когда
   отказывают; отказы land и то, что отказ ничего не меняет; вызов check.py после переноса — на подставном
-  скрипте; refs — кто ссылается и какие шаги и процессы проходят через документ.
+  скрипте; refs — кто ссылается и какие шаги и процессы проходят через документ;
+  block-done и ссылки «Код:» документов блока: отказ со списком на образце (код блока b2 в образце не написан,
+  поэтому остальные тесты отмечают его с --no-code), успех, когда имена в коде есть, блок без «Документы:»;
+  start и бэклог: строка «в работе» в списке, а без списка — предупреждение; rm — что удаляет и когда
+  отказывает.
 Настоящие git и check.py тесты не зовут: git подменён, change.CHECK ведёт на файл во временной папке.
 
 Кто пишет: вместе с правкой change.py. Образец тесты не меняют.
@@ -124,7 +128,9 @@ def clean(repo: Path) -> None:
 
 
 def all_done(run) -> None:
-    code, text = run("block-done", "b2", "--commits", "1a2b3c4", "--summary", "вживую")
+    code, text = run(
+        "block-done", "b2", "--commits", "1a2b3c4", "--summary", "вживую", "--no-code"
+    )
     assert code == 0, text
 
 
@@ -145,7 +151,13 @@ def test_sample_change_goes_to_asis_without_touching_links(repo, run, ask):
     assert code == 1 and "нельзя: не сделаны: b2" in text
 
     code, text = run(
-        "block-done", "b2", "--commits", "1a2b3c4", "--summary", "вживую три пути"
+        "block-done",
+        "b2",
+        "--commits",
+        "1a2b3c4",
+        "--summary",
+        "вживую три пути",
+        "--no-code",
     )
     assert code == 0
     assert "блоки: сделаны все 2 — шаг «сдача»" in text
@@ -217,7 +229,15 @@ def test_whole_path_from_start_to_landing_by_commands(repo, run, ask):
     assert run("approve", "--commit", "7c1e4d2", "--words", "да, делаем так")[0] == 0
     assert "Шаг: блоки" in ask() and "Можно делать одновременно: только b1" in ask()
     for block in ("b1", "b2"):
-        code, _ = run("block-done", block, "--commits", "3f9c2ab", "--summary", "тесты")
+        code, _ = run(
+            "block-done",
+            block,
+            "--commits",
+            "3f9c2ab",
+            "--summary",
+            "тесты",
+            "--no-code",
+        )
         assert code == 0
     assert "Шаг: сдача" in ask()
 
@@ -478,6 +498,7 @@ def test_block_done_writes_last_line(repo, run):
         "`1a2b3c4`, 5d6e7f8",
         "--summary",
         " вживую:\n три пути ",
+        "--no-code",
     )
     assert code == 0
     done = f"Сделано: {TODAY} · `1a2b3c4`, `5d6e7f8` · вживую: три пути"
@@ -507,7 +528,10 @@ def test_block_done_keeps_line_endings(repo, run):
     path = md(repo, "TOBE") / "blocks" / "b2.md"
     text = path.read_text(encoding="utf-8")
     path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
-    assert run("block-done", "b2", "--commits", "1a2b3c4", "--summary", "тесты")[0] == 0
+    code, _ = run(
+        "block-done", "b2", "--commits", "1a2b3c4", "--summary", "тесты", "--no-code"
+    )
+    assert code == 0
     data = path.read_bytes()
     assert data.count(b"\n") == data.count(b"\r\n")
     assert data.endswith(f"\r\n\r\nСделано: {TODAY} · `1a2b3c4` · тесты\r\n".encode())
@@ -680,7 +704,10 @@ def test_land_shows_head_and_total_of_long_check(repo, run, tmp_path, monkeypatc
     at = lines.index("check.py после переноса: код 1")
     assert lines[at + 1] == "  md/ASIS/a.md · сумма · ошибка 1"
     assert lines[at + 19] == "  md/ASIS/a.md · сумма · ошибка 19"
-    assert lines[at + 20] == "  … ещё строк 11: python check.py --root <карта>"
+    assert (
+        lines[at + 20]
+        == "  … ещё строк 11: python architecture/tools/check.py --root <карта>"
+    )
     assert lines[at + 21] == "  ошибок: 30"
     assert lines[at + 22].startswith("дальше: поправить названное выше")
 
@@ -816,3 +843,211 @@ def test_runs_as_a_script_with_root_after_command(repo):
         encoding="utf-8",
     )
     assert res.returncode == 2 and "нет папки md/" in res.stderr
+
+
+# ─── block-done: ссылки на код ─────────────────────────────────────────────────────────────────────
+
+LIVE_BLOCK = """# проверка вживую на настоящих данных
+
+Весь путь заказа на настоящих данных: кода блок не меняет.
+
+Где: orders, web
+После: [web: ожидание оплаты](b2.md)
+
+## Что в коде
+
+- ничего: блок только проверяет
+
+## Тесты
+
+- заказ с молчащим шлюзом доходит до `paid` — проверка вживую
+
+## Готово, когда
+
+- вживую пройден весь путь заказа
+"""
+
+
+def test_block_done_refuses_code_links_without_target(repo, run):
+    """В образце код блока b2 не написан: ссылки «Код:» его документов ведут на имена, которых нет."""
+    before = snapshot(md(repo))
+    code, text = run("block-done", "b2", "--commits", "1a2b3c4", "--summary", "вживую")
+    assert code == 1
+    lines = text.splitlines()
+    assert lines[0] == "нельзя: у блока b2 ссылки «Код:» без цели — 8:"
+    assert lines[1:9] == [
+        "  md/TOBE/web/links/orders.md — нет src/web/src/api.ts::getOrder",
+        "  md/TOBE/web/links/orders.md:orders-get — нет src/web/src/api.ts::getOrder",
+        "  md/TOBE/web/storage/pending-order.md — нет"
+        " src/web/src/pages/OrdersPage.tsx::PENDING_KEY",
+        "  md/TOBE/web/settings.md:_poll_every — нет"
+        " src/web/src/pages/OrdersPage.tsx::_POLL_EVERY",
+        "  md/TOBE/web/settings.md:_poll_for — нет"
+        " src/web/src/pages/OrdersPage.tsx::_POLL_FOR",
+        "  md/TOBE/web/processes/order-create.md:show — нет"
+        " src/web/src/pages/OrdersPage.tsx::OrdersPage.show",
+        "  md/TOBE/web/processes/order-create.md:poll — нет"
+        " src/web/src/pages/OrdersPage.tsx::OrdersPage.poll",
+        "  md/TOBE/web/processes/order-create.md:poll — нет src/web/src/api.ts::getOrder",
+    ]
+    assert lines[9] == "поправь „Код:“ по написанному коду или повтори с --no-code"
+    assert snapshot(md(repo)) == before
+    # файла нет вовсе — тоже без цели
+    edit(md(repo, "TOBE") / "web" / "storage" / "cart.md", "OrdersPage.tsx", "No.tsx")
+    code, text = run("block-done", "b2", "--commits", "1a2b3c4", "--summary", "вживую")
+    assert (
+        code == 1
+        and "md/TOBE/web/storage/cart.md — нет src/web/src/pages/No.tsx" in text
+    )
+
+
+def test_block_done_passes_when_code_links_lead_somewhere(repo, run):
+    """Ссылки «Код:» документов блока ведут на существующие файлы и имена — блок отмечается без флага."""
+    sums = md(repo) / ".sums.json"
+    before = sums.read_bytes()
+    # на копии код «написан»: имена, которых ждут документы блока, появляются в файлах
+    api = repo / "src" / "web" / "src" / "api.ts"
+    append(
+        api,
+        "\nexport async function getOrder(orderId: string) {\n  return orderId;\n}\n",
+    )
+    page = repo / "src" / "web" / "src" / "pages" / "OrdersPage.tsx"
+    edit(
+        page,
+        "export default function OrdersPage() {",
+        'const PENDING_KEY = "pending-order";\nconst _POLL_EVERY = 2000;\n'
+        "const _POLL_FOR = 60000;\n\nexport default function OrdersPage() {\n"
+        "  function show(status: string) {\n    return status;\n  }\n"
+        "  function poll(orderId: string) {\n    return orderId;\n  }",
+    )
+    model = mapdoc.load(repo / "architecture")
+    assert change.code_gaps(model, mapdoc.blocks(model)[1]) == []
+    code, text = run("block-done", "b2", "--commits", "1a2b3c4", "--summary", "вживую")
+    assert code == 0, text
+    assert "блоки: сделаны все 2 — шаг «сдача»" in text
+    assert sums.read_bytes() == before  # суммы принимают после переноса
+
+
+def test_code_gaps_skip_services_without_code(repo):
+    # у сервиса с code: false ссылок «Код:» нет — сверять нечего, даже если поле написали по ошибке
+    stock = md(repo, "ASIS") / "stock" / "methods" / "picks-done.md"
+    copy = md(repo, "TOBE") / "stock" / "methods" / "picks-done.md"
+    copy.parent.mkdir(parents=True)
+    copy.write_text(
+        stock.read_text(encoding="utf-8") + "Код: `src/stock/api.py::done`\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    edit(
+        md(repo, "TOBE") / "blocks" / "b2.md",
+        "Документы: ",
+        "Документы: [POST](../stock/methods/picks-done.md) · ",
+    )
+    model = mapdoc.load(repo / "architecture")
+    gaps = change.code_gaps(model, mapdoc.blocks(model)[1])
+    assert gaps and not any("stock" in gap for gap in gaps)
+
+
+def test_block_without_documents_is_done_without_no_code(repo, run):
+    """У блока без «Документы:» сверять нечего: block-done проходит без --no-code."""
+    path = md(repo, "TOBE") / "blocks" / "b3.md"
+    path.write_text(LIVE_BLOCK, encoding="utf-8", newline="\n")
+    code, text = run("block-done", "b3", "--commits", "1a2b3c4", "--summary", "вживую")
+    assert code == 0, text
+    assert f"md/TOBE/blocks/b3.md: Сделано: {TODAY} · `1a2b3c4` · вживую" in text
+    assert "блоки: сделано 2 из 3; можно делать: b2" in text
+
+
+# ─── start и бэклог ────────────────────────────────────────────────────────────────────────────────
+
+BACKLOG_LIST = """# Бэклог — задачи и требования
+
+## Задачи
+
+### Оплата с повтором → [`promt-payment-retry.md`](promt-payment-retry.md), материалы — [`payment-retry/`](payment-retry/)
+
+- **Сейчас.** Шлюз может списать деньги и не ответить.
+- **С чего начать.** `/backlog` или `/dev` с этой задачей.
+"""
+
+
+def test_start_marks_backlog_task_as_taken(repo, run):
+    clean(repo)
+    listing = repo / "_backlog" / "CLAUDE.md"
+    listing.write_text(BACKLOG_LIST, encoding="utf-8", newline="\n")
+    code, text = run("start", "pay", "Оплата с повтором", "payment-retry", "--no-git")
+    assert code == 0, text
+    assert text.splitlines()[-1] == "бэклог: payment-retry: в работе, ветка change/pay"
+    assert (
+        "- **С чего начать.** в работе: ветка `change/pay`"
+        in listing.read_text(encoding="utf-8").splitlines()
+    )
+
+
+def test_start_without_backlog_list_only_warns(repo, run):
+    # в образце списка бэклога нет: изменение начинается, отметку ставят руками
+    clean(repo)
+    assert not (repo / "_backlog" / "CLAUDE.md").exists()
+    code, text = run("start", "pay", "Оплата с повтором", "payment-retry", "--no-git")
+    assert code == 0, text
+    assert text.splitlines()[-1] == (
+        "предупреждение: задача бэклога не отмечена «в работе» — задачи"
+        " «payment-retry» нет в списке CLAUDE.md"
+    )
+    assert (md(repo, "TOBE") / "change.md").is_file()
+    assert not (repo / "_backlog" / "CLAUDE.md").exists()
+
+
+# ─── rm ────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_rm_removes_tobe_copy_and_names_what_is_left(repo, run):
+    tobe = md(repo, "TOBE")
+    # копия «как будет», взятая зря: «как будет» снова читает документ «как есть»
+    code, text = run("rm", "md/TOBE/web/storage/cart.md")
+    assert code == 0, text
+    assert text.splitlines()[0] == "удалён: md/TOBE/web/storage/cart.md"
+    assert "ссылок md без цели не осталось" in text
+    assert "«как будет» снова читает md/ASIS/web/storage/cart.md" in text
+    assert not (tobe / "web" / "storage" / "cart.md").exists()
+    assert (md(repo, "ASIS") / "web" / "storage" / "cart.md").is_file()
+    # новый документ: на него ссылаются — ссылки названы
+    code, text = run("rm", "TOBE/orders/jobs/settle.md")
+    assert code == 0, text
+    assert "без цели остались ссылки — " in text
+    assert "  md/TOBE/blocks/b1.md:6 · ../orders/jobs/settle.md" in text
+    # опустевшая папка типа убрана
+    assert run("rm", "md/TOBE/web/storage/pending-order.md")[0] == 0
+    assert not (tobe / "web" / "storage").exists()
+
+
+def test_rm_refuses(repo, run):
+    before = snapshot(md(repo))
+    code, text = run("rm", "orders/storage/orders.md")
+    assert code == 2 and "назови мир документа" in text
+    code, text = run("rm", "md/TOBE/orders/methods/nothing.md")
+    assert code == 1 and "документа нет: md/TOBE/orders/methods/nothing.md" in text
+    code, text = run("rm", "md/ASIS/orders/index.md")
+    assert code == 1 and "собирает сборщик" in text
+    code, text = run("rm", "md/TOBE/change.md")
+    assert (
+        code == 1
+        and "change.md удаляется последним: в md/TOBE ещё документов 16" in text
+    )
+    assert snapshot(md(repo)) == before
+
+
+def test_rm_of_asis_document_and_of_lonely_change(repo, run):
+    # мелкая правка без «как будет»: документ «как есть» уходит вместе с кодом
+    clean(repo)
+    code, text = run("rm", "md/ASIS/orders/problems/no-retry.md")
+    assert code == 0, text
+    assert not (md(repo, "ASIS") / "orders" / "problems").exists()
+    assert "  md/ASIS/orders/jobs/close-stale.md:8 · ../problems/no-retry.md" in text
+    # начатое и брошенное изменение: change.md один — удаляется, в md/TOBE остаётся .gitkeep
+    assert run("start", "pay", "Оплата", "payment-retry", "--no-git")[0] == 0
+    (md(repo, "TOBE") / "blocks").rmdir()
+    (md(repo, "TOBE") / ".gitkeep").unlink()
+    assert run("rm", "md/TOBE/change.md")[0] == 0
+    assert [p.name for p in md(repo, "TOBE").iterdir()] == [".gitkeep"]
+    assert where.read(repo / "architecture").step == where.NO_CHANGE

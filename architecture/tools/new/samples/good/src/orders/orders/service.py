@@ -16,7 +16,14 @@ async def create_order(db, customer: str, items: list[dict]) -> Order:
     order = Order(customer=customer, amount=amount, status="new")
     db.add(order)
     await db.commit()
-    await payments.charge(str(order.id), amount)
+    try:
+        await payments.charge(str(order.id), amount)
+    except payments.PaymentError:
+        order.status = "failed"
+        await db.commit()
+        raise
+    except payments.PaymentSilentError:
+        return order  # заказ остаётся new: оплату доведёт работа settle_loop
     order.status = "paid"
     order.paid_at = func.now()
     await db.commit()

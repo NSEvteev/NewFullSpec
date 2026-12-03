@@ -4,9 +4,10 @@
 или ворота, открытые зря, ведут к коду до «да» и к переносу недоделанного.
 
 Что проверяет. На копии образца ../samples/good во временной папке pytest, всегда с --no-git: шаг «блоки»
-на образце, «сдача» после «Сделано:» у последнего блока, «старт», «описание», «Изменения нет»; ворота start,
-ready, approved, blocks-done; вопросы к решающему по пометкам в требованиях и что пометкой не считается; волны
-блоков; предупреждения; коды выхода. Работа с git — на подставном git: настоящий не зовётся.
+на образце, «сдача» после «Сделано:» у последнего блока и её поле «Ревью:», «старт», «описание», «Изменения
+нет»; строка «Дальше:» — скилл шага и команда полным путём; ворота start, ready, approved, blocks-done; вопросы
+к решающему по пометкам в требованиях — в файле требований и в md папки задачи — и что пометкой не считается;
+волны блоков; предупреждения; коды выхода. Работа с git — на подставном git: настоящий не зовётся.
 
 Кто пишет: вместе с правкой where.py. Образец тесты не меняют.
 
@@ -151,12 +152,54 @@ def test_delivery_after_last_block_is_done(repo, ask):
     assert "Шаг: сдача — 4 из 4" in text
     assert "Блоки: сделано 2 из 2" in text
     assert "Перенос в «как есть»: не сделан — в md/TOBE документов 14, уходят 1" in text
-    assert "PR: нет" in text
-    assert "Дальше: /dev-deliver — ревью и PR" in text
-    edit(tobe(repo) / "change.md", APPROVED, APPROVED + "PR: #12\n")
+    assert "(python architecture/tools/change.py land)" in text
+    assert "Ревью: ещё не было" in text
+    assert (
+        "Дальше: /dev-deliver — ревью ветки и строка «Ревью: <дата> · <итог>»"
+        " в change.md; затем перенос последним коммитом ветки" in text
+    )
+    review = "Ревью: 2026-10-23 · чиним два замечания из пяти\n"
+    edit(tobe(repo) / "change.md", APPROVED, APPROVED + review)
     code, text = ask()
-    assert "PR: #12" in text
-    assert "Дальше: /dev-deliver — перенос последним коммитом ветки" in text
+    assert "Ревью: пройдено 2026-10-23 — чиним два замечания из пяти" in text
+    assert (
+        "Дальше: /dev-deliver — перенос последним коммитом ветки: python"
+        " architecture/tools/change.py land, затем python architecture/tools/change.py"
+        " land --yes; после — PR и слияние" in text
+    )
+    # поле «Ревью:» — из шаблона изменения: разбор и ворота его принимают
+    state = where.read(repo / "architecture")
+    assert [e for e in state.model.errors if "change.md" in e] == []
+    assert where.review(state) == ("2026-10-23", "чиним два замечания из пяти")
+    assert "PR" not in mapdoc.TYPE["изменение"].fields
+
+
+def test_next_line_names_skill_and_full_command(repo, ask):
+    """«Дальше:» на каждом шаге — скилл шага и команда полным путём от корня репо."""
+    tool = "python architecture/tools/"
+    code, text = ask()
+    assert (
+        f"Дальше: /dev-block b2; блок сделан — {tool}change.py block-done <bN>" in text
+    )
+    edit(tobe(repo) / "change.md", APPROVED, "")
+    code, text = ask()
+    assert f"Дальше: /dev-describe — дописать, проверить ({tool}check.py, " in text
+    assert f"получить «да»: {tool}change.py approve --commit <хеш>" in text
+    for path in tobe(repo).iterdir():  # остаётся change.md без документов и блоков
+        if path.is_dir():
+            shutil.rmtree(path)
+    code, text = ask()
+    assert (
+        f"Дальше: /dev-describe — описывать: документ «как есть» в «как будет» —"
+        f" {tool}change.py tobe <путь>, новый — {tool}change.py new" in text
+    )
+    shutil.rmtree(tobe(repo))
+    tobe(repo).mkdir()
+    code, text = ask()
+    assert (
+        "Дальше: /dev <задача> — задачу называет решающий; начать изменение —"
+        f' {tool}change.py start <имя> "<название>" <тема требований>' in text
+    )
 
 
 def test_no_change(repo, ask):
@@ -243,16 +286,39 @@ def test_no_map_is_an_error(tmp_path, capsys):
 # ─── вопросы ───────────────────────────────────────────────────────────────────────────────────────
 
 
-def test_marks_and_words_about_marks(tmp_path):
-    path = tmp_path / "promt.md"
-    path.write_text("# Задача\n" + MARKS, encoding="utf-8")
-    found = where.read_questions(path, "promt.md")
-    assert [(q.line, q.mark, q.anchor) for q in found] == [
-        (5, "открыто", "d-wait"),
-        (6, "не согласовано", ""),
+def test_marks_and_words_about_marks():
+    # пометки читает mapdoc — одна функция на все инструменты; здесь — что из неё делает вопрос
+    marks = mapdoc.text_marks("# Задача\n" + MARKS, "promt.md")
+    found = [where.question(mark) for mark in marks]
+    assert [(q.file, q.line, q.mark, q.anchor) for q in found] == [
+        ("promt.md", 5, "открыто", "d-wait"),
+        ("promt.md", 6, "не согласовано", ""),
     ]
     assert found[0].text == "**Сколько ждать на экране**: 60 с или 120 с."
     assert found[1].text == "Показывать таймер ожидания."
+
+
+def test_mark_in_task_folder_closes_ready(repo, ask):
+    """Требования — файл по полю «Требования:» и md папки задачи рядом: пометка там — тоже вопрос."""
+    approved = (tobe(repo) / "change.md").read_bytes()
+    edit(tobe(repo) / "change.md", APPROVED, "")
+    assert ask("--gate", "ready")[0] == 0
+    notes = repo / "_backlog" / "payment-retry" / "notes.md"
+    notes.parent.mkdir()
+    notes.write_text("# Заметки\n\n- (открыто) Что с возвратом денег\n", "utf-8")
+    code, text = ask("--gate", "ready")
+    assert code == 1 and "«да» держат вопросы к владельцу: (открыто) — 1" in text
+    code, text = ask()
+    assert "Вопросы к владельцу: 1" in text
+    assert (
+        "  (открыто) _backlog/payment-retry/notes.md:3 — Что с возвратом денег" in text
+    )
+    # после «да» та же пометка закрывает ворота approved
+    (tobe(repo) / "change.md").write_bytes(approved)
+    code, text = ask("--gate", "approved")
+    assert code == 1 and "после «да»" in text
+    notes.unlink()
+    assert ask("--gate", "approved")[0] == 0
 
 
 def test_sample_requirements_have_no_questions(repo):
@@ -401,7 +467,15 @@ def test_landed_but_not_merged_branch(repo, ask, monkeypatch):
     monkeypatch.setattr(where, "git", FakeGit("change/payment-retry", " M a.py\n?? b"))
     code, text = ask(git=True)
     assert text.startswith("Изменения нет")
-    assert "Ветка: change/payment-retry — «как будет» пусто: перенос сделан" in text
+    assert (
+        "Ветка: change/payment-retry — «как будет» пусто: перенос сделан, ветка не слита"
+        in text
+    )
+    assert (
+        "Дальше: /dev-deliver — PR и слияние ветки change/payment-retry: python"
+        " architecture/tools/devMerge.py check, затем pr и merge" in text
+    )
+    assert "/dev <задача>" not in text
     code, text = ask("--gate", "start", git=True)
     assert code == 1
     assert "стою на ветке change/payment-retry" in text

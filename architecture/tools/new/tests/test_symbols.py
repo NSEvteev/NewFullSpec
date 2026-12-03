@@ -438,7 +438,7 @@ def test_sample_code_refs_resolve():
     assert span(page, "OrdersPage.submit") == (12, 20)
     assert span(page, "CART_KEY") == (5, 5)
     service = model.repo / "src/orders/orders/service.py"
-    assert span(service, "create_order") == (12, 23)
+    assert span(service, "create_order") == (12, 30)
     assert span(service, "MAX_ITEMS") == (9, 9)
     assert symbols.find(model.repo / "src/orders/orders/db.py").whole
 
@@ -451,7 +451,7 @@ def test_cli(capsys):
     assert symbols.main([*root, "src/orders/orders/service.py::create_order"]) == 0
     out = capsys.readouterr().out.splitlines()
     assert out[0] == "src/orders/orders/service.py::create_order"
-    assert out[1] == "строки: 12–23"
+    assert out[1] == "строки: 12–30"
     assert out[2].startswith("сумма: ") and len(out[2]) == len("сумма: ") + 16
     assert symbols.main([*root, "src/orders/orders/db.py"]) == 0
     assert "строки: 1–" in capsys.readouterr().out

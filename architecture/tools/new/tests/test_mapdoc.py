@@ -9,9 +9,13 @@
   кто пишет колонку, участники и стрелки процесса, кто зовёт метод через связь, сверка ссылок с целями.
   Остальные документы образца дописываются отдельно: связи считаются только от документов из FIRST, а ссылка
   на документ не из FIRST, которого ещё нет, пропускается.
-  На шаблонах ../templates: таблица типов TYPES совпадает с шаблонами — пути, поля, обязательное, разделы.
-  На маленьких картах во временной папке pytest: «как будет» (новые, изменённые, уходящие, блоки и волны),
-  битые документы, сверка ссылок, командная строка.
+  На шаблонах (папку даёт mapdoc.templates_dir): таблица типов TYPES совпадает с шаблонами — пути, поля,
+  обязательное, разделы.
+  На маленьких картах во временной папке pytest: «как будет» (новые, изменённые, уходящие, блоки и волны, блок
+  без «Документы:»), битые документы, сверка ссылок, командная строка.
+  Требования изменения: каждое правило пометок (открыто) и (не согласовано) — номер строки и текст, обе в строке,
+  ограды, кавычки, обратные кавычки, жирное; из каких файлов состоит набор требований; пометки по всему набору
+  с именем файла.
 
 Кто пишет: вместе с правкой mapdoc.py. В репо тесты ничего не пишут.
 
@@ -33,7 +37,7 @@ sys.path.insert(0, str(TOOLS))
 import mapdoc  # noqa: E402
 
 SAMPLE = TOOLS / "samples" / "good" / "architecture"
-TEMPLATES = TOOLS / "templates"
+TEMPLATES = mapdoc.templates_dir()
 
 # Первая половина образца: путь в мире ASIS → тип. Точные проверки — только по этим документам.
 FIRST = {
@@ -1009,6 +1013,195 @@ def test_job_inside_arrow_is_a_process_step(tmp_path):
         ("buy", 0, 1),
         ("clean", 1, 0),
     ]
+
+
+def test_block_without_documents_is_a_block(tmp_path):
+    # блок, который документов не меняет (проверка вживую, исправления по ревью): поля «Документы:» нет
+    rule = mapdoc.TYPE["блок работ"]
+    assert rule.required == ("Где",) and "Документы" in rule.fields
+    live = (
+        "# проверка вживую\n\nВесь путь на настоящих данных.\n\n"
+        "Где: shop\nПосле: [b2](b2.md)\n\n"
+        "## Что в коде\n\n- ничего: код не меняется\n\n"
+        "## Тесты\n\n- весь путь — проверка вживую\n\n## Готово, когда\n\n- заказ дошёл\n"
+    )
+    files = {**SHOP, **CHANGE, "map/md/TOBE/blocks/b11.md": live}
+    model = mapdoc.load(make_map(tmp_path, files))
+    assert model.errors == []
+    block = mapdoc.blocks(model)[-1]
+    assert (block.id, block.docs, block.gone, block.after) == ("b11", [], [], ["b2"])
+    assert block.wave == 3 and not block.done
+
+
+# ─── требования изменения ──────────────────────────────────────────────────────────────────────────
+
+
+def marks_of(text: str) -> list[tuple[int, str]]:
+    return [(mark.line, mark.mark) for mark in mapdoc.text_marks(text)]
+
+
+def test_mark_line_number_mark_and_text():
+    text = "# Задача\n\n- **Сколько ждать** (открыто) {#d-wait}: 60 с или 120 с.\n  - 60 с\n"
+    found = mapdoc.text_marks(text, "_backlog/promt-x.md")
+    assert found == [
+        mapdoc.Mark(
+            file="_backlog/promt-x.md",
+            line=3,
+            mark="открыто",
+            text="- **Сколько ждать** (открыто) {#d-wait}: 60 с или 120 с.",
+            plain="- **Сколько ждать** {#d-wait}: 60 с или 120 с.",
+        )
+    ]
+    assert marks_of("  - (не согласовано) Показывать таймер.\n") == [
+        (1, "не согласовано")
+    ]
+    assert mapdoc.text_marks("x (не согласовано)")[0].file == ""
+    # другие слова в скобках — не пометки вопроса
+    assert (
+        marks_of("- (по рекомендации) Так.\n- (решено) Так.\n- (открыт) Так.\n") == []
+    )
+
+
+def test_mark_both_in_one_line_is_open():
+    assert marks_of("- (не согласовано) Таймер (открыто): сколько секунд.\n") == [
+        (1, "открыто")
+    ]
+    found = mapdoc.text_marks("- (не согласовано) Таймер (открыто): сколько.\n")
+    assert found[0].plain == "- Таймер : сколько."
+
+
+def test_mark_inside_fence_is_not_a_mark():
+    text = "- (открыто) до ограды\n```\n- (открыто) пример\n```\n- (не согласовано) после\n"
+    assert marks_of(text) == [(1, "открыто"), (5, "не согласовано")]
+    assert marks_of("   ```md\n- (открыто) пример\n   ```\n") == []
+
+
+def test_mark_in_quotes_is_a_word_about_a_mark():
+    assert marks_of("- пометка «(открыто)» ставится у вопроса\n") == []
+    assert marks_of("- владелец: «оставим (не согласовано) как есть»\n") == []
+    assert marks_of("- «он сказал «пока (открыто)» и ушёл» — слова\n") == []
+    # кавычки не закрыты — работает правило «сразу после кавычки»; пометка вне кавычек — пометка
+    assert marks_of("- «(открыто) без пары\n") == []
+    assert marks_of("- (открыто) Что значит «быстро»\n") == [(1, "открыто")]
+
+
+def test_mark_in_backticks_is_a_word_about_a_mark():
+    assert marks_of("- пометка `(открыто)` и `пункт (не согласовано)`\n") == []
+    assert marks_of("- ``(открыто)`` в двойных кавычках кода\n") == []
+    assert marks_of("- `код` (открыто) Вопрос\n") == [(1, "открыто")]
+
+
+def test_bold_mark_is_a_word_about_a_mark():
+    assert marks_of("- пометки — **(не согласовано)**, **(открыто)**\n") == []
+    assert marks_of("- **Сколько ждать** (открыто)\n") == [(1, "открыто")]
+
+
+def test_marks_survive_bom_and_crlf():
+    text = "﻿# Задача\r\n\r\n- (открыто) Вопрос\r\n- (не согласовано) Мысль\r\n"
+    assert marks_of(text) == [(3, "открыто"), (4, "не согласовано")]
+
+
+def put(base: Path, files: dict[str, str]) -> None:
+    for rel, text in files.items():
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_text(text, encoding="utf-8", newline="\n")
+
+
+TASK = {
+    "_backlog/promt-pay.md": "# Оплата\n\n- (открыто) Сколько попыток {#d-tries}\n",
+    "_backlog/pay/notes.md": "# Заметки\n\n- (не согласовано) Ждать минуту\n",
+    "_backlog/pay/deep/more.md": "# Ещё\n\n- решено {#d-deep}\n",
+    "_backlog/pay/mockups/screen.html": "<p>(открыто)</p>\n",
+    "_backlog/promt-other.md": "# Другая\n\n- (открыто) Чужой вопрос\n",
+    "_backlog/other/x.md": "# Чужое\n",
+    "_backlog/CLAUDE.md": "# Бэклог\n",
+}
+
+
+def test_requirement_files_are_promt_and_its_folder(tmp_path):
+    put(tmp_path, TASK)
+    backlog = tmp_path / "_backlog"
+
+    def names(target: Path) -> list[str]:
+        found = mapdoc.requirement_files(target)
+        return [path.relative_to(backlog).as_posix() for path in found]
+
+    # файл задачи — он сам и все md её папки с подпапками; не md и чужая задача не входят
+    mine = ["promt-pay.md", "pay/deep/more.md", "pay/notes.md"]
+    assert names(backlog / "promt-pay.md") == mine
+    # папка или её README.md — все md папки
+    assert names(backlog / "pay") == ["pay/deep/more.md", "pay/notes.md"]
+    assert names(backlog / "pay" / "README.md") == ["pay/deep/more.md", "pay/notes.md"]
+    # другой md — он один; чего нет, того нет
+    assert names(backlog / "pay" / "notes.md") == ["pay/notes.md"]
+    assert names(backlog / "promt-gone.md") == []
+    (backlog / "promt-pay.md").unlink()  # промта нет, папка есть — её md
+    assert names(backlog / "promt-pay.md") == ["pay/deep/more.md", "pay/notes.md"]
+
+
+def change_to(target: str) -> dict[str, str]:
+    text = (
+        "# Оплата\n\nЧто меняем.\n\nВетка: `change/pay`\n"
+        f"Требования: [{target}](../../../{target})\n\n"
+        "## Решения\n\n- [попытки](../../../_backlog/promt-pay.md#d-tries)\n"
+        "- [глубже](../../../_backlog/pay/deep/more.md#d-deep)\n"
+    )
+    return {"map/md/TOBE/change.md": text}
+
+
+def test_change_requirements_and_marks_over_the_set(tmp_path):
+    root = make_map(tmp_path, {**SHOP, **change_to("_backlog/promt-pay.md")})
+    put(root.parent, TASK)
+    model = mapdoc.load(root)
+    files, lost = mapdoc.change_requirements(model)
+    assert lost == []
+    assert [path.relative_to(model.repo).as_posix() for path in files] == [
+        "_backlog/promt-pay.md",
+        "_backlog/pay/deep/more.md",
+        "_backlog/pay/notes.md",
+    ]
+    marks = mapdoc.requirement_marks(files, model.repo)
+    assert [(mark.file, mark.line, mark.mark) for mark in marks] == [
+        ("_backlog/promt-pay.md", 3, "открыто"),
+        ("_backlog/pay/notes.md", 3, "не согласовано"),
+    ]
+    # якорь решения стоит в любом файле набора: ссылка «Решения» ведёт на тот файл, где он записан
+    change = model.docs["TOBE/change.md"]
+    assert [ln.problem for ln in change.links if ln.section == "Решения"] == ["", ""]
+
+
+def test_change_requirements_say_what_is_lost(tmp_path):
+    root = make_map(tmp_path, {**SHOP, **change_to("_backlog/promt-none.md")})
+    model = mapdoc.load(root)
+    assert mapdoc.change_requirements(model) == (
+        [],
+        ["файла требований нет: _backlog/promt-none.md"],
+    )
+    text = change_to("x")["map/md/TOBE/change.md"]
+    text = text.replace("Требования: [x](../../../x)\n", "")
+    model = mapdoc.load(make_map(tmp_path / "bare", {"map/md/TOBE/change.md": text}))
+    assert mapdoc.change_requirements(model) == (
+        [],
+        ["в change.md нет поля «Требования:» со ссылкой md"],
+    )
+    # изменения нет — требований нет
+    plain = mapdoc.load(make_map(tmp_path / "plain", SHOP))
+    assert mapdoc.change_requirements(plain) == ([], [])
+
+
+# ─── где лежит набор ───────────────────────────────────────────────────────────────────────────────
+
+
+def test_templates_and_standard_are_found_beside_or_inside_tools():
+    # до переноса набора шаблоны лежат в папке инструментов, после — рядом с ней: функция находит оба
+    folder = mapdoc.templates_dir()
+    assert folder in (TOOLS / "templates", TOOLS.parent / "templates")
+    assert (folder / "README.md").is_file()
+    for spec in mapdoc.TYPES:
+        assert (folder / spec.template).is_file(), spec.template
+    standard = mapdoc.standard_path()
+    assert standard in (TOOLS / "STANDARD.md", TOOLS.parent / "STANDARD.md")
+    assert standard.is_file()
 
 
 def test_load_without_md_folder(tmp_path):

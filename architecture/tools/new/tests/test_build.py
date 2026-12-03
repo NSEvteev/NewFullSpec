@@ -486,6 +486,69 @@ def test_open_questions_close_the_gate(tmp_path):
     assert "начнётся после «да» на описание" in page
 
 
+def test_question_in_task_folder_closes_the_gate(tmp_path):
+    """Требования — файл по полю «Требования:» и md папки задачи рядом; слова о пометках — не вопросы."""
+    root = copy_sample(tmp_path / "good")
+    notes = root.parent / "_backlog" / "payment-retry" / "notes.md"
+    notes.parent.mkdir()
+    notes.write_text(
+        "# Заметки\n\n- (открыто) Вернуть деньги сразу или по заявке\n"
+        "- слово о пометке «(открыто)», `(не согласовано)` и **(открыто)** — не вопрос\n"
+        "```\n- (открыто) пример в ограде\n```\n",
+        encoding="utf-8",
+    )
+    assert build.main(["--root", str(root)]) == 0
+    page = (root / "html" / "TOBE" / "change.html").read_text(encoding="utf-8")
+    assert (
+        'data-state="hold">Код начинать нельзя</span>: <a href="#decisions">1 вопрос владельцу</a>'
+        in page
+    )
+    # пункт решения читается из того файла набора, на который ведёт ссылка раздела «Решения»
+    notes.write_text(
+        "# Заметки\n\n- (не согласовано) **Возврат денег по заявке** {#d-refund}"
+        " (сессия): покупатель пишет заявку.\n",
+        encoding="utf-8",
+    )
+    change = root / "md" / "TOBE" / "change.md"
+    change.write_text(
+        change.read_text(encoding="utf-8").replace(
+            "\n## Уходят",
+            "- [возврат по заявке](../../../_backlog/payment-retry/notes.md#d-refund)\n\n## Уходят",
+        ),
+        encoding="utf-8",
+    )
+    assert build.main(["--root", str(root)]) == 0
+    page = (root / "html" / "TOBE" / "change.html").read_text(encoding="utf-8")
+    assert "<h3>Возврат денег по заявке</h3>" in page
+    assert (
+        page.count('data-state="unagreed">не согласовано</span>') == 2
+    )  # пункт и легенда
+    assert "_backlog/payment-retry/notes.md#d-refund" in page
+
+
+def test_review_stands_next_to_approved(tmp_path, pages):
+    """Поле «Ревью:» change.md — рядом с «Описание утверждено», если оно есть; поля «PR:» больше нет."""
+    assert '<span class="lbl">Ревью</span>' not in pages["TOBE/change.html"]
+    root = copy_sample(tmp_path / "good")
+    change = root / "md" / "TOBE" / "change.md"
+    approved = "Описание утверждено: 2026-10-20 · `7c1e4d2` · «да, делаем так»\n"
+    text = change.read_text(encoding="utf-8")
+    assert approved in text
+    review = "Ревью: 2026-10-23 · чиним два замечания из пяти\n"
+    change.write_text(text.replace(approved, approved + review), encoding="utf-8")
+    assert build.main(["--root", str(root)]) == 0
+    model = mapdoc.load(root)
+    assert [e for e in model.errors if "change.md" in e] == []
+    page = (root / "html" / "TOBE" / "change.html").read_text(encoding="utf-8")
+    head = page.split('class="legend"')[0]
+    at = head.index("Описание утверждено</span>")
+    assert (
+        '<div><span class="lbl">Ревью</span> 2026-10-23 · чиним два замечания из пяти</div>'
+        in head[at:]
+    )
+    assert '<span class="lbl">PR</span>' not in page
+
+
 def test_link_to_a_document_without_home_fails(tmp_path, capsys):
     root = copy_sample(tmp_path / "good")
     lost = root / "md" / "ASIS" / "ghost" / "storage" / "things.md"

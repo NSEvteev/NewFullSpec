@@ -7,19 +7,19 @@
 Кто зовёт. Скилл /dev — в начале сессии и на «продолжи»; скиллы шагов — ворота перед началом; change.py — как
 библиотеку (read, gate, broken_after, git): те же ворота держат его команды start, approve и land. Из корня репо:
 
-  python architecture/tools/new/where.py
+  python architecture/tools/where.py
       изменение, ветка, шаг, блоки, вопросы к решающему, что дальше
-  python architecture/tools/new/where.py --gate start
+  python architecture/tools/where.py --gate start
       можно начинать изменение: изменения нет (или старт уже идёт); с git — не стоим на ветке change/…,
       оставшейся от перенесённого, но не слитого изменения; незакоммиченное только называется
-  python architecture/tools/new/where.py --gate ready
+  python architecture/tools/where.py --gate ready
       описание готово к «да»: документы и блоки есть, в требованиях нет (открыто) и (не согласовано),
       в md/TOBE нет ошибок разбора и ссылок md без цели, перенос не оставит без цели ни одной ссылки md —
       в том числе в документах «как есть», которых изменение не трогает
-  python architecture/tools/new/where.py --gate approved
+  python architecture/tools/where.py --gate approved
       код можно начинать: в change.md стоит «Описание утверждено: <дата> · <коммит> · «<слова>»»
       и с тех пор в требованиях не появилось (открыто) и (не согласовано)
-  python architecture/tools/new/where.py --gate blocks-done
+  python architecture/tools/where.py --gate blocks-done
       у каждого блока работ стоит «Сделано:»
   … --root <корень карты>   другая карта: папка с project/ и md/; без флага — карта репо
   … --no-git                не звать git вовсе: признаки только из файлов (проверочные карты, тесты)
@@ -30,15 +30,21 @@
   нет «Описание утверждено:»             — описание: сколько пунктов (открыто) и (не согласовано) держат «да»
   есть блок без «Сделано:»               — блоки: какие сделаны, какой следующий по «После:», какие можно
                                            делать одновременно
-  все блоки сделаны                      — сдача: перенос ещё не сделан (change.md на месте), есть ли «PR:»
+  все блоки сделаны                      — сдача: перенос ещё не сделан (change.md на месте); пройдено ли
+                                           ревью — поле «Ревью: <дата> · <итог>» в change.md
 После переноса (change.py land) change.md нет — снова «Изменения нет»; с git, пока стоим на ветке change/…, —
-ещё строка «перенос сделан, ветка не слита». Блоки читаются из рабочей папки.
+ещё строка «перенос сделан, ветка не слита», и «Дальше:» ведёт на PR и слияние. Блоки читаются из рабочей папки.
 
-Вопросы к решающему — строки файла требований (поле «Требования:» в change.md) с пометкой (открыто) или
-(не согласовано), вне оград ```. Пометка в «кавычках», в `обратных кавычках` и **жирная** — слово о пометке,
-а не пометка. Полную проверку «как будет» делает check.py: ворота её не зовут.
+Строка «Дальше:» называет скилл шага и команду полным путём: изменения нет — /dev <задача>; старт — /dev-start,
+а когда его работа сделана — /dev-describe; описание — /dev-describe; блоки — /dev-block <bN> и change.py
+block-done; сдача — /dev-deliver; перенос сделан, ветка не слита — /dev-deliver (PR и слияние).
 
-Что читает. Карту через mapdoc.py (change.md, блоки, документы md/TOBE), файл требований, настройки проекта
+Вопросы к решающему — строки требований изменения с пометкой (открыто) или (не согласовано). Требования — файл
+по полю «Требования:» в change.md и md папки задачи рядом с ним; какие файлы входят и что считается пометкой,
+решает mapdoc.py (change_requirements, requirement_marks): пометка в «кавычках», в `обратных кавычках`
+и **жирная** — слово о пометке, а не пометка. Полную проверку «как будет» делает check.py: ворота её не зовут.
+
+Что читает. Карту через mapdoc.py (change.md, блоки, документы md/TOBE), файлы требований, настройки проекта
 (decider — как назвать решающего); с git — имя текущей ветки и список незакоммиченных файлов. Ничего не пишет.
 
 Коды выхода: где мы — 0; --gate — 0 открыты, 1 закрыты и причина; 2 — неверный вызов, в корне карты нет md/
@@ -68,9 +74,9 @@ SKILL = {
     "блоки": "/dev-block",
     "сдача": "/dev-deliver",
 }
-OPEN, UNAGREED = "открыто", "не согласовано"
-# Пометка пункта требований; в «кавычках», `коде` и **жирным** — не пометка, а слово о ней.
-MARK_RE = re.compile(rf"(?<![«*`])\(({OPEN}|{UNAGREED})\)")
+# Команды в подсказках — полным путём от корня репо.
+TOOL = "python architecture/tools/"
+OPEN, UNAGREED = mapdoc.OPEN, mapdoc.UNAGREED  # пометки пунктов требований
 ITEM_ANCHOR_RE = re.compile(r"\s*\{#([^}\s]+)\}")
 LIST_MARK_RE = re.compile(r"^(?:[-*+]|\d+\.)\s+")
 APPROVED_RE = re.compile(r"^\d{4}-\d{2}-\d{2} · `?[0-9a-f]{7,40}`? · «.+»$")
@@ -154,58 +160,20 @@ def git(repo: Path, *args: str, timeout: int = 10) -> tuple[bool, str]:
     return res.returncode == 0, out.strip()
 
 
-def requirement_files(state: State) -> list[Path]:
-    """Файлы требований по ссылкам поля «Требования:» в change.md; папка — все md в ней. Чего не нашлось —
-    строкой в state.unread."""
-    model, change = state.model, state.change
-    found = [
-        ln
-        for ln in change.links
-        if ln.sec < 0 and ln.place == "поле" and ln.field == "Требования"
-    ]
-    if not found:
-        state.unread.append("в change.md нет поля «Требования:» со ссылкой md")
-    files: list[Path] = []
-    for link in found:
-        path = model.repo / link.to_path
-        if link.scope != mapdoc.IN_REPO or link.to_path.startswith("../"):
-            state.unread.append(f"«Требования:» ведёт не на файл репо: {link.raw}")
-        elif path.is_dir():
-            files += sorted(path.rglob("*.md"))
-        elif path.is_file():
-            files.append(path)
-        else:
-            state.unread.append(f"файла требований нет: {link.to_path}")
-    return list(dict.fromkeys(files))
-
-
-def read_questions(path: Path, name: str) -> list[Question]:
-    """Строки файла требований с пометкой (открыто) или (не согласовано): по вопросу на строку."""
-    text = path.read_bytes().decode("utf-8-sig", errors="replace")
-    out: list[Question] = []
-    fence = False
-    for n, line in enumerate(text.splitlines(), 1):
-        if line.strip().startswith("```"):
-            fence = not fence
-            continue
-        marks = MARK_RE.findall(mapdoc.CODE_SPAN_RE.sub("``", line))
-        if fence or not marks:
-            continue
-        anchor = ITEM_ANCHOR_RE.search(line)
-        short = ITEM_ANCHOR_RE.sub("", MARK_RE.sub("", line)).strip()
-        short = " ".join(LIST_MARK_RE.sub("", short).split())
-        if len(short) > TEXT_LIMIT:
-            short = short[:TEXT_LIMIT].rstrip() + "…"
-        out.append(
-            Question(
-                file=name,
-                line=n,
-                mark=OPEN if OPEN in marks else UNAGREED,
-                anchor=anchor.group(1) if anchor else "",
-                text=short,
-            )
-        )
-    return out
+def question(mark: mapdoc.Mark) -> Question:
+    """Вопрос к решающему из строки требований с пометкой: якорь пункта и начало его текста."""
+    anchor = ITEM_ANCHOR_RE.search(mark.text)
+    short = ITEM_ANCHOR_RE.sub("", mark.plain).strip()
+    short = " ".join(LIST_MARK_RE.sub("", short).split())
+    if len(short) > TEXT_LIMIT:
+        short = short[:TEXT_LIMIT].rstrip() + "…"
+    return Question(
+        file=mark.file,
+        line=mark.line,
+        mark=mark.mark,
+        anchor=anchor.group(1) if anchor else "",
+        text=short,
+    )
 
 
 def read(root: str | Path) -> State:
@@ -227,9 +195,9 @@ def read(root: str | Path) -> State:
                 f" изменения: md/{first.path}"
             )
         return state
-    for path in requirement_files(state):
-        name = path.relative_to(model.repo).as_posix()
-        state.questions += read_questions(path, name)
+    files, state.unread = mapdoc.change_requirements(model)
+    marks = mapdoc.requirement_marks(files, model.repo)
+    state.questions = [question(mark) for mark in marks]
     if not state.docs and not state.blocks:
         state.step = "старт"
     elif not state.approved:
@@ -468,10 +436,18 @@ def warnings(state: State, use_git: bool) -> list[str]:
     return out
 
 
+def review(state: State) -> tuple[str, str]:
+    """Поле «Ревью: <дата> · <итог>» в change.md: (дата, итог одной фразой); ("", "") — поля нет."""
+    value = state.change.top.value("Ревью").strip() if state.change else ""
+    when, _, result = value.partition(" · ")
+    return when.strip(), result.strip()
+
+
 def next_line(state: State) -> str:
-    """Строка «Дальше:» шага."""
+    """Строка «Дальше:» шага: скилл и, где есть, команда полным путём."""
     step, skill, decider = state.step, SKILL[state.step], state.decider
     opened = [q for q in state.questions if q.mark == OPEN]
+    change = f"{TOOL}change.py"
     if step == "старт":
         if unfilled(state):
             return f"{skill} — заполнить change.md: {'; '.join(unfilled(state))}"
@@ -479,16 +455,16 @@ def next_line(state: State) -> str:
             return f"{skill} — открытые вопросы к {decider}: ждём ответа"
         return (
             f"{SKILL['описание']} — описывать: документ «как есть» в «как будет» —"
-            " change.py tobe <путь>, новый — change.py new <тип> <сервис> <имя>,"
-            ' блок — change.py block <N> "<название>"'
+            f" {change} tobe <путь>, новый — {change} new <тип> <сервис> <имя>,"
+            f' блок — {change} block <N> "<название>"'
         )
     if step == "описание":
         if state.questions:
             return f"{skill} — вопросы к {decider} держат «да»: ждём ответа"
         return (
-            f"{skill} — дописать, проверить (check.py, where.py --gate ready), показать"
-            f" {decider} и получить «да»: change.py approve --commit <хеш>"
-            ' --words "<слова>"'
+            f"{skill} — дописать, проверить ({TOOL}check.py, {TOOL}where.py --gate"
+            f" ready), показать {decider} и получить «да»: {change} approve"
+            ' --commit <хеш> --words "<слова>"'
         )
     if step == "блоки":
         if state.questions:
@@ -498,22 +474,23 @@ def next_line(state: State) -> str:
             )
         now = ready_blocks(state.blocks)
         if not state.blocks:
-            return f'{SKILL["описание"]} — блоков нет: change.py block <N> "<название>"'
+            return f'{SKILL["описание"]} — блоков нет: {change} block <N> "<название>"'
         if not now:
             return f"{SKILL['описание']} — поправить «После:» блоков: делать нечего"
         ids = ", ".join(block.id for block in now)
         return (
-            f"{skill} {ids}; блок сделан — change.py block-done <bN>"
+            f"{skill} {ids}; блок сделан — {change} block-done <bN>"
             ' --commits "<хеши>" --summary "<чем доказано>"'
         )
-    if state.value("PR"):
-        return (
-            f"{skill} — перенос последним коммитом ветки: change.py land,"
-            " затем change.py land --yes; после — merge"
-        )
+    land = (
+        f"перенос последним коммитом ветки: {change} land, затем {change} land"
+        " --yes; после — PR и слияние"
+    )
+    if review(state)[0]:
+        return f"{skill} — {land}"
     return (
-        f"{skill} — ревью и PR, строка «PR: #<номер>» в change.md; затем перенос"
-        " последним коммитом ветки: change.py land --yes; после — merge"
+        f"{skill} — ревью ветки и строка «Ревью: <дата> · <итог>» в change.md;"
+        f" затем {land}"
     )
 
 
@@ -521,17 +498,26 @@ def report(state: State, use_git: bool = False) -> list[str]:
     """«Где мы» строками для печати."""
     if state.step == NO_CHANGE:
         out = ["Изменения нет: md/TOBE/change.md нет"]
+        landed = ""  # ветка изменения, которое перенесено, но ещё не слито
         if use_git:
             got, branch = git(state.model.repo, "branch", "--show-current")
             if got and branch.startswith("change/"):
+                landed = branch
                 out.append(
-                    f"Ветка: {branch} — «как будет» пусто: перенос сделан, осталось"
-                    f" слить ветку ({SKILL['сдача']}); слита — перейти на основную"
+                    f"Ветка: {branch} — «как будет» пусто: перенос сделан, ветка"
+                    " не слита"
                 )
-        out.append(
-            "Дальше: задачу называет решающий; начать изменение —"
-            ' change.py start <имя> "<название>" <тема требований>'
-        )
+        if landed:
+            out.append(
+                f"Дальше: {SKILL['сдача']} — PR и слияние ветки {landed}:"
+                f" {TOOL}devMerge.py check, затем pr и merge; слита — новое изменение"
+                " начинать с основной ветки"
+            )
+        else:
+            out.append(
+                "Дальше: /dev <задача> — задачу называет решающий; начать изменение —"
+                f' {TOOL}change.py start <имя> "<название>" <тема требований>'
+            )
         return out
     step, blocks = state.step, state.blocks
     at = STEPS.index(step)
@@ -578,10 +564,13 @@ def report(state: State, use_git: bool = False) -> list[str]:
         left = len(state.docs)
         out.append(
             f"Перенос в «как есть»: не сделан — в md/TOBE документов {left},"
-            f" уходят {gone} (change.py land)"
+            f" уходят {gone} ({TOOL}change.py land)"
         )
-        pr = state.value("PR")
-        out.append(f"PR: {pr}" if pr else "PR: нет — строки «PR:» в change.md нет")
+        when, result = review(state)
+        if when:
+            out.append(f"Ревью: пройдено {when}{' — ' + result if result else ''}")
+        else:
+            out.append("Ревью: ещё не было")
     if step == "описание":
         held = (
             marks_text(state.questions) if state.questions else "ничего — вопросов нет"

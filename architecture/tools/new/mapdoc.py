@@ -9,13 +9,16 @@ md — только здесь, своего разбора у них нет. М
 
 Кто зовёт. Сборщик страниц, проверка и команды — как библиотеку: load(<корень карты>) и функции запросов (view, refs,
 users, handlers, callers, process, doc_processes, service_docs, code_refs, tobe_kind, gone, blocks). Правила типов —
-таблица TYPES: проверка сверяет по ней документы. Отладочный вызов — из корня репо:
+таблица TYPES: проверка сверяет по ней документы. Здесь же то, что у всех инструментов должно быть одним:
+templates_dir и standard_path — где лежат шаблоны типов и стандарт письма; requirement_files, change_requirements
+и requirement_marks — из каких файлов состоят требования изменения и какие их строки ждут решающего: пометки
+(открыто) и (не согласовано). Отладочный вызов — из корня репо:
 
-  python architecture/tools/new/mapdoc.py --root <корень карты> --list
+  python architecture/tools/mapdoc.py --root <корень карты> --list
       документы по мирам и типам с числом и ошибки разбора
-  python architecture/tools/new/mapdoc.py --root <корень карты> --dump md/ASIS/orders/methods/orders-create.md
+  python architecture/tools/mapdoc.py --root <корень карты> --dump md/ASIS/orders/methods/orders-create.md
       разобранный документ в JSON: поля, разделы, таблицы, ссылки; у процесса — участники, этапы, стрелки
-  python architecture/tools/new/mapdoc.py --root <корень карты> --refs md/ASIS/orders/storage/orders.md#status
+  python architecture/tools/mapdoc.py --root <корень карты> --refs md/ASIS/orders/storage/orders.md#status
       кто ссылается на документ или раздел и как: вид связи, откуда, в каком поле; у раздела — ещё ссылки
       на документ целиком; у метода — кто зовёт его через связи; в каких процессах участвует
 
@@ -23,7 +26,8 @@ users, handlers, callers, process, doc_processes, service_docs, code_refs, tobe_
 это «как есть»). Без --root берётся карта репо: ближайшая папка над этим файлом, в которой есть project/settings.yaml.
 
 Что читает. <корень карты>/project/services.yaml и settings.yaml; все *.md под <корень карты>/md/ASIS и md/TOBE;
-у ссылки на файл вне md карты — есть ли файл в репо (корень репо — папка над корнем карты). Ничего не пишет.
+у ссылки на файл вне md карты — есть ли файл в репо (корень репо — папка над корнем карты); requirement_marks —
+файлы требований, которые ему назвали. Ничего не пишет.
 
 Чего не делает. Не читает код и не сверяет «Код:» с ним, не сверяет документы с шаблонами (для этого здесь TYPES),
 не собирает страницы. Битый документ загрузку не роняет: ошибки разбора копятся в Model.errors строками
@@ -309,7 +313,7 @@ TYPES: tuple[TypeSpec, ...] = (
         "change.md",
         "change.md",
         worlds=("TOBE",),
-        fields=_names("Ветка, Требования, Размер, Описание утверждено, PR"),
+        fields=_names("Ветка, Требования, Размер, Описание утверждено, Ревью"),
         required=_names("Ветка, Требования"),
         sections=(
             SectionSpec("Решения", "Решения", must=True),
@@ -323,8 +327,9 @@ TYPES: tuple[TypeSpec, ...] = (
         "block.md",
         "blocks/<bN>.md",
         worlds=("TOBE",),
+        # «Документы:» нет у блока, который документов не меняет: проверка вживую, исправления по ревью
         fields=_names("Где, После, Документы, Уходят"),
-        required=_names("Где, Документы"),
+        required=("Где",),
         sections=(
             SectionSpec("Что в коде", "Что в коде", must=True),
             SectionSpec("Тесты", "Тесты", must=True),
@@ -387,6 +392,22 @@ def section_spec(
         elif rule.suffix and title.startswith(rule.title + ": "):
             return rule
     return own
+
+
+def templates_dir() -> Path:
+    """Папка шаблонов типов документов: templates/ рядом с папкой инструментов (architecture/templates/);
+    такой папки нет — templates/ внутри папки инструментов. Все, кто читает шаблоны, берут папку отсюда."""
+    tools = Path(__file__).resolve().parent
+    beside = tools.parent / "templates"
+    return beside if beside.is_dir() else tools / "templates"
+
+
+def standard_path() -> Path:
+    """Стандарт письма документов карты: STANDARD.md рядом с папкой инструментов (architecture/STANDARD.md);
+    такого файла нет — STANDARD.md внутри папки инструментов."""
+    tools = Path(__file__).resolve().parent
+    beside = tools.parent / "STANDARD.md"
+    return beside if beside.is_file() else tools / "STANDARD.md"
 
 
 # ─── документ ──────────────────────────────────────────────────────────────────────────────────────
@@ -1269,6 +1290,130 @@ def blocks(model: Model) -> list[Block]:
     for block in out.values():
         wave(block, ())
     return sorted(out.values(), key=number)
+
+
+# ─── требования изменения ──────────────────────────────────────────────────────────────────────────
+# Решения изменения живут в его требованиях — задаче бэклога: файл promt-<тема>.md и md папки <тема>/ рядом с ним.
+# Пункт без пометки согласован; (открыто) — вопрос решающему; (не согласовано) — предложение сессии, на которое
+# решающий ещё не ответил. Какие файлы входят в требования и какие строки считаются пометкой, записано только
+# здесь: «где мы», проверка, страница изменения и бэклог видят один и тот же список.
+
+OPEN, UNAGREED = "открыто", "не согласовано"
+# Сама пометка; сразу после «, * и ` — слово о пометке.
+MARK_RE = re.compile(rf"(?<![«*`])\(({OPEN}|{UNAGREED})\)")
+QUOTE_RE = re.compile(r"«[^«»]*»")
+PROMT_RE = re.compile(r"promt-(.+)\.md")
+
+
+@dataclass(frozen=True)
+class Mark:
+    """Строка требований с пометкой (открыто) или (не согласовано): пункт ждёт решающего."""
+
+    file: str  # файл требований: путь от корня репо; "" — разбирали текст без файла
+    line: int  # номер строки в файле, с единицы
+    mark: str  # OPEN или UNAGREED; в строке обе — OPEN
+    text: str  # строка как написана, без пробелов по краям
+    plain: str  # она же без самих пометок
+
+
+def text_marks(text: str, file: str = "") -> list[Mark]:
+    """Строки текста требований с пометкой (открыто) или (не согласовано) — по одной записи на строку.
+    Строки внутри оград ``` не смотрятся. Пометка в «кавычках», в `обратных кавычках` и **жирная** — слово
+    о пометке, а не пометка. В строке обе пометки — «открыто»: вопрос держит сильнее предложения."""
+    lines = text.lstrip(BOM).replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    out: list[Mark] = []
+    fence = False
+    for n, line in enumerate(lines, 1):
+        if line.strip().startswith("```"):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        masked, before = _mask(line), ""
+        while masked != before:  # кавычки в кавычках закрываются изнутри наружу
+            before = masked
+            masked = QUOTE_RE.sub(lambda m: FILL * len(m.group(0)), masked)
+        found = list(MARK_RE.finditer(masked))
+        if not found:
+            continue
+        marks = {m.group(1) for m in found}
+        ends = [0, *(edge for m in found for edge in m.span()), len(line)]
+        rest = "".join(line[a:b] for a, b in zip(ends[::2], ends[1::2]))
+        out.append(
+            Mark(
+                file=file,
+                line=n,
+                mark=OPEN if OPEN in marks else UNAGREED,
+                text=line.strip(),
+                plain=" ".join(rest.split()),
+            )
+        )
+    return out
+
+
+def requirement_files(target: Path) -> list[Path]:
+    """Набор файлов требований по тому, на что ведёт поле «Требования:». Файл promt-<тема>.md — он сам и все md
+    папки <тема>/ рядом с ним, с подпапками: материалы задачи — тоже требования. Папка или её README.md — все md
+    папки с подпапками. Другой md — он один. Не md (макеты, картинки) в набор не входят; чего нет на диске,
+    того нет и в наборе."""
+
+    def inside(folder: Path) -> list[Path]:
+        found = [p for p in folder.rglob("*.md") if p.is_file()]
+        return sorted(
+            found, key=lambda p: _path_order(p.relative_to(folder).as_posix())
+        )
+
+    if target.name == "README.md":
+        target = target.parent
+    if target.is_dir():
+        return inside(target)
+    out = [target] if target.is_file() else []
+    theme = PROMT_RE.fullmatch(target.name)
+    if theme and (target.parent / theme.group(1)).is_dir():
+        out += inside(target.parent / theme.group(1))
+    return out
+
+
+def change_requirements(model: Model) -> tuple[list[Path], list[str]]:
+    """Требования идущего изменения: (файлы набора, что не нашлось — строками). Набор — по каждой ссылке поля
+    «Требования:» в md/TOBE/change.md (requirement_files). Изменения нет — ([], [])."""
+    change = model.docs.get("TOBE/change.md")
+    if change is None:
+        return [], []
+    asked = [
+        ln
+        for ln in change.links
+        if ln.sec < 0 and ln.place == "поле" and ln.field == "Требования"
+    ]
+    files: list[Path] = []
+    lost: list[str] = []
+    if not asked:
+        lost.append("в change.md нет поля «Требования:» со ссылкой md")
+    for link in asked:
+        if link.scope != IN_REPO or link.to_path.startswith("../"):
+            lost.append(f"«Требования:» ведёт не на файл репо: {link.raw}")
+            continue
+        found = requirement_files(model.repo / link.to_path)
+        if not found and not (model.repo / link.to_path).is_dir():
+            lost.append(f"файла требований нет: {link.to_path}")
+        files += found
+    return list(dict.fromkeys(files)), lost
+
+
+def requirement_marks(files: list[Path], repo: Path) -> list[Mark]:
+    """Пометки (открыто) и (не согласовано) по всему набору требований — по правилам text_marks; у каждой —
+    файл путём от корня репо. Набор даёт change_requirements (идущее изменение) или requirement_files (задача
+    бэклога). Файл, который не читается, пропускается."""
+    out: list[Mark] = []
+    for path in files:
+        try:
+            text = path.read_bytes().decode("utf-8-sig", errors="replace")
+        except OSError:
+            continue
+        inside = path.is_relative_to(repo)
+        name = path.relative_to(repo).as_posix() if inside else path.as_posix()
+        out += text_marks(text, name)
+    return out
 
 
 # ─── командная строка ──────────────────────────────────────────────────────────────────────────────

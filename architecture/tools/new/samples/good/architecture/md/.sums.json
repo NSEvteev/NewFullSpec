@@ -5,7 +5,7 @@
   "src/orders/orders/api.py::read_order": "92fb9b9e0532a975",
   "src/orders/orders/api.py::router": "0a67d5a4b3812f79",
   "src/orders/orders/db.py": "6e30890f3c378221",
-  "src/orders/orders/service.py::create_order": "8f0dcb316cb6298f",
+  "src/orders/orders/service.py::create_order": "02dd08c017cf92ad",
   "src/orders/orders/service.py::get_order": "45b8c2adfd92e3f9",
   "src/web/src/pages/PickingPage.tsx::PickingPage": "e70816dc5bec3efc",
   "src/web/src/pages/PickingPage.tsx::PickingPage.load": "296ebdd75a799728",

@@ -1,0 +1,194 @@
+{
+ "service": "orders",
+ "commit": "e20fd3a",
+ "extracted_at": "2026-12-03T17:10:55",
+ "parts": [
+  "fastapi-openapi",
+  "pydantic-settings",
+  "postgres",
+  "alembic",
+  "pytest"
+ ],
+ "code": {
+  "files": 9,
+  "lines": 177,
+  "exts": [
+   ".py"
+  ]
+ },
+ "fastapi-openapi": {
+  "url": "",
+  "live": false,
+  "reason": "у сервиса в реестре нет адреса openapi; методы — из кода",
+  "count": 3,
+  "methods": [
+   {
+    "method": "POST",
+    "path": "/api/v1/orders",
+    "function": "post_order",
+    "ref": "src/orders/orders/api.py::post_order",
+    "summary": "Post Order",
+    "auth": null,
+    "in_schema": false,
+    "request": [],
+    "response": []
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/orders/{order_id}",
+    "function": "read_order",
+    "ref": "src/orders/orders/api.py::read_order",
+    "summary": "Read Order",
+    "auth": null,
+    "in_schema": false,
+    "request": [
+     {
+      "name": "order_id",
+      "type": "string",
+      "required": true,
+      "in": "path"
+     }
+    ],
+    "response": []
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/health",
+    "function": "health",
+    "ref": "src/orders/orders/api.py::health",
+    "summary": "Health",
+    "auth": null,
+    "in_schema": false,
+    "request": [],
+    "response": []
+   }
+  ]
+ },
+ "pydantic-settings": {
+  "settings": [
+   {
+    "name": "DATABASE_URL",
+    "kind": "field",
+    "ref": "src/orders/orders/config.py::Settings.DATABASE_URL",
+    "default": "",
+    "required": true,
+    "source": "не задана",
+    "source_ref": "",
+    "value": "",
+    "secret": false,
+    "used": true,
+    "used_refs": [
+     "src/orders/orders/db.py"
+    ]
+   },
+   {
+    "name": "PAYMENTS_URL",
+    "kind": "field",
+    "ref": "src/orders/orders/config.py::Settings.PAYMENTS_URL",
+    "default": "'https://pay.example.com'",
+    "required": false,
+    "source": "умолчание в коде",
+    "source_ref": "",
+    "value": "https://pay.example.com",
+    "secret": false,
+    "used": true,
+    "used_refs": [
+     "src/orders/orders/payments.py"
+    ]
+   },
+   {
+    "name": "PAYMENTS_API_KEY",
+    "kind": "field",
+    "ref": "src/orders/orders/config.py::Settings.PAYMENTS_API_KEY",
+    "default": "‹секрет›",
+    "required": true,
+    "source": "не задана",
+    "source_ref": "",
+    "value": "",
+    "secret": true,
+    "used": true,
+    "used_refs": [
+     "src/orders/orders/payments.py"
+    ]
+   }
+  ],
+  "env_file_unused": [],
+  "env_file_interp_only": [],
+  "local_env_files": []
+ },
+ "postgres": {
+  "live": false,
+  "reason": "нет адреса базы Postgres в настройках сервиса; таблицы — из моделей в коде",
+  "tables": [
+   {
+    "name": "orders",
+    "ref": "src/orders/orders/models.py::Order",
+    "in_db": false,
+    "in_code": true,
+    "rows": null,
+    "uniques": [],
+    "columns": [
+     {
+      "name": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "comment": "",
+      "ref": "src/orders/orders/models.py::Order.id"
+     },
+     {
+      "name": "customer",
+      "type": "varchar",
+      "nullable": false,
+      "default": "",
+      "comment": "Кто заказал: почта покупателя",
+      "ref": "src/orders/orders/models.py::Order.customer"
+     },
+     {
+      "name": "amount",
+      "type": "numeric",
+      "nullable": false,
+      "default": "",
+      "comment": "Сумма заказа",
+      "ref": "src/orders/orders/models.py::Order.amount"
+     },
+     {
+      "name": "status",
+      "type": "varchar",
+      "nullable": false,
+      "default": "",
+      "comment": "Статус заказа",
+      "ref": "src/orders/orders/models.py::Order.status"
+     },
+     {
+      "name": "paid_at",
+      "type": "timestamptz",
+      "nullable": true,
+      "default": "",
+      "comment": "Когда оплачен",
+      "ref": "src/orders/orders/models.py::Order.paid_at"
+     },
+     {
+      "name": "created_at",
+      "type": "timestamptz",
+      "nullable": true,
+      "default": "now()",
+      "comment": "",
+      "ref": "src/orders/orders/models.py::Order.created_at"
+     }
+    ]
+   }
+  ]
+ },
+ "alembic": {
+  "dir": "src/orders/migrations/versions",
+  "versions": 1,
+  "applied": ""
+ },
+ "pytest": {
+  "collected": {
+   "tests": 6
+  },
+  "run": null
+ }
+}

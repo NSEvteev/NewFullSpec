@@ -4,17 +4,21 @@
 в документе — ссылку в никуда, поле не из шаблона, шаг без стрелки, метод без описания — должен ловить скрипт,
 а не читатель. Каждая строка проверки говорит, где ошибка, какая она и что сделать.
 
-Кто зовёт. Сессия после правки документов и перед коммитом; change.py после переноса «как будет» в «как есть»;
-тесты tests/test_check.py. Команды — из корня репо:
+Кто зовёт. Сессия после правки документов и перед коммитом; хук после правки md карты (hook.py — режим --doc);
+change.py после переноса «как будет» в «как есть»; тесты tests/test_check.py. Команды — из корня репо:
 
-  python architecture/tools/new/check.py --root <корень карты>
+  python architecture/tools/check.py --root <корень карты>
       все проверки; печатает ошибки и в конце — «ошибок: N»
-  python architecture/tools/new/check.py --root <корень карты> --staged
+  python architecture/tools/check.py --root <корень карты> --staged
       то же, но показывает ошибки только документов, изменённых в индексе git, и документов, которые на них
       ссылаются
-  python architecture/tools/new/check.py --root <корень карты> --accept
+  python architecture/tools/check.py --root <корень карты> --doc md/ASIS/orders/methods/orders-get.md
+      то же, но показывает ошибки только названных документов (можно несколько через пробел) и документов,
+      которые на них ссылаются. Путь — от корня карты (md/ASIS/…), от папки md (ASIS/…, TOBE/…) или внутри
+      мира (orders/… — тогда «как есть»); годится и полный путь файла
+  python architecture/tools/check.py --root <корень карты> --accept
       записать контрольные суммы кода, на который ведут «Код:» сверяемых документов, в md/.sums.json
-  python architecture/tools/new/check.py --root <корень карты> --accept src/orders/orders/api.py::read_order
+  python architecture/tools/check.py --root <корень карты> --accept src/orders/orders/api.py::read_order
       записать сумму одного имени (можно несколько через пробел): документ сверен с изменившимся кодом
 
 Корень карты — папка с project/ и md/; корень репо для путей «Код:» — папка над ним. Без --root — карта репо.
@@ -51,8 +55,9 @@
                 настроек проекта — пропускаются
   12 как-будет  каждый новый и изменённый документ md/TOBE стоит в «Документы:» ровно одного блока; блок
                 называет только документы «как будет»; уходящий назван в «Уходят» change.md, есть в md/ASIS
-                и не лежит в md/TOBE; «После:» блоков без кругов; описание утверждено — в требованиях нет
-                пометок (открыто) и (не согласовано); документ md/TOBE, побайтно равный md/ASIS, — «не меняется»
+                и не лежит в md/TOBE; «После:» блоков без кругов; описание утверждено — в требованиях (файл
+                по полю «Требования:» и md папки задачи рядом с ним: mapdoc.change_requirements) нет пометок
+                (открыто) и (не согласовано); документ md/TOBE, побайтно равный md/ASIS, — «не меняется»
   13 дом        каждый документ стоит хотя бы на одной странице: у документа папки сервиса есть service.md
                 этого сервиса, у документа «как будет» — change.md
 
@@ -70,11 +75,12 @@
 каждой части списки methods (method, path), tables (name, columns: name, type), settings (name, kind), exports
 (name), pages (path) — от какой бы части они ни пришли.
 
-Что читает: карту через mapdoc.load, код по ссылкам «Код:», md/.sums.json, md/ASIS/<сервис>/.facts.json, файл
+Что читает: карту через mapdoc.load, код по ссылкам «Код:», md/.sums.json, md/ASIS/<сервис>/.facts.json, файлы
 требований изменения; с --staged — индекс git. Что пишет: только md/.sums.json и только с --accept.
 
 Коды выхода: 0 — ошибок нет, у --accept — суммы записаны; 1 — есть ошибки, у --accept — имени нет в карте или
-в коде; 2 — неверный вызов: в корне карты нет md/, неизвестный флаг, git не ответил на --staged.
+в коде; 2 — неверный вызов: в корне карты нет md/, неизвестный флаг, git не ответил на --staged, у --doc назван
+файл, который не лежит в md/ASIS или md/TOBE этой карты.
 """
 
 from __future__ import annotations
@@ -138,8 +144,6 @@ FACT_LISTS = ("methods", "tables", "settings", "exports", "pages")
 ANCHOR_RE = re.compile(r"^[a-z0-9_-]+$")
 UNIT_RE = re.compile(r"^`([^`]+)`\s*—\s*(.+)$")
 PHRASE_END_RE = re.compile(r"[.!?…]+[»”\")]*(?=\s|$)")
-# Пометка нерешённого пункта требований; в кавычках, в коде и жирным — это рассказ о пометках, а не пометка.
-PENDING_RE = re.compile(r"(?<![«*`])\((?:не согласовано|открыто)\)")
 SUMS_ABOUT = (
     "Контрольные суммы текста кода, на который ведут «Код:» документов карты."
     " Пишет check.py --accept, руками не правится. sums: «путь от корня репо::имя»"
@@ -1164,18 +1168,15 @@ def check_tobe(ctx: Ctx) -> list[Finding]:
                 f" md/TOBE/{link.to_path}: документ либо уходит, либо меняется"
             )
             out.append(_at(change, part, TOBE, text, link.line))
-    asked = [ln for ln in change.links if ln.sec < 0 and ln.field == "Требования"]
-    if change.top.get("Описание утверждено") and asked and not asked[0].problem:
-        path = model.repo / asked[0].to_path
-        lines = (symbols.read(path) or "").split("\n")
-        for number, line in enumerate(lines, 1):
-            for mark in PENDING_RE.finditer(line):
-                text = (
-                    f"описание утверждено, а в требованиях {asked[0].to_path}:{number}"
-                    f" стоит пометка {mark.group(0)}: реши пункт с решающим и убери"
-                    " пометку"
-                )
-                out.append(_at(change, None, TOBE, text))
+    if change.top.get("Описание утверждено"):
+        files, _ = mapdoc.change_requirements(model)
+        for mark in mapdoc.requirement_marks(files, model.repo):
+            text = (
+                f"описание утверждено, а в требованиях {mark.file}:{mark.line}"
+                f" стоит пометка ({mark.mark}): реши пункт с решающим и убери"
+                " пометку"
+            )
+            out.append(_at(change, None, TOBE, text))
     return out
 
 
@@ -1272,8 +1273,21 @@ def staged_files(root: Path) -> list[str] | None:
     return [name for name in names if name]
 
 
+def named_docs(model: mapdoc.Model, specs: list[str]) -> tuple[list[str], list[str]]:
+    """Документы, названные в --doc: (пути от корня карты — «md/ASIS/…», названное, чего в карте нет)."""
+    files: list[str] = []
+    lost: list[str] = []
+    for spec in specs:
+        doc, _ = mapdoc.find_doc(model, spec)
+        if doc is None:
+            lost.append(spec)
+        else:
+            files.append(f"md/{doc.path}")
+    return files, lost
+
+
 def touched(model: mapdoc.Model, files: list[str]) -> set[str]:
-    """Что показывать с --staged: сами файлы индекса и документы, которые ссылаются на изменённые
+    """Что показывать с --staged и --doc: сами названные файлы и документы, которые ссылаются на названные
     документы (в любом мире: правка «как будет» задевает и тех, кто ссылается на «как есть»)."""
     out = set(files)
     changed = [
@@ -1309,6 +1323,12 @@ def main(argv: list[str] | None = None) -> int:
         help="только документы, изменённые в индексе git, и те, кто на них ссылается",
     )
     mode.add_argument(
+        "--doc",
+        nargs="+",
+        metavar="MD",
+        help="только названные документы и те, кто на них ссылается",
+    )
+    mode.add_argument(
         "--accept",
         nargs="*",
         metavar="ПУТЬ::ИМЯ",
@@ -1325,7 +1345,20 @@ def main(argv: list[str] | None = None) -> int:
         for line in lines:
             print(line, file=sys.stderr if code else sys.stdout)
         return code
+    named: list[str] = []
+    if args.doc:
+        named, lost = named_docs(model, args.doc)
+        if lost:
+            print(
+                f"check: документа нет в карте: {', '.join(lost)} — документы карты"
+                " лежат в md/ASIS и md/TOBE",
+                file=sys.stderr,
+            )
+            return 2
     found = run(model)
+    if named:
+        shown = touched(model, named)
+        found = [item for item in found if item.path in shown]
     if args.staged:
         files = staged_files(model.root)
         if files is None:

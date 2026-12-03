@@ -1,5 +1,5 @@
 """Команды изменения: начать, взять документ в «как будет», заготовка документа и блока, «блок сделан», «да»
-решающего, перенос «как будет» в «как есть», «кто ссылается на документ и кого заденет правка».
+решающего, перенос «как будет» в «как есть», удалить документ, «кто ссылается на документ и кого заденет правка».
 
 Зачем. Каждое из этих действий трогает несколько мест сразу или должно пройти ворота: руками одно из мест
 забывается. Команда делает всё вместе, отказывает, когда нельзя, и печатает, что сделала. Ссылки md при
@@ -8,29 +8,35 @@
 
 Кто зовёт. Основная сессия на шагах /dev — из корня репо:
 
-  python architecture/tools/new/change.py start payment-retry "Оплата с повтором" payment-retry [--small] [--no-git]
+  python architecture/tools/change.py start payment-retry "Оплата с повтором" payment-retry [--small] [--no-git]
       начать изменение: ветка change/<имя> от текущей (без --no-git), md/TOBE/change.md из шаблона — название,
       «Ветка:», «Требования:» (_backlog/promt-<тема>.md от корня репо), «Размер: маленькое» при --small, пустые
-      разделы — и папка md/TOBE/blocks/. Отказ: изменение уже идёт; закрыты ворота start (where.py);
-      файла требований нет; ветка не создалась
-  python architecture/tools/new/change.py tobe md/ASIS/orders/storage/orders.md
+      разделы — и папка md/TOBE/blocks/; задача бэклога получает в списке строку «в работе: ветка …»
+      (backlog.py; списка или задачи в нём нет — строка-предупреждение, не отказ). Отказ: изменение уже идёт;
+      закрыты ворота start (where.py); файла требований нет; ветка не создалась
+  python architecture/tools/change.py tobe md/ASIS/orders/storage/orders.md
       копия документа «как есть» в md/TOBE/ по тому же пути — её правят целиком; копия уже есть — говорит
       об этом и ничего не меняет (код 0)
-  python architecture/tools/new/change.py new метод orders orders-cancel
+  python architecture/tools/change.py new метод orders orders-cancel
       заготовка нового документа в md/TOBE/ из скелета шаблона типа. Тип — по-русски («фоновая работа»)
       или именем шаблона (job). Дальше — части пути типа: обычно <сервис> <имя>; у сервиса и настроек —
       только <сервис>; у процесса — только <процесс>; у среза — <сервис> <процесс>
-  python architecture/tools/new/change.py block 3 "orders: отмена заказа"
+  python architecture/tools/change.py block 3 "orders: отмена заказа"
       заготовка md/TOBE/blocks/b3.md из шаблона блока
-  python architecture/tools/new/change.py block-done b2 --commits "3f9c2ab 1a2b3c4" --summary "pytest — 6 из 6"
-      строка «Сделано: <сегодня> · <хеши> · <чем доказано>» последней строкой блока. Отказ: блок уже сделан,
-      блока нет, описание не утверждено
-  python architecture/tools/new/change.py approve --commit 7c1e4d2 --words "да, делаем так"
+  python architecture/tools/change.py block-done b2 --commits "3f9c2ab 1a2b3c4" --summary "pytest — 6 из 6" [--no-code]
+      строка «Сделано: <сегодня> · <хеши> · <чем доказано>» последней строкой блока. До записи сверяет ссылки
+      на код в документах блока: у каждого документа «как будет» из его «Документы:» каждая ссылка поля «Код:»
+      ведёт на существующий файл и имя в нём (symbols.py — как проверка «функция» в check.py). Нашлись ссылки
+      без цели — отказ: строка на каждую, «<документ>[:<раздел>] — нет <путь::имя>». --no-code — не сверять:
+      блок без кода, проверочная карта, где кода «как будет» нет. У сервиса с code: false ссылок «Код:» нет,
+      у блока без «Документы:» сверять нечего. Суммы кода не трогает: их принимают после переноса
+      (check.py --accept). Отказ ещё: блок уже сделан, блока нет, описание не утверждено
+  python architecture/tools/change.py approve --commit 7c1e4d2 --words "да, делаем так"
       строка «Описание утверждено: <сегодня> · <коммит> · «<слова>»» в change.md; прежняя строка заменяется.
       Отказ, пока закрыты ворота ready (where.py): в требованиях есть (открыто) или (не согласовано),
       нет документов или блоков, в md/TOBE ошибки разбора, есть ссылки md без цели или они появятся
       после переноса
-  python architecture/tools/new/change.py land [--yes] [--no-git]
+  python architecture/tools/change.py land [--yes] [--no-git]
       перенос «как будет» в «как есть». Без --yes — только список: что изменит, что добавит, что удалит.
       С --yes: каждый файл md/TOBE/, кроме change.md и blocks/, переезжает на тот же путь в md/ASIS/; документы
       из «## Уходят» удаляются из md/ASIS/; change.md и блоки удаляются; в md/TOBE/ остаётся .gitkeep.
@@ -38,7 +44,12 @@
       в md/TOBE ошибки разбора; после переноса осталась бы без цели ссылка md — и в документе «как есть»,
       которого изменение не трогает; документ и уходит, и лежит в md/TOBE; без --no-git — стоим не на ветке
       изменения. После переноса сверяет ссылки md «как есть» и зовёт check.py, если он лежит рядом
-  python architecture/tools/new/change.py refs md/ASIS/orders/storage/orders.md#status [--tobe]
+  python architecture/tools/change.py rm md/TOBE/orders/methods/orders-cancel.md
+      удалить документ карты: копию, взятую в «как будет» зря, блок, документ «как есть» при мелкой правке
+      без «как будет». Хук не даёт удалять md карты командами оболочки — удаляет эта команда. Мир называется
+      явно: md/ASIS/… или md/TOBE/…. Печатает ссылки md, которые остались без цели, — их правят через Edit.
+      Отказ: документа нет; документ собирает сборщик; change.md — пока в md/TOBE лежат документы и блоки
+  python architecture/tools/change.py refs md/ASIS/orders/storage/orders.md#status [--tobe]
       кто ссылается на документ или раздел и кого заденет правка: по строке на место — вид связи, кто,
       где; у метода — кто зовёт через связь; процессы, которые через него проходят, со стрелками и шагами.
       --tobe — смотреть в мире «как будет»: документы md/TOBE поверх «как есть», без уходящих
@@ -46,12 +57,14 @@
 
 Путь документа в командах — от корня карты (md/ASIS/…), от папки md (ASIS/…) или внутри мира (orders/…).
 
-Что читает. Карту через mapdoc.py, состояние изменения и ворота — через where.py, шаблоны templates/*.md
-(скелет — ограда ``` раздела «## Скелет»), файл требований; git — только start (ворота и создание ветки)
-и land (имя текущей ветки), оба — через where.git.
-Что пишет. start, new, block — новые файлы в md/TOBE/; tobe — копию; block-done и approve — одну строку
-в документе; land — md/ASIS/ и md/TOBE/. Не коммитит и ничего не добавляет в индекс git. Страницы и собранные
-оглавления не собирает: после land — build.py.
+Что читает. Карту через mapdoc.py, состояние изменения и ворота — через where.py, шаблоны типов (папку даёт
+mapdoc.templates_dir; скелет — ограда ``` раздела «## Скелет»), файлы требований; block-done — код по ссылкам
+«Код:» через symbols.py; git — только start (ворота и создание ветки) и land (имя текущей ветки), оба —
+через where.git.
+Что пишет. start, new, block — новые файлы в md/TOBE/, start ещё и строку «в работе» в список бэклога
+(через backlog.py); tobe — копию; block-done и approve — одну строку в документе; land — md/ASIS/ и md/TOBE/;
+rm удаляет один md. Не коммитит и ничего не добавляет в индекс git. Страницы и собранные оглавления
+не собирает: после land и rm — build.py.
 
 Коды выхода: 0 — сделано (у land без --yes — показано, что будет сделано); 1 — отказ, ничего не изменено,
 причина — строкой «нельзя: …»; 2 — неверный вызов, нет карты или шаблона; 3 — land перенёс, но после переноса
@@ -71,10 +84,13 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import backlog  # noqa: E402
 import mapdoc  # noqa: E402
+import symbols  # noqa: E402
 import where  # noqa: E402
 
 TOOLS = Path(__file__).resolve().parent
+TOOL = where.TOOL  # команды в подсказках — полным путём от корня репо
 # Проверка карты: land зовёт её после переноса, если файл есть.
 CHECK = TOOLS / "check.py"
 BACKLOG = "_backlog"  # папка требований от корня репо
@@ -111,17 +127,9 @@ def write_lines(path: Path, lines: list[str], eol: str = "\n") -> None:
     path.write_bytes(eol.join(lines).encode("utf-8"))
 
 
-def templates_dir() -> Path:
-    """Папка шаблонов: рядом с инструментом или на уровень выше — куда шаблоны переедут вместе с набором."""
-    for folder in (TOOLS / "templates", TOOLS.parent / "templates"):
-        if folder.is_dir():
-            return folder
-    raise Usage(f"папки шаблонов templates/ нет ни в {TOOLS}, ни в {TOOLS.parent}")
-
-
 def skeleton(template: str) -> list[str]:
     """Скелет документа из шаблона типа: строки ограды ``` раздела «## Скелет»."""
-    path = templates_dir() / template
+    path = mapdoc.templates_dir() / template
     if not path.is_file():
         raise Usage(f"шаблона нет: {path}")
     lines, _ = read_lines(path)
@@ -182,7 +190,7 @@ def state_of(root: Path, need_change: bool = True) -> where.State:
     state = where.read(root)
     if need_change and state.change is None:
         raise Fail(
-            "изменения нет: md/TOBE/change.md нет — сначала change.py start"
+            f"изменения нет: md/TOBE/change.md нет — сначала {TOOL}change.py start"
             ' <имя> "<название>" <тема требований>'
         )
     return state
@@ -194,7 +202,7 @@ def after_yes(state: where.State) -> list[str]:
         return []
     return [
         "описание уже утверждено: новое после «да» — показать решающему и записать"
-        " новое «да» (change.py approve)"
+        f" новое «да» ({TOOL}change.py approve)"
     ]
 
 
@@ -203,7 +211,7 @@ def after_yes(state: where.State) -> list[str]:
 
 def change_lines(title: str, name: str, theme: str, small: bool) -> list[str]:
     """change.md нового изменения из скелета шаблона: название, ветка, требования, размер; разделы пустые,
-    «Описание утверждено:» и «PR:» появятся на своих шагах."""
+    «Описание утверждено:» и «Ревью:» появятся на своих шагах."""
     requirements = f"{BACKLOG}/promt-{theme}.md"
     filled = {
         "Ветка": f"Ветка: `change/{name}`",
@@ -226,6 +234,15 @@ def change_lines(title: str, name: str, theme: str, small: bool) -> list[str]:
     if lost:
         raise Usage(f"в скелете шаблона change.md нет поля «{lost[0]}:»")
     return checked(tidy(out), "change.md")
+
+
+def take_task(root: Path, theme: str, branch: str) -> str:
+    """Отмечает в списке бэклога, что задача в работе: строка «в работе: ветка …». Списка бэклога или задачи
+    в нём нет — строка-предупреждение: изменение начато, отметку ставят руками."""
+    try:
+        return f"бэклог: {backlog.take(root, theme, branch)[0]}"
+    except (backlog.Fail, OSError) as error:
+        return f"предупреждение: задача бэклога не отмечена «в работе» — {error}"
 
 
 def cmd_start(
@@ -268,6 +285,7 @@ def cmd_start(
         " разделы, где сказать нечего, убрать"
     )
     out.append("md/TOBE/blocks/ — папка блоков работ")
+    out.append(take_task(root, theme, branch))
     return out
 
 
@@ -291,7 +309,7 @@ def cmd_tobe(root: Path, spec: str) -> list[str]:
     return [
         f"md/TOBE/{rel} — копия md/ASIS/{rel}: править целиком, как будет стоять"
         " в «как есть»; поставить в «Документы:» блока",
-        f"кого заденет правка: change.py refs md/ASIS/{rel}",
+        f"кого заденет правка: {TOOL}change.py refs md/ASIS/{rel}",
         *after_yes(state),
     ]
 
@@ -333,7 +351,8 @@ def cmd_new(root: Path, word: str, parts: list[str]) -> list[str]:
         raise Fail(f"md/TOBE/{rel} уже есть")
     if (root / "md" / "ASIS" / rel).exists():
         raise Fail(
-            f"такой документ есть в «как есть»: взять копию — change.py tobe md/ASIS/{rel}"
+            "такой документ есть в «как есть»: взять копию —"
+            f" {TOOL}change.py tobe md/ASIS/{rel}"
         )
     lines = skeleton(spec.template)
     # в заголовке известное подставляется сразу: сервис — из команды, название процесса — из его документа
@@ -398,7 +417,32 @@ def hashes(text: str) -> str:
     return ", ".join(f"`{x}`" for x in found)
 
 
-def cmd_block_done(root: Path, block_id: str, commits: str, summary: str) -> list[str]:
+def code_gaps(model: mapdoc.Model, block: mapdoc.Block) -> list[str]:
+    """Ссылки «Код:» документов блока, которые никуда не ведут: файла или имени в нём нет. Строка —
+    «<документ>[:<раздел>] — нет <путь::имя>». Сверяются документы «как будет» из «Документы:» блока;
+    у сервиса без кода в этом репо (code: false в реестре) ссылок «Код:» нет — сверять нечего."""
+    out: list[str] = []
+    for link in block.docs:
+        doc = model.docs.get(link.found)
+        if doc is None or doc.world != "TOBE":
+            continue
+        info = model.services.get(doc.service)
+        if isinstance(info, dict) and info.get("code", True) is False:
+            continue
+        for part in (doc.top, *doc.sections):
+            label = "" if part is doc.top else f":{part.anchor or part.title}"
+            for ref in part.code:
+                key = f"{ref.path}::{ref.name}" if ref.name else ref.path
+                path = (model.repo / ref.path).resolve()
+                found = path.is_relative_to(model.repo) and path.is_file()
+                if not found or symbols.find(path, ref.name) is None:
+                    out.append(f"md/{doc.path}{label} — нет {key}")
+    return list(dict.fromkeys(out))
+
+
+def cmd_block_done(
+    root: Path, block_id: str, commits: str, summary: str, no_code: bool = False
+) -> list[str]:
     commits = hashes(commits)
     summary = one_line(summary, "--summary: чем доказан каждый пункт «Готово, когда»")
     state = state_of(root)
@@ -412,6 +456,14 @@ def cmd_block_done(root: Path, block_id: str, commits: str, summary: str) -> lis
         raise Fail(
             "описание не утверждено: до «да» решающего блок сделан быть не может"
         )
+    gaps = [] if no_code else code_gaps(state.model, block)
+    if gaps:
+        lines = [
+            f"у блока {block_id} ссылки «Код:» без цели — {len(gaps)}:",
+            *(f"  {gap}" for gap in gaps),
+            "поправь „Код:“ по написанному коду или повтори с --no-code",
+        ]
+        raise Fail("\n".join(lines))
     path = root / "md" / block.doc
     lines, eol = read_lines(path)
     while lines and not lines[-1].strip():
@@ -454,7 +506,7 @@ def cmd_approve(root: Path, commit: str, words: str) -> list[str]:
         out.append(f"прежняя строка заменена: {lines[old.line - 1]}")
         lines[old.line - 1] = line
     else:
-        # место по шаблону: после «Ветка:», «Требования:», «Размер:», перед «PR:»
+        # место по шаблону: после «Ветка:», «Требования:», «Размер:», перед «Ревью:»
         before = [
             f.line for f in top.fields if f.name in ("Ветка", "Требования", "Размер")
         ]
@@ -627,17 +679,84 @@ def cmd_land(root: Path, yes: bool, use_git: bool) -> tuple[list[str], int]:
         shown = lines[-1:] if status == 0 else lines
         if len(shown) > CHECK_LINES:
             cut = len(shown) - CHECK_LINES
-            more = f"… ещё строк {cut}: python {CHECK.name} --root <карта>"
+            more = f"… ещё строк {cut}: {TOOL}check.py --root <карта>"
             shown = [*shown[: CHECK_LINES - 1], more, shown[-1]]
         out.append(f"check.py после переноса: код {status}")
         out += [f"  {line}" for line in shown]
         code = code or (0 if status == 0 else 3)
     fix = "" if code == 0 else "поправить названное выше, "
     out.append(
-        f"дальше: {fix}собрать страницы и оглавления (build.py), закоммитить —"
-        " это последний коммит ветки; затем merge"
+        f"дальше: {fix}сверить перенесённые документы с кодом и принять суммы"
+        f" ({TOOL}check.py --accept), собрать страницы и оглавления"
+        f" ({TOOL}build.py), закоммитить — это последний коммит ветки; затем PR"
+        " и слияние"
     )
     return out, code
+
+
+# ─── rm ────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def cmd_rm(root: Path, spec: str) -> list[str]:
+    """Удаляет один документ карты и называет ссылки md, которые остались без цели."""
+    world, rel, _ = doc_path(spec)
+    if not world:
+        raise Usage(
+            "назови мир документа: md/ASIS/… или md/TOBE/… — удаление не угадывает"
+        )
+    path = root / "md" / world / rel
+    if not rel.endswith(".md") or not path.is_file():
+        raise Fail(f"документа нет: md/{world}/{rel}")
+    model = mapdoc.load(root)
+
+    def made(doc: mapdoc.Doc) -> bool:
+        return bool(doc.type) and mapdoc.TYPE[doc.type].generated
+
+    doc = model.docs.get(f"{world}/{rel}")
+    if doc is not None and made(doc):
+        raise Fail(
+            f"md/{world}/{rel} собирает сборщик: он же его и уберёт — {TOOL}build.py"
+        )
+    if (world, rel) == ("TOBE", "change.md"):
+        left = [
+            d.path
+            for d in model.docs.values()
+            if d.world == "TOBE" and d.rel != "change.md" and not made(d)
+        ]
+        if left:
+            raise Fail(
+                f"change.md удаляется последним: в md/TOBE ещё документов {len(left)}"
+                f" — сначала их; сделанное изменение переносит {TOOL}change.py land"
+            )
+    path.unlink()
+    base = root / "md" / world
+    folder = path.parent
+    while folder != base and not any(folder.iterdir()):  # опустевшая папка типа
+        folder.rmdir()
+        folder = folder.parent
+    if world == "TOBE" and not any(base.iterdir()):
+        (base / ".gitkeep").touch()
+    fresh = mapdoc.load(root)
+    broken = [
+        link
+        for other in fresh.docs.values()
+        if not made(other)
+        for link in other.links
+        if link.problem and link.scope == mapdoc.IN_MAP and link.to_path == rel
+    ]
+    out = [f"удалён: md/{world}/{rel}"]
+    if broken:
+        out.append(f"без цели остались ссылки — {len(broken)}: поправить через Edit")
+        out += [f"  md/{link.doc}:{link.line} · {link.raw}" for link in broken]
+    else:
+        out.append("ссылок md без цели не осталось")
+    if world == "TOBE" and f"ASIS/{rel}" in fresh.docs:
+        out.append(
+            f"«как будет» снова читает md/ASIS/{rel}; стоит документ в «Документы:»"
+            " блока — убрать его и оттуда"
+        )
+    out.append(f"страницы и оглавления — {TOOL}build.py")
+    return out
 
 
 # ─── refs ──────────────────────────────────────────────────────────────────────────────────────────
@@ -792,6 +911,11 @@ def arguments() -> argparse.ArgumentParser:
     one.add_argument("block", help="блок: b2")
     one.add_argument("--commits", required=True, help="хеши коммитов блока")
     one.add_argument("--summary", required=True, help="чем доказано «Готово, когда»")
+    one.add_argument(
+        "--no-code",
+        action="store_true",
+        help="не сверять ссылки «Код:» документов блока с кодом",
+    )
 
     one = sub.add_parser("approve", parents=[common], help="«да» решающего на описание")
     one.add_argument("--commit", required=True, help="коммит показанного описания")
@@ -799,6 +923,9 @@ def arguments() -> argparse.ArgumentParser:
 
     one = sub.add_parser("land", parents=[common, no_git], help="перенос в «как есть»")
     one.add_argument("--yes", action="store_true", help="перенести, а не показать")
+
+    one = sub.add_parser("rm", parents=[common], help="удалить документ карты")
+    one.add_argument("doc", help="документ: md/ASIS/… или md/TOBE/…")
 
     one = sub.add_parser("refs", parents=[common], help="кто ссылается, кого заденет")
     one.add_argument("doc", help="документ или раздел: md/ASIS/…[#якорь]")
@@ -826,7 +953,11 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "block":
             out = cmd_block(root, args.number, args.title)
         elif args.cmd == "block-done":
-            out = cmd_block_done(root, args.block, args.commits, args.summary)
+            out = cmd_block_done(
+                root, args.block, args.commits, args.summary, args.no_code
+            )
+        elif args.cmd == "rm":
+            out = cmd_rm(root, args.doc)
         elif args.cmd == "approve":
             out = cmd_approve(root, args.commit, args.words)
         elif args.cmd == "land":
