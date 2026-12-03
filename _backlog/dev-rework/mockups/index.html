@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Магазин — система · макет страницы карты</title>
+<!-- Макет страницы системы для задачи dev-rework: главный документ — собранное оглавление md/ASIS/index.md.
+     Данные — магазин из проверочной карты (пример). Стили шапки, оглавления, отметок и блоков — из process.html без изменений;
+     свои правила страницы — ниже, теми же переменными. Адрес с ?path=<процесс> показывает путь процесса на доске без наведения. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wdth,wght@85..100,400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* листы — предложение 2 дизайн-системы */
+  --bg: #f8fafc;
+  --sheet: #ffffff;
+  --ink: #1e293b;
+  --ink-2: #475569;
+  --ink-3: #64748b;
+  --rule: #e2e8f0;
+  --rule-2: #cbd5e1;
+  --wash: #eaeff3;
+  /* проблема — из кода */
+  --bad: #c4302b;
+  --bad-wash: #f8e1de;
+  /* виды связей — из кода */
+  --k-request: #2b62d9;
+  --k-external: #a26f00;
+  --k-db: #15824a;
+  --k-redis: #00808c;
+  --k-file: #7650d0;
+  --k-human: #16191d;
+  --k-inner: #9aa0a8;
+  /* состояния — из кода: «новое» и «меняется» */
+  --ok: #1d6b2c;
+  --ok-wash: #e3f4e3;
+  --warn: #7a5a00;
+  --warn-wash: #fbf1cc;
+  --font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  /* шкала отступов — плотность 8 */
+  --s-1: 2px; --s-2: 4px; --s-3: 8px; --s-4: 12px; --s-5: 16px; --s-6: 24px; --s-7: 32px; --s-8: 48px;
+  --r-sheet: 8px; --r-drop: 6px; --r-field: 4px; --r-key: 3px;
+  --shadow-drop: 0 6px 20px rgba(22, 25, 29, 0.12);
+  --top-h: 52px;
+  --nav-w: 264px;
+  --lanes: 4;
+  --lane-w: clamp(66px, calc(34vw / var(--lanes)), 104px);
+  color-scheme: light;
+}
+@media (min-width: 3000px) { :root { --nav-w: 300px; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 15px; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--top-h) + 64px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 1rem; line-height: 1.55;
+  font-feature-settings: "kern", "liga"; }
+::selection { background: var(--ink); color: var(--sheet); }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: var(--r-key); }
+button { font: inherit; color: inherit; }
+p { margin: 0; }
+svg.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+code, .mono { font-family: var(--mono); font-size: 0.9em; }
+.lbl { font-stretch: 85%; font-size: 12.5px; font-weight: 500; color: var(--ink-3); letter-spacing: 0.01em; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+* { scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
+
+/* ── шапка ── */
+.top { position: sticky; top: 0; z-index: 30; height: var(--top-h); display: flex; align-items: center; gap: var(--s-6);
+  padding: 0 var(--s-6); background: var(--sheet); border-bottom: 1px solid var(--rule); }
+.brand { display: flex; align-items: center; gap: var(--s-3); font-weight: 600; text-decoration: none; width: calc(var(--nav-w) - var(--s-6) - var(--s-6)); }
+.brand .mark { width: 22px; height: 22px; border-radius: var(--r-field); background: var(--ink); color: var(--sheet); display: grid; place-items: center; }
+.brand .mark svg { width: 14px; height: 14px; stroke-width: 2; }
+.crumbs { display: flex; align-items: center; gap: var(--s-3); color: var(--ink-3); min-width: 0; }
+.crumbs a { text-decoration: none; color: var(--ink-2); }
+.crumbs a:hover { color: var(--ink); text-decoration: underline; }
+.crumbs b { color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumbs .sep { color: var(--rule-2); }
+.world { margin-left: auto; display: flex; border: 1px solid var(--rule-2); border-radius: var(--r-field); overflow: hidden; }
+.world span, .world a { padding: 5px 12px; font-size: 13.5px; text-decoration: none; white-space: nowrap; }
+.world [aria-current] { background: var(--ink); color: var(--sheet); font-weight: 500; }
+.world .off { color: var(--ink-3); }
+.find { position: relative; }
+.find input { width: 22rem; height: 32px; font: inherit; font-size: 14px; padding: 0 56px 0 32px; border: 1px solid var(--rule-2); border-radius: var(--r-field);
+  background: var(--bg); color: var(--ink); }
+.find input::placeholder { color: var(--ink-3); }
+.find svg { position: absolute; left: 9px; top: 8px; color: var(--ink-3); }
+.find kbd { position: absolute; right: 7px; top: 6px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); border: 1px solid var(--rule-2); border-radius: var(--r-key); padding: 1px 5px; }
+
+/* ── каркас ── */
+.shell { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); align-items: start; }
+
+/* ── оглавление карты ── */
+.nav { position: sticky; top: var(--top-h); height: calc(100vh - var(--top-h)); overflow: auto; padding: var(--s-5) var(--s-4) var(--s-7); border-right: 1px solid var(--rule); background: var(--sheet); }
+.nav h2 { margin: var(--s-6) var(--s-3) var(--s-2); font-size: 12.5px; font-stretch: 85%; font-weight: 600; color: var(--ink-3); letter-spacing: 0.02em; }
+.nav h2:first-child { margin-top: var(--s-2); }
+.nav ul { list-style: none; margin: 0; padding: 0; }
+.nav a { display: flex; align-items: baseline; gap: var(--s-3); padding: 5px var(--s-3); border-radius: var(--r-field); text-decoration: none; color: var(--ink-2); line-height: 1.35; }
+.nav a:hover { background: var(--wash); color: var(--ink); }
+.nav a svg { align-self: center; color: var(--ink-3); }
+.nav a .n { margin-left: auto; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.nav a[aria-current="page"] { background: var(--ink); color: var(--sheet); font-weight: 500; }
+.nav a[aria-current="page"] svg, .nav a[aria-current="page"] .n { color: inherit; }
+.nav .grp { margin: var(--s-4) var(--s-3) var(--s-1); font-size: 12.5px; font-stretch: 85%; color: var(--ink-3); }
+.nav .sub { margin: var(--s-1) 0 var(--s-3) 26px; border-left: 1px solid var(--rule); }
+.nav .sub a { padding: 3px var(--s-4); font-size: 13.5px; border-radius: 0 var(--r-field) var(--r-field) 0; }
+.nav .sub a[aria-current="true"] { color: var(--ink); font-weight: 600; box-shadow: -1px 0 0 var(--ink); }
+.nav .sub .num { color: var(--ink-3); font-variant-numeric: tabular-nums; min-width: 1.1em; }
+.nav .foot { margin: var(--s-7) var(--s-3) 0; padding-top: var(--s-4); border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--ink-3); line-height: 1.45; }
+
+/* ── документ ── */
+.doc { padding: var(--s-7) var(--s-7) 96px; min-width: 0; }
+
+/* паспорт */
+.head { padding-bottom: var(--s-6); border-bottom: 1px solid var(--ink); }
+.head-top { display: flex; align-items: flex-start; gap: var(--s-6); }
+.head h1 { margin: 0; font-size: 2.1rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.head .kind { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: var(--s-4); font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); white-space: nowrap; vertical-align: 0.3em; }
+.lead { margin-top: var(--s-4); max-width: 78ch; font-size: 1.12rem; line-height: 1.5; color: var(--ink); }
+.addr { margin-left: auto; display: inline-flex; align-items: center; gap: var(--s-3); padding: 4px 4px 4px var(--s-4); border: 1px solid var(--rule-2); border-radius: var(--r-field); background: var(--sheet); white-space: nowrap; }
+.addr .mono { font-size: 12.5px; color: var(--ink-2); }
+.copy { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: var(--r-key); background: none; color: var(--ink-3); cursor: pointer; }
+.copy:hover { background: var(--wash); color: var(--ink); }
+.copy.done { color: var(--ok); }
+.facts { display: grid; grid-template-columns: 1fr 1.25fr 1fr 1.1fr; gap: var(--s-6) var(--s-8); margin: var(--s-6) 0 0; }
+.facts dt { margin-bottom: var(--s-2); }
+.facts dd { margin: 0; max-width: 46ch; }
+.who { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); list-style: none; margin: 0; padding: 0; }
+.who li { display: inline-flex; align-items: center; gap: var(--s-2); padding: 2px var(--s-3) 2px var(--s-2); border: 1px solid var(--rule-2); border-radius: var(--r-field); background: var(--sheet); font-size: 13.5px; }
+.who li svg { color: var(--ink-3); }
+.who li.ext { border-style: dashed; }
+
+/* отметки состояний: цвет и слово */
+.st { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 600; white-space: nowrap; }
+.st::before { content: ""; width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; }
+.st[data-state="works"] { color: var(--ok); } .st[data-state="works"]::before { background: var(--ok); }
+.st[data-state="partly"] { color: var(--warn); } .st[data-state="partly"]::before { box-shadow: inset 0 0 0 2px var(--warn); }
+.st[data-state="broken"] { color: var(--bad); } .st[data-state="broken"]::before { background: var(--bad); }
+.sev { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 600; white-space: nowrap; }
+.sev::before { content: ""; width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; }
+.sev[data-state="high"] { color: var(--bad); } .sev[data-state="high"]::before { background: var(--bad); }
+.sev[data-state="mid"] { color: var(--bad); } .sev[data-state="mid"]::before { box-shadow: inset 0 0 0 2px var(--bad); }
+.sev[data-state="low"] { color: var(--ink-3); } .sev[data-state="low"]::before { box-shadow: inset 0 0 0 2px var(--ink-3); }
+
+/* обозначения */
+.legend { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-7); margin-top: var(--s-6); padding-top: var(--s-4); border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-2); }
+.legend .g { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); }
+.legend .g > .lbl { margin-right: calc(var(--s-2) * -1); }
+.legend .k { display: inline-flex; align-items: center; gap: var(--s-3); white-space: nowrap; }
+.legend .k i { width: 26px; border-top: 2px solid var(--c); }
+.legend .st, .legend .sev { font-weight: 500; }
+
+/* ключ — ссылка на блок */
+.key { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; padding: 0 6px; border: 1px solid var(--rule-2); border-radius: var(--r-key); background: var(--sheet);
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.6; color: var(--ink); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+.key:hover, .key.is-on { border-color: var(--ink); }
+.key .v { color: var(--ink-3); }
+.key.plain { border-color: transparent; background: none; padding: 0; cursor: default; }
+
+/* ── блоки документов, у каждого типа своя вёрстка ── */
+.ref-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4); padding: 0 0 var(--s-3); }
+.ref-h h2 { margin: 0; font-size: 1.27rem; font-weight: 600; white-space: nowrap; }
+.ref-h span { font-size: 13px; color: var(--ink-3); }
+.blk { break-inside: avoid; margin: 0 0 var(--s-6); background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-sheet); scroll-margin-top: var(--s-4); }
+.blk.is-on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.blk > header { display: flex; align-items: baseline; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-3); }
+.blk > header svg { align-self: center; color: var(--ink-2); }
+.blk > header h3 { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.blk > header h3.mono { font-family: var(--mono); font-size: 0.93rem; }
+.blk > header .meta { margin-left: auto; padding-left: var(--s-4); font-size: 12.5px; font-stretch: 85%; color: var(--ink-3); white-space: nowrap; }
+.blk .verb { margin-right: 6px; padding: 1px 6px; border-radius: var(--r-key); background: var(--ink); color: var(--sheet); font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; vertical-align: 1px; }
+.blk .bd { padding: 0 var(--s-5) var(--s-4); }
+.blk .bd > p { max-width: 68ch; }
+.blk .bd > * + * { margin-top: var(--s-4); }
+.blk table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.blk th { text-align: left; font-stretch: 85%; font-size: 12.5px; font-weight: 500; color: var(--ink-3); padding: 0 var(--s-4) var(--s-2) 0; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
+.blk td { padding: 6px var(--s-4) 6px 0; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
+.blk tr:last-child td { border-bottom: 0; }
+.blk td.c { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+.blk td.t { font-family: var(--mono); font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.blk td:last-child, .blk th:last-child { padding-right: 0; }
+.dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-2) var(--s-5); margin: 0; font-size: 14px; }
+.dl dt { padding-top: 2px; }
+.dl dd { margin: 0; }
+/* из кода и собранное — не пишется руками */
+.auto { margin: 0; padding: var(--s-3) var(--s-5); border-top: 1px dashed var(--rule-2); background: var(--wash); font-size: 13px; color: var(--ink); }
+.auto + .auto { border-top-style: solid; border-top-color: var(--rule-2); }
+.auto .lbl { margin-right: var(--s-2); color: var(--ink-2); font-weight: 600; }
+.auto .row2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
+.auto .row2 > span:not(.lbl):not(.mono) { flex: 1 1 14em; min-width: 0; }
+.auto .row2 + .row2 { margin-top: var(--s-2); }
+.blk > footer { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-1) var(--s-2) var(--s-1) var(--s-5); border-top: 1px solid var(--rule); border-radius: 0 0 var(--r-sheet) var(--r-sheet); }
+.blk > footer .mono { font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
+.blk > footer .copy { margin-left: auto; }
+/* связь: кто кого */
+.pair { display: inline-flex; align-items: center; gap: var(--s-3); }
+.pair i { width: 34px; border-top: 2px dashed var(--k-external); position: relative; }
+.pair i::after { content: ""; position: absolute; right: -1px; top: -6px; border-left: 8px solid var(--k-external); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+/* проблема */
+.blk[data-type="problem"] > header h3 { font-weight: 600; }
+.blk[data-type="problem"] > header { align-items: flex-start; }
+.blk[data-type="problem"] > header .sev { padding-top: 1px; font-size: 13.5px; }
+/* настройка — строкой */
+.setting { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1) var(--s-5); align-items: baseline; }
+.setting .val { font-family: var(--mono); font-size: 13px; }
+.states { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+.states li { padding: 1px var(--s-3); border: 1px solid var(--rule-2); border-radius: var(--r-field); }
+
+@media (max-width: 1700px) { .facts { grid-template-columns: 1fr 1fr; } }
+
+/* ══════════ страница системы: свои правила ══════════ */
+
+/* паспорт: факты в ряд, третьим — обозначения */
+.facts.sys { grid-template-columns: max-content max-content minmax(0, 1fr); column-gap: var(--s-7); }
+.facts.sys dd { max-width: none; }
+.facts.sys .legend { margin-top: 0; padding-top: 0; border-top: 0; }
+.legend .lg { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-7); }
+.legend .k .box { width: 20px; height: 12px; border: 1px solid var(--ink); border-radius: var(--r-key); background: var(--sheet); }
+.legend .k .box.ext { border: 1px dashed var(--k-external); }
+.legend .k .box.pkg { position: relative; border-color: var(--ink-3); background: var(--bg); }
+.legend .k .box.pkg::after { content: ""; position: absolute; left: 0; right: 0; top: 2px; border-top: 1px solid var(--ink-3); }
+.legend .k i.thin { border-top-width: 1px; }
+
+/* две колонки под паспортом: слева доска и таблица, справа процессы и провайдеры */
+.sys { --side-w: clamp(320px, 16.5vw, 460px); display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); gap: var(--s-7); align-items: start; margin-top: var(--s-6); }
+.sys > *, .main-col > * { min-width: 0; }
+.main-col { display: grid; gap: var(--s-7); }
+.side { position: sticky; top: calc(var(--top-h) + var(--s-4)); max-height: calc(100vh - var(--top-h) - var(--s-5)); overflow: auto; padding-right: var(--s-2);
+  display: grid; gap: var(--s-7); align-content: start; }
+
+/* ── доска: узлы стоят в долях ширины и высоты, размер узла растёт с экраном ── */
+.board-wrap { overflow-x: auto; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-sheet); }
+.board { --k: 1; display: block; width: 100%; min-width: 1180px; height: clamp(600px, calc(100vh - 430px), 840px); }
+@media (min-width: 2300px) { .board { --k: 1.15; } }
+@media (min-width: 3000px) { .board { --k: 1.3; } }
+.board svg { overflow: visible; }
+.board .nd { transform: scale(var(--k)); }
+.board text { font-family: var(--font); fill: var(--ink); }
+.board .nm { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+.board .tt { font-size: 14px; font-weight: 600; }
+.board .ph { font-size: 13px; fill: var(--ink-2); }
+.board .ct, .board .cap { font-size: 12.5px; font-stretch: 85%; font-weight: 500; letter-spacing: 0.01em; fill: var(--ink-3); }
+.board .cap { text-anchor: middle; }
+.board use { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; color: var(--ink-2); }
+.board .back { fill: var(--sheet); }
+.board .box { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.25; }
+.board [data-type="external"] .box { stroke: var(--k-external); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.board [data-type="external"] use { color: var(--k-external); }
+.board [data-type="package"] .box { fill: var(--bg); stroke: var(--ink-3); stroke-width: 1; }
+.board .lid { stroke: var(--ink-3); stroke-width: 1; shape-rendering: crispEdges; }
+.board .pm circle { fill: var(--bad); }
+.board .pm text { fill: var(--bad); font-weight: 600; }
+.board .dbm line { stroke: var(--k-db); stroke-width: 2; stroke-dasharray: 0.1 4; stroke-linecap: round; }
+.board .dbm text { fill: var(--k-db); }
+.board a { text-decoration: none; cursor: pointer; }
+.board a:hover .box, .board a:focus-visible .box { stroke-width: 2.25; }
+.board a:focus-visible { outline: none; }
+/* линии: вид связи — цветом и штрихом */
+.board [data-kind="human"] { --c: var(--k-human); }
+.board [data-kind="request"] { --c: var(--k-request); }
+.board [data-kind="external"] { --c: var(--k-external); }
+.board [data-kind="package"] { --c: var(--k-inner); }
+.board .e { fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: square; shape-rendering: crispEdges;
+  transform: translate(calc(var(--dx, 0) * var(--k) * 1px), 0); }
+.board [data-kind="external"] .e, .board .e[data-kind="external"] { stroke-dasharray: 6 7; }
+.board .e[data-kind="package"] { stroke-width: 1; }
+.board .ah { fill: var(--c); }
+/* путь процесса: что в пути — яркое, остальное бледнеет */
+.board.is-path .n:not(.on) .in { opacity: 0.26; }
+.board.is-path [data-e]:not(.on) { opacity: 0.16; }
+
+/* ── процессы: список справа от доски ── */
+.procs h3 { margin: var(--s-5) 0 var(--s-2); }
+.procs .ref-h + h3 { margin-top: var(--s-1); }
+.plist { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--rule); }
+.proc { padding: var(--s-4) var(--s-3); border-top: 1px solid var(--rule); }
+.proc:hover, .proc.is-on { background: var(--wash); }
+.proc-n { font-size: 1.07rem; line-height: 1.35; font-weight: 600; }
+.proc-who { margin-top: var(--s-1); font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.proc-f { display: flex; align-items: baseline; gap: var(--s-3); margin-top: var(--s-3); }
+.proc-f .st { margin-left: auto; font-size: 13.5px; }
+
+/* ── сервисы и пакеты: таблица ── */
+.blk.list { margin-bottom: 0; }
+.blk.list .bd { padding-top: var(--s-4); overflow-x: auto; }
+.grid { min-width: 1040px; }
+.grid .w-name { width: 14%; } .grid .w-what { width: 33%; } .grid .w-num { width: 9%; } .grid .w-prob { width: 10%; } .grid .w-proc { width: 7%; }
+.grid td { padding-top: var(--s-3); padding-bottom: var(--s-3); }
+.grid td.c { font-size: 13.5px; font-weight: 600; }
+.grid td.c svg.ic { vertical-align: -3px; margin-right: var(--s-3); color: var(--ink-3); }
+.grid td.c .lbl { margin-left: var(--s-3); font-family: var(--font); }
+.grid td.n { font-variant-numeric: tabular-nums; }
+.grid .z { color: var(--ink-3); }
+.grid tbody tr:hover td { background: var(--bg); }
+.grid tbody.pk td { border-top: 1px solid var(--rule-2); }
+.grid td .lbl { margin-right: var(--s-2); }
+.blk > .auto:last-child { border-radius: 0 0 var(--r-sheet) var(--r-sheet); }
+
+/* ── внешние провайдеры: блоки связей ── */
+.ext-sec .blk { margin-bottom: var(--s-4); }
+.ext-sec .auto a, .ext-sec .pair { white-space: nowrap; }
+.ext-sec .dl { column-gap: var(--s-4); }
+.ext-sec .note { font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+
+.page-end { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-7); padding-top: var(--s-4); border-top: 1px solid var(--ink); font-size: 13px; color: var(--ink-3); }
+
+@media (max-width: 1700px) {
+  .facts.sys { grid-template-columns: max-content minmax(0, 1fr); }
+  .facts.sys > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 1500px) {
+  .sys { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; max-height: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-map" viewBox="0 0 16 16"><rect x="2" y="2.5" width="4.5" height="4" rx="1"/><rect x="9.5" y="9.5" width="4.5" height="4" rx="1"/><path d="M6.5 4.5h3a2 2 0 0 1 2 2v3"/></symbol>
+  <symbol id="i-person" viewBox="0 0 16 16"><circle cx="8" cy="5" r="2.5"/><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4"/></symbol>
+  <symbol id="i-app" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6h12"/></symbol>
+  <symbol id="i-service" viewBox="0 0 16 16"><path d="M8 1.8 13.5 5v6L8 14.2 2.5 11V5z"/><path d="M2.7 5 8 8l5.3-3M8 8v6"/></symbol>
+  <symbol id="i-external" viewBox="0 0 16 16"><path d="M4.5 12.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-.6 3.3 3.3 0 0 1-.3 6.6z"/></symbol>
+  <symbol id="i-db" viewBox="0 0 16 16"><ellipse cx="8" cy="4" rx="5" ry="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/></symbol>
+  <symbol id="i-method" viewBox="0 0 16 16"><path d="M2 5.5h11M10.5 3 13 5.5 10.5 8M14 10.5H3M5.5 8 3 10.5 5.5 13"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="8.5" rx="1.5"/><path d="M6 14h4M8 11v3"/></symbol>
+  <symbol id="i-setting" viewBox="0 0 16 16"><path d="M2 4.5h7M12.5 4.5H14M2 11.5h1.5M7 11.5h7"/><circle cx="10.8" cy="4.5" r="1.7"/><circle cx="5.2" cy="11.5" r="1.7"/></symbol>
+  <symbol id="i-problem" viewBox="0 0 16 16"><path d="M8 2.2 14.3 13H1.7z"/><path d="M8 6.5v3.2M8 11.4v.1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.8"/><circle cx="12.5" cy="8" r="1.8"/><path d="M5.3 8h5.4"/></symbol>
+  <symbol id="i-process" viewBox="0 0 16 16"><path d="M3 2.5v11M13 2.5v11M3 5.5h9M10 3.5l2 2-2 2M13 10.5H4M6 8.5l-2 2 2 2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3.5 10.5h-.5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h6.5a1 1 0 0 1 1 1v.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8.5 3.2 3.2L13 4.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></symbol>
+  <symbol id="i-pkg" viewBox="0 0 16 16"><rect x="2.5" y="4.5" width="11" height="9" rx="1"/><path d="M2.5 7.5h11M6.5 4.5v-2h3v2"/></symbol>
+  <symbol id="i-change" viewBox="0 0 16 16"><path d="M3 5.5h8.5M9 3l2.5 2.5L9 8M13 10.5H4.5M7 8l-2.5 2.5L7 13"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="index.html"><span class="mark"><svg class="ic"><use href="#i-map"/></svg></span>Магазин · карта</a>
+  <nav class="crumbs" aria-label="Где мы">
+    <b>Система</b>
+  </nav>
+  <div class="world" role="group" aria-label="Какую карту показывать">
+    <a href="index.html" aria-current="true">как есть</a><a href="change.html">как будет</a>
+  </div>
+  <label class="find"><span class="sr">Поиск по карте</span>
+    <svg class="ic"><use href="#i-search"/></svg>
+    <input type="search" placeholder="Метод, таблица, шаг, процесс">
+    <kbd>Ctrl K</kbd>
+  </label>
+</header>
+
+<div class="shell">
+
+<nav class="nav" aria-label="Оглавление карты">
+  <h2>Система</h2>
+  <ul><li><a href="index.html" aria-current="page"><svg class="ic"><use href="#i-map"/></svg>Доска системы</a></li></ul>
+  <h2>Процессы</h2>
+  <div class="grp">Заказы</div>
+  <ul>
+    <li><a href="process.html"><svg class="ic"><use href="#i-process"/></svg>Создание заказа<span class="n">6</span></a></li>
+    <li><a href="process-wide.html"><svg class="ic"><use href="#i-process"/></svg>Заказ с резервом и доставкой<span class="n">12</span></a></li>
+  </ul>
+  <div class="grp">Каталог</div>
+  <ul><li><a href="#"><svg class="ic"><use href="#i-process"/></svg>Обновление цен<span class="n">4</span></a></li></ul>
+  <h2>Сервисы</h2>
+  <ul>
+    <li><a href="service.html"><svg class="ic"><use href="#i-service"/></svg>orders<span class="n">14</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-app"/></svg>web<span class="n">6</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>catalog<span class="n">7</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>stock<span class="n">5</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>delivery<span class="n">6</span></a></li>
+  </ul>
+  <h2>Пакеты</h2>
+  <ul><li><a href="#"><svg class="ic"><use href="#i-pkg"/></svg>shared-money<span class="n">4</span></a></li></ul>
+  <h2>Идёт изменение</h2>
+  <ul><li><a href="change.html"><svg class="ic"><use href="#i-change"/></svg>Оплата с повтором</a></li></ul>
+  <p class="foot">Числа — сколько документов у сервиса и сколько стрелок у процесса. Оглавление собирается само.</p>
+</nav>
+
+<main class="doc">
+
+  <!-- ══ паспорт системы ══ -->
+  <header class="head" data-type="system">
+    <div class="head-top">
+      <h1>Магазин<span class="kind"><svg class="ic"><use href="#i-map"/></svg>система · 5 сервисов · 1 пакет · 3 процесса</span></h1>
+      <span class="addr" title="Этот документ для Claude: назови адрес — он откроет файл"><span class="mono">md/ASIS/index.md</span>
+        <button class="copy" type="button" data-copy="architecture/md/ASIS/index.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></span>
+    </div>
+    <p class="lead">Интернет-магазин: покупатель собирает корзину, оформляет и оплачивает заказ; склад резервирует товар, доставка привозит.</p>
+    <dl class="facts sys">
+      <div><dt class="lbl">Идёт изменение</dt><dd><a href="change.html">Оплата с повтором</a></dd></div>
+      <div><dt class="lbl">Проблемы</dt><dd><span class="sev" data-state="high">высокая</span> 1: <a href="service.html#problems">orders — Оплата не повторяется</a></dd></div>
+      <div><dt class="lbl">Обозначения</dt><dd>
+        <div class="legend">
+          <div class="lg">
+          <div class="g"><span class="lbl">Узел</span>
+            <span class="k"><span class="box"></span>сервис</span>
+            <span class="k"><span class="box pkg"></span>пакет</span>
+            <span class="k"><span class="box ext"></span>внешний провайдер</span>
+          </div>
+          <div class="g"><span class="lbl">Вид связи</span>
+            <span class="k"><i style="--c: var(--k-human)"></i>человек</span>
+            <span class="k"><i style="--c: var(--k-request)"></i>запрос</span>
+            <span class="k"><i style="--c: var(--k-db); border-top-style: dotted"></i>база</span>
+            <span class="k"><i style="--c: var(--k-external); border-top-style: dashed"></i>внешний провайдер</span>
+            <span class="k"><i class="thin" style="--c: var(--k-inner)"></i>подключает пакет</span>
+          </div>
+          </div>
+          <div class="lg">
+          <div class="g"><span class="lbl">Процесс</span>
+            <span class="st" data-state="works">работает</span><span class="st" data-state="partly">частично</span><span class="st" data-state="broken">не работает</span>
+          </div>
+          <div class="g"><span class="lbl">Проблема</span>
+            <span class="sev" data-state="high">высокая</span><span class="sev" data-state="mid">средняя</span><span class="sev" data-state="low">низкая</span>
+          </div>
+          </div>
+        </div>
+      </dd></div>
+    </dl>
+  </header>
+
+  <div class="sys">
+  <div class="main-col">
+
+  <!-- ══ доска системы ══ -->
+  <section class="board-sec" aria-label="Доска системы">
+    <div class="ref-h"><h2>Доска</h2><span>узел сервиса или пакета — ссылка на его страницу</span><span>наведите на процесс справа — его путь останется ярким</span></div>
+    <div class="board-wrap">
+      <svg class="board" id="board" role="group" aria-label="Кто кого зовёт: человек, интерфейс, сервисы, внешние провайдеры">
+
+        <!-- подписи колонок: поток слева направо -->
+        <svg x="6.29%" y="0"><g class="nd"><text class="cap" y="27">человек</text></g></svg>
+        <svg x="24.44%" y="0"><g class="nd"><text class="cap" y="27">интерфейс</text></g></svg>
+        <svg x="58.59%" y="0"><g class="nd"><text class="cap" y="27">сервисы</text></g></svg>
+        <svg x="92.1%" y="0"><g class="nd"><text class="cap" y="27">внешние провайдеры</text></g></svg>
+
+        <!-- линии идут от центра узла к центру и прячутся под узлами; стрелки стоят у края узла-цели -->
+        <line class="e" data-kind="package" data-e="pkg" style="--dx: -50" x1="46.61%" y1="38%" x2="46.61%" y2="87%"/>
+        <line class="e" data-kind="human" data-e="buyer-web" x1="6.29%" y1="38%" x2="24.44%" y2="38%"/>
+        <line class="e" data-kind="request" data-e="web-orders" x1="24.44%" y1="38%" x2="46.61%" y2="38%"/>
+        <g data-kind="request" data-e="web-catalog">
+          <line class="e" x1="24.44%" y1="38%" x2="24.44%" y2="87%"/>
+          <line class="e" x1="24.44%" y1="87%" x2="46.61%" y2="87%"/>
+        </g>
+        <line class="e" data-kind="request" data-e="orders-catalog" style="--dx: 70" x1="46.61%" y1="38%" x2="46.61%" y2="87%"/>
+        <line class="e" data-kind="request" data-e="orders-stock" x1="46.61%" y1="38%" x2="70.56%" y2="38%"/>
+        <g data-kind="request" data-e="orders-delivery">
+          <line class="e" x1="58.59%" y1="38%" x2="58.59%" y2="63%"/>
+          <line class="e" x1="58.59%" y1="63%" x2="70.56%" y2="63%"/>
+        </g>
+        <g data-kind="external" data-e="orders-gateway">
+          <line class="e" x1="46.61%" y1="13%" x2="46.61%" y2="38%"/>
+          <line class="e" x1="46.61%" y1="13%" x2="92.1%" y2="13%"/>
+        </g>
+        <line class="e" data-kind="external" data-e="delivery-mail" x1="70.56%" y1="63%" x2="92.1%" y2="63%"/>
+        <svg x="58.59%" y="38%"><g class="nd"><circle class="ah" data-kind="request" data-e="orders-delivery" r="3.5"/></g></svg>
+
+        <!-- человек -->
+        <svg class="n" data-n="buyer" data-type="human" x="6.29%" y="38%">
+          <g class="nd">
+            <title>покупатель — человек</title>
+            <rect class="back" x="-70" y="-22" width="140" height="44" rx="22"/>
+            <g class="in">
+              <rect class="box" x="-70" y="-22" width="140" height="44" rx="22"/>
+              <use href="#i-person" x="-54" y="-8" width="16" height="16"/>
+              <text class="tt" x="-31" y="5">покупатель</text>
+            </g>
+          </g>
+        </svg>
+
+        <!-- интерфейс -->
+        <svg class="n" data-n="web" data-type="service" x="24.44%" y="38%">
+          <a href="#"><g class="nd">
+            <title>web — интерфейс покупателя</title>
+            <rect class="back" x="-98" y="-42" width="196" height="84" rx="6"/>
+            <g class="in">
+              <rect class="box" x="-98" y="-42" width="196" height="84" rx="6"/>
+              <use href="#i-app" x="-84" y="-32" width="16" height="16"/>
+              <text class="nm" x="-60" y="-19">web</text>
+              <text class="ph" x="-84" y="3">интерфейс покупателя</text>
+              <text class="ct" x="-84" y="25">2 экрана · 3 процесса</text>
+            </g>
+          </g></a>
+          <g class="nd"><path class="ah" data-kind="human" data-e="buyer-web" d="M-99,0 l-10,-5.5 v11 z"/></g>
+        </svg>
+
+        <!-- сервисы -->
+        <svg class="n" data-n="orders" data-type="service" x="46.61%" y="38%">
+          <a href="service.html"><g class="nd">
+            <title>orders — заказы: принимает заказ, хранит его и списывает деньги. Проблема высокая: оплата не повторяется</title>
+            <rect class="back" x="-120" y="-50" width="240" height="100" rx="6"/>
+            <g class="in">
+              <rect class="box" x="-120" y="-50" width="240" height="100" rx="6"/>
+              <use href="#i-service" x="-106" y="-40" width="16" height="16"/>
+              <text class="nm" x="-82" y="-27">orders</text>
+              <g class="pm" data-state="high"><circle cx="34" cy="-31.5" r="4.5"/><text class="ct" x="43" y="-27">1 проблема</text></g>
+              <text class="ph" x="-106" y="-5">заказы: принимает заказ,</text>
+              <text class="ph" x="-106" y="12">хранит его и списывает деньги</text>
+              <text class="ct" x="-106" y="34">3 метода · 2 процесса</text>
+              <g class="dbm"><line x1="32" y1="30" x2="46" y2="30"/><text class="ct" x="52" y="34">своя база</text></g>
+            </g>
+          </g></a>
+          <g class="nd"><path class="ah" data-kind="request" data-e="web-orders" d="M-121,0 l-10,-5.5 v11 z"/></g>
+        </svg>
+
+        <svg class="n" data-n="stock" data-type="service" x="70.56%" y="38%">
+          <a href="#"><g class="nd">
+            <title>stock — склад: остатки и резерв</title>
+            <rect class="back" x="-120" y="-42" width="240" height="84" rx="6"/>
+            <g class="in">
+              <rect class="box" x="-120" y="-42" width="240" height="84" rx="6"/>
+              <use href="#i-service" x="-106" y="-32" width="16" height="16"/>
+              <text class="nm" x="-82" y="-19">stock</text>
+              <text class="ph" x="-106" y="3">склад: остатки и резерв</text>
+              <text class="ct" x="-106" y="25">3 метода · 1 процесс</text>
+              <g class="dbm"><line x1="32" y1="21" x2="46" y2="21"/><text class="ct" x="52" y="25">своя база</text></g>
+            </g>
+          </g></a>
+          <g class="nd"><path class="ah" data-kind="request" data-e="orders-stock" d="M-121,0 l-10,-5.5 v11 z"/></g>
+        </svg>
+
+        <svg class="n" data-n="delivery" data-type="service" x="70.56%" y="63%">
+          <a href="#"><g class="nd">
+            <title>delivery — доставка: заявка и её статус</title>
+            <rect class="back" x="-120" y="-42" width="240" height="84" rx="6"/>
+            <g class="in">
+              <rect class="box" x="-120" y="-42" width="240" height="84" rx="6"/>
+              <use href="#i-service" x="-106" y="-32" width="16" height="16"/>
+              <text class="nm" x="-82" y="-19">delivery</text>
+              <text class="ph" x="-106" y="3">доставка: заявка и её статус</text>
+              <text class="ct" x="-106" y="25">2 метода · 1 процесс</text>
+              <g class="dbm"><line x1="32" y1="21" x2="46" y2="21"/><text class="ct" x="52" y="25">своя база</text></g>
+            </g>
+          </g></a>
+          <g class="nd"><path class="ah" data-kind="request" data-e="orders-delivery" d="M-121,0 l-10,-5.5 v11 z"/></g>
+        </svg>
+
+        <svg class="n" data-n="catalog" data-type="service" x="46.61%" y="87%">
+          <a href="#"><g class="nd">
+            <title>catalog — каталог товаров и цены</title>
+            <rect class="back" x="-120" y="-42" width="240" height="84" rx="6"/>
+            <g class="in">
+              <rect class="box" x="-120" y="-42" width="240" height="84" rx="6"/>
+              <use href="#i-service" x="-106" y="-32" width="16" height="16"/>
+              <text class="nm" x="-82" y="-19">catalog</text>
+              <text class="ph" x="-106" y="3">каталог товаров и цены</text>
+              <text class="ct" x="-106" y="25">4 метода · 2 процесса</text>
+              <g class="dbm"><line x1="32" y1="21" x2="46" y2="21"/><text class="ct" x="52" y="25">своя база</text></g>
+            </g>
+          </g></a>
+          <g class="nd">
+            <path class="ah" data-kind="request" data-e="web-catalog" d="M-121,0 l-10,-5.5 v11 z"/>
+            <path class="ah" data-kind="request" data-e="orders-catalog" d="M70,-43 l-5.5,-10 h11 z"/>
+          </g>
+        </svg>
+
+        <!-- общий пакет: стоит между теми, кто его подключает -->
+        <svg class="n" data-n="shared-money" data-type="package" x="46.61%" y="63%">
+          <a href="#"><g class="nd"><g transform="translate(-50,0)">
+            <title>shared-money — пакет: деньги, округление и сложение сумм; подключают orders и catalog</title>
+            <rect class="back" x="-82" y="-50" width="164" height="100" rx="3"/>
+            <g class="in">
+              <rect class="box" x="-82" y="-50" width="164" height="100" rx="3"/>
+              <line class="lid" x1="-82" y1="-45" x2="82" y2="-45"/>
+              <use href="#i-pkg" x="-68" y="-37" width="16" height="16"/>
+              <text class="nm" x="-45" y="-24">shared-money</text>
+              <text class="ph" x="-68" y="-3">деньги: округление</text>
+              <text class="ph" x="-68" y="14">и сложение сумм</text>
+              <text class="ct" x="-68" y="35">4 функции</text>
+            </g>
+          </g></g></a>
+        </svg>
+
+        <!-- внешние провайдеры -->
+        <svg class="n" data-n="gateway" data-type="external" x="92.1%" y="13%">
+          <g class="nd">
+            <title>платёжный шлюз — внешний провайдер; зовёт orders</title>
+            <rect class="back" x="-90" y="-31" width="180" height="62" rx="6"/>
+            <g class="in">
+              <rect class="box" x="-90" y="-31" width="180" height="62" rx="6"/>
+              <use href="#i-external" x="-76" y="-22" width="16" height="16"/>
+              <text class="tt" x="-53" y="-9">платёжный шлюз</text>
+              <text class="ct" x="-53" y="12">внешний провайдер</text>
+            </g>
+          </g>
+          <g class="nd"><path class="ah" data-kind="external" data-e="orders-gateway" d="M-91,0 l-10,-5.5 v11 z"/></g>
+        </svg>
+
+        <svg class="n" data-n="mail" data-type="external" x="92.1%" y="63%">
+          <g class="nd">
+            <title>почтовый сервис — внешний провайдер; зовёт delivery</title>
+            <rect class="back" x="-90" y="-31" width="180" height="62" rx="6"/>
+            <g class="in">
+              <rect class="box" x="-90" y="-31" width="180" height="62" rx="6"/>
+              <use href="#i-external" x="-76" y="-22" width="16" height="16"/>
+              <text class="tt" x="-53" y="-9">почтовый сервис</text>
+              <text class="ct" x="-53" y="12">внешний провайдер</text>
+            </g>
+          </g>
+          <g class="nd"><path class="ah" data-kind="external" data-e="delivery-mail" d="M-91,0 l-10,-5.5 v11 z"/></g>
+        </svg>
+
+      </svg>
+    </div>
+  </section>
+
+  <!-- ══ сервисы и пакеты ══ -->
+  <section class="list-sec" id="services" aria-label="Сервисы и пакеты">
+    <div class="ref-h"><h2>Сервисы и пакеты</h2><span>5 сервисов и 1 пакет; числа — сколько у сервиса документов каждого типа</span></div>
+    <article class="blk list" data-type="system">
+      <div class="bd">
+        <table class="grid">
+          <colgroup><col class="w-name"><col class="w-what"><col class="w-num"><col class="w-num"><col class="w-num"><col class="w-num"><col class="w-prob"><col class="w-proc"></colgroup>
+          <thead><tr><th>Имя</th><th>Что делает</th><th>Методы</th><th>Экраны</th><th>Хранилища</th><th>Фоновая работа</th><th>Проблемы</th><th>В процессах</th></tr></thead>
+          <tbody>
+            <tr><td class="c"><a href="#"><svg class="ic"><use href="#i-app"/></svg>web</a></td><td>интерфейс покупателя</td><td class="n z">0</td><td class="n">2</td><td class="n">1</td><td class="n z">0</td><td class="z">нет</td><td class="n">3</td></tr>
+            <tr><td class="c"><a href="service.html"><svg class="ic"><use href="#i-service"/></svg>orders</a></td><td>заказы: принимает заказ, хранит его и списывает деньги</td><td class="n">3</td><td class="n z">0</td><td class="n">2</td><td class="n">1</td><td><a href="service.html#problems"><span class="sev" data-state="high">высокая</span>: 1</a></td><td class="n">2</td></tr>
+            <tr><td class="c"><a href="#"><svg class="ic"><use href="#i-service"/></svg>catalog</a></td><td>каталог товаров и цены</td><td class="n">4</td><td class="n z">0</td><td class="n">2</td><td class="n z">0</td><td class="z">нет</td><td class="n">2</td></tr>
+            <tr><td class="c"><a href="#"><svg class="ic"><use href="#i-service"/></svg>stock</a></td><td>склад: остатки и резерв</td><td class="n">3</td><td class="n z">0</td><td class="n">1</td><td class="n z">0</td><td class="z">нет</td><td class="n">1</td></tr>
+            <tr><td class="c"><a href="#"><svg class="ic"><use href="#i-service"/></svg>delivery</a></td><td>доставка: заявка и её статус</td><td class="n">2</td><td class="n z">0</td><td class="n">1</td><td class="n">1</td><td class="z">нет</td><td class="n">1</td></tr>
+          </tbody>
+          <tbody class="pk">
+            <tr><td class="c"><a href="#"><svg class="ic"><use href="#i-pkg"/></svg>shared-money</a><span class="lbl">пакет</span></td><td>деньги: округление и сложение сумм</td><td>4 функции</td><td colspan="5"><span class="lbl">подключают</span><a class="mono" href="service.html">orders</a>, <a class="mono" href="#">catalog</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="auto"><div class="row2"><span class="lbl">собрано само</span><span>имя и фраза — из документа сервиса, числа — по списку его документов</span></div></div>
+    </article>
+  </section>
+
+  </div>
+
+  <aside class="side" aria-label="Процессы и внешние провайдеры">
+
+  <!-- ══ процессы: наведение показывает путь на доске ══ -->
+  <section class="procs" id="processes" aria-label="Процессы">
+    <div class="ref-h"><h2>Процессы</h2><span>3 процесса в 2 группах</span></div>
+
+    <h3 class="lbl">Заказы</h3>
+    <ul class="plist">
+      <li class="proc" data-state="works" data-proc="order-create" data-nodes="buyer web orders gateway" data-edges="buyer-web web-orders orders-gateway">
+        <a class="proc-n" href="process.html">Создание заказа</a>
+        <p class="proc-who">покупатель, web, orders, платёжный шлюз</p>
+        <div class="proc-f"><span class="lbl">2 этапа · 6 стрелок</span><span class="st" data-state="works">работает</span></div>
+      </li>
+      <li class="proc" data-state="partly" data-proc="order-wide" data-nodes="buyer web orders catalog stock gateway delivery mail" data-edges="buyer-web web-orders web-catalog orders-catalog orders-stock orders-delivery orders-gateway delivery-mail">
+        <a class="proc-n" href="process-wide.html">Заказ с резервом и доставкой</a>
+        <p class="proc-who">покупатель, web, orders, catalog, stock, платёжный шлюз, delivery, почтовый сервис</p>
+        <div class="proc-f"><span class="lbl">3 этапа · 12 стрелок</span><span class="st" data-state="partly">частично</span></div>
+      </li>
+    </ul>
+
+    <h3 class="lbl">Каталог</h3>
+    <ul class="plist">
+      <li class="proc" data-state="works" data-proc="prices" data-nodes="web catalog" data-edges="web-catalog">
+        <a class="proc-n" href="#">Обновление цен</a>
+        <p class="proc-who">человек, catalog, web</p>
+        <div class="proc-f"><span class="lbl">4 стрелки</span><span class="st" data-state="works">работает</span></div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ══ внешние провайдеры: своей страницы нет, описаны связью зовущего ══ -->
+  <section class="ext-sec" id="providers" aria-label="Внешние провайдеры">
+    <div class="ref-h"><h2>Внешние провайдеры</h2></div>
+
+    <article class="blk" data-type="link">
+      <header><svg class="ic" style="color: var(--k-external)"><use href="#i-external"/></svg><h3>платёжный шлюз</h3><span class="meta">связь</span></header>
+      <div class="bd">
+        <dl class="dl"><dt class="lbl">Кто зовёт</dt><dd><span class="pair"><a href="service.html">orders</a><i></i>платёжный шлюз</span></dd></dl>
+      </div>
+      <div class="auto"><div class="row2"><span class="lbl">в процессах</span><span><a href="process.html">Создание заказа</a>, <a href="process-wide.html">Заказ с резервом и доставкой</a></span></div></div>
+      <footer><span class="mono">md/ASIS/orders/links/payments.md</span><button class="copy" type="button" data-copy="architecture/md/ASIS/orders/links/payments.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+    </article>
+
+    <article class="blk" data-type="link">
+      <header><svg class="ic" style="color: var(--k-external)"><use href="#i-external"/></svg><h3>почтовый сервис</h3><span class="meta">связь</span></header>
+      <div class="bd">
+        <dl class="dl"><dt class="lbl">Кто зовёт</dt><dd><span class="pair"><a href="#">delivery</a><i></i>почтовый сервис</span></dd></dl>
+      </div>
+      <div class="auto"><div class="row2"><span class="lbl">в процессах</span><span><a href="process-wide.html">Заказ с резервом и доставкой</a></span></div></div>
+      <footer><span class="mono">md/ASIS/delivery/links/mail.md</span><button class="copy" type="button" data-copy="architecture/md/ASIS/delivery/links/mail.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+    </article>
+    <p class="note">У провайдера своей страницы нет: он описан связью того, кто его зовёт.</p>
+  </section>
+
+  </aside>
+
+  <p class="page-end"><span>Страница собрана из одного документа — оглавления системы.</span><span>Оглавление собирается само из документов сервисов, пакетов и процессов.</span><span>Данные на макете — пример: магазин из проверочной карты.</span></p>
+
+  </div>
+</main>
+</div>
+
+<script>
+/* Макет: наведение на процесс оставляет ярким его путь на доске; кнопка копирует адрес md.
+   Адрес страницы с ?path=order-create | order-wide | prices показывает путь без наведения — для снимков. */
+(function () {
+  var board = document.getElementById('board');
+  var marks = board.querySelectorAll('[data-n], [data-e]');
+  var procs = document.querySelectorAll('.proc');
+  var pinned = null;
+  function show(proc) {
+    var nodes = proc ? proc.getAttribute('data-nodes').split(' ') : [];
+    var edges = proc ? proc.getAttribute('data-edges').split(' ') : [];
+    board.classList.toggle('is-path', !!proc);
+    marks.forEach(function (m) {
+      var n = m.getAttribute('data-n');
+      var on = n ? nodes.indexOf(n) > -1 : edges.indexOf(m.getAttribute('data-e')) > -1;
+      m.classList.toggle('on', !!proc && on);
+    });
+    procs.forEach(function (p) { p.classList.toggle('is-on', p === proc); });
+  }
+  procs.forEach(function (p) {
+    p.addEventListener('mouseenter', function () { show(p); });
+    p.addEventListener('mouseleave', function () { show(pinned); });
+    p.addEventListener('focusin', function () { show(p); });
+    p.addEventListener('focusout', function () { show(pinned); });
+  });
+  var asked = /[?&]path=([\w-]+)/.exec(location.search);
+  if (asked) { pinned = document.querySelector('.proc[data-proc="' + asked[1] + '"]'); show(pinned); }
+
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+      btn.classList.add('done'); btn.querySelector('use').setAttribute('href', '#i-check');
+      setTimeout(function () { btn.classList.remove('done'); btn.querySelector('use').setAttribute('href', '#i-copy'); }, 1200);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оплата с повтором — изменение · макет страницы карты</title>
+<!-- Макет страницы изменения («как будет») для задачи dev-rework. Данные — магазин из проверочной карты (пример).
+     Вид и общие стили — как у process.html; значения — из _backlog/_shared/design/architecture.md.
+     Свои правила страницы — в конце стилей, после черты «страница изменения».
+     Положение переключателя макета можно задать адресом: change.html?step=describe или ?step=code. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wdth,wght@85..100,400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* листы — предложение 2 дизайн-системы */
+  --bg: #f8fafc;
+  --sheet: #ffffff;
+  --ink: #1e293b;
+  --ink-2: #475569;
+  --ink-3: #64748b;
+  --rule: #e2e8f0;
+  --rule-2: #cbd5e1;
+  --wash: #eaeff3;
+  /* проблема — из кода */
+  --bad: #c4302b;
+  --bad-wash: #f8e1de;
+  /* виды связей — из кода */
+  --k-request: #2b62d9;
+  --k-external: #a26f00;
+  --k-db: #15824a;
+  --k-redis: #00808c;
+  --k-file: #7650d0;
+  --k-human: #16191d;
+  --k-inner: #9aa0a8;
+  /* состояния — из кода: «новое» и «меняется» */
+  --ok: #1d6b2c;
+  --ok-wash: #e3f4e3;
+  --warn: #7a5a00;
+  --warn-wash: #fbf1cc;
+  --font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  /* шкала отступов — плотность 8 */
+  --s-1: 2px; --s-2: 4px; --s-3: 8px; --s-4: 12px; --s-5: 16px; --s-6: 24px; --s-7: 32px; --s-8: 48px;
+  --r-sheet: 8px; --r-drop: 6px; --r-field: 4px; --r-key: 3px;
+  --shadow-drop: 0 6px 20px rgba(22, 25, 29, 0.12);
+  --top-h: 52px;
+  --nav-w: 264px;
+  --lanes: 4;
+  --lane-w: clamp(66px, calc(34vw / var(--lanes)), 104px);
+  color-scheme: light;
+}
+@media (min-width: 3000px) { :root { --nav-w: 300px; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 15px; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--top-h) + 64px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 1rem; line-height: 1.55;
+  font-feature-settings: "kern", "liga"; }
+::selection { background: var(--ink); color: var(--sheet); }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: var(--r-key); }
+button { font: inherit; color: inherit; }
+p { margin: 0; }
+svg.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+code, .mono { font-family: var(--mono); font-size: 0.9em; }
+.lbl { font-stretch: 85%; font-size: 12.5px; font-weight: 500; color: var(--ink-3); letter-spacing: 0.01em; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+* { scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
+
+/* ── шапка ── */
+.top { position: sticky; top: 0; z-index: 30; height: var(--top-h); display: flex; align-items: center; gap: var(--s-6);
+  padding: 0 var(--s-6); background: var(--sheet); border-bottom: 1px solid var(--rule); }
+.brand { display: flex; align-items: center; gap: var(--s-3); font-weight: 600; text-decoration: none; width: calc(var(--nav-w) - var(--s-6) - var(--s-6)); }
+.brand .mark { width: 22px; height: 22px; border-radius: var(--r-field); background: var(--ink); color: var(--sheet); display: grid; place-items: center; }
+.brand .mark svg { width: 14px; height: 14px; stroke-width: 2; }
+.crumbs { display: flex; align-items: center; gap: var(--s-3); color: var(--ink-3); min-width: 0; }
+.crumbs a { text-decoration: none; color: var(--ink-2); }
+.crumbs a:hover { color: var(--ink); text-decoration: underline; }
+.crumbs b { color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumbs .sep { color: var(--rule-2); }
+.world { margin-left: auto; display: flex; border: 1px solid var(--rule-2); border-radius: var(--r-field); overflow: hidden; }
+.world span, .world a { padding: 5px 12px; font-size: 13.5px; text-decoration: none; white-space: nowrap; }
+.world [aria-current] { background: var(--ink); color: var(--sheet); font-weight: 500; }
+.world .off { color: var(--ink-3); }
+.find { position: relative; }
+.find input { width: 22rem; height: 32px; font: inherit; font-size: 14px; padding: 0 56px 0 32px; border: 1px solid var(--rule-2); border-radius: var(--r-field);
+  background: var(--bg); color: var(--ink); }
+.find input::placeholder { color: var(--ink-3); }
+.find svg { position: absolute; left: 9px; top: 8px; color: var(--ink-3); }
+.find kbd { position: absolute; right: 7px; top: 6px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); border: 1px solid var(--rule-2); border-radius: var(--r-key); padding: 1px 5px; }
+
+/* ── каркас ── */
+.shell { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); align-items: start; }
+
+/* ── оглавление карты ── */
+.nav { position: sticky; top: var(--top-h); height: calc(100vh - var(--top-h)); overflow: auto; padding: var(--s-5) var(--s-4) var(--s-7); border-right: 1px solid var(--rule); background: var(--sheet); }
+.nav h2 { margin: var(--s-6) var(--s-3) var(--s-2); font-size: 12.5px; font-stretch: 85%; font-weight: 600; color: var(--ink-3); letter-spacing: 0.02em; }
+.nav h2:first-child { margin-top: var(--s-2); }
+.nav ul { list-style: none; margin: 0; padding: 0; }
+.nav a { display: flex; align-items: baseline; gap: var(--s-3); padding: 5px var(--s-3); border-radius: var(--r-field); text-decoration: none; color: var(--ink-2); line-height: 1.35; }
+.nav a:hover { background: var(--wash); color: var(--ink); }
+.nav a svg { align-self: center; color: var(--ink-3); }
+.nav a .n { margin-left: auto; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.nav a[aria-current="page"] { background: var(--ink); color: var(--sheet); font-weight: 500; }
+.nav a[aria-current="page"] svg, .nav a[aria-current="page"] .n { color: inherit; }
+.nav .grp { margin: var(--s-4) var(--s-3) var(--s-1); font-size: 12.5px; font-stretch: 85%; color: var(--ink-3); }
+.nav .sub { margin: var(--s-1) 0 var(--s-3) 26px; border-left: 1px solid var(--rule); }
+.nav .sub a { padding: 3px var(--s-4); font-size: 13.5px; border-radius: 0 var(--r-field) var(--r-field) 0; }
+.nav .sub a[aria-current="true"] { color: var(--ink); font-weight: 600; box-shadow: -1px 0 0 var(--ink); }
+.nav .sub .num { color: var(--ink-3); font-variant-numeric: tabular-nums; min-width: 1.1em; }
+.nav .foot { margin: var(--s-7) var(--s-3) 0; padding-top: var(--s-4); border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--ink-3); line-height: 1.45; }
+
+/* ── документ ── */
+.doc { padding: var(--s-7) var(--s-7) 96px; min-width: 0; }
+
+/* паспорт */
+.head { padding-bottom: var(--s-6); border-bottom: 1px solid var(--ink); }
+.head-top { display: flex; align-items: flex-start; gap: var(--s-6); }
+.head h1 { margin: 0; font-size: 2.1rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.head .kind { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: var(--s-4); font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); white-space: nowrap; vertical-align: 0.3em; }
+.lead { margin-top: var(--s-4); max-width: 78ch; font-size: 1.12rem; line-height: 1.5; color: var(--ink); }
+.addr { margin-left: auto; display: inline-flex; align-items: center; gap: var(--s-3); padding: 4px 4px 4px var(--s-4); border: 1px solid var(--rule-2); border-radius: var(--r-field); background: var(--sheet); white-space: nowrap; }
+.addr .mono { font-size: 12.5px; color: var(--ink-2); }
+.copy { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: var(--r-key); background: none; color: var(--ink-3); cursor: pointer; }
+.copy:hover { background: var(--wash); color: var(--ink); }
+.copy.done { color: var(--ok); }
+.facts { display: grid; grid-template-columns: 1fr 1.25fr 1fr 1.1fr; gap: var(--s-6) var(--s-8); margin: var(--s-6) 0 0; }
+.facts dt { margin-bottom: var(--s-2); }
+.facts dd { margin: 0; max-width: 46ch; }
+
+/* отметки состояний: цвет и слово */
+.st { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 600; white-space: nowrap; }
+.st::before { content: ""; width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; }
+.st[data-state="works"] { color: var(--ok); } .st[data-state="works"]::before { background: var(--ok); }
+.st[data-state="partly"] { color: var(--warn); } .st[data-state="partly"]::before { box-shadow: inset 0 0 0 2px var(--warn); }
+.st[data-state="broken"] { color: var(--bad); } .st[data-state="broken"]::before { background: var(--bad); }
+.sev { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 600; white-space: nowrap; }
+.sev::before { content: ""; width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; }
+.sev[data-state="high"] { color: var(--bad); } .sev[data-state="high"]::before { background: var(--bad); }
+.sev[data-state="mid"] { color: var(--bad); } .sev[data-state="mid"]::before { box-shadow: inset 0 0 0 2px var(--bad); }
+.sev[data-state="low"] { color: var(--ink-3); } .sev[data-state="low"]::before { box-shadow: inset 0 0 0 2px var(--ink-3); }
+
+/* обозначения */
+.legend { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-7); margin-top: var(--s-6); padding-top: var(--s-4); border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-2); }
+.legend .g { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); }
+.legend .g > .lbl { margin-right: calc(var(--s-2) * -1); }
+.legend .k { display: inline-flex; align-items: center; gap: var(--s-3); white-space: nowrap; }
+.legend .k i { width: 26px; border-top: 2px solid var(--c); }
+.legend .st, .legend .sev { font-weight: 500; }
+
+/* ключ — ссылка на блок документа */
+.key { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; padding: 0 6px; border: 1px solid var(--rule-2); border-radius: var(--r-key); background: var(--sheet);
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.6; color: var(--ink); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+.key:hover, .key.is-on { border-color: var(--ink); }
+.key .v { color: var(--ink-3); }
+.key.plain { border-color: transparent; background: none; padding: 0; cursor: default; }
+
+/* шаги среза */
+.step-h { display: flex; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-1); }
+.svc { padding: 0 6px; border-radius: var(--r-key); background: var(--wash); font-family: var(--mono); font-size: 12px; font-weight: 500; line-height: 1.6; color: var(--ink-2); white-space: nowrap; }
+.step h4 { margin: 0; font-size: 1rem; font-weight: 600; }
+.step p { color: var(--ink); }
+.rel { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-3); margin-top: var(--s-2); font-size: 13.5px; }
+.rel .lbl { margin-right: -2px; }
+.rel .code { font-family: var(--mono); font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
+.step .flag { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); margin-top: var(--s-2); font-size: 13.5px; }
+
+/* ── блоки документов, у каждого типа своя вёрстка ── */
+.ref-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4); padding: 0 0 var(--s-3); }
+.ref-h h2 { margin: 0; font-size: 1.27rem; font-weight: 600; white-space: nowrap; }
+.ref-h span { font-size: 13px; color: var(--ink-3); }
+.blocks { columns: 500px; column-gap: var(--s-6); }
+.blk { break-inside: avoid; margin: 0 0 var(--s-6); background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-sheet); scroll-margin-top: var(--s-4); }
+.blk.is-on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.blk > header { display: flex; align-items: baseline; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-3); }
+.blk > header svg { align-self: center; color: var(--ink-2); }
+.blk > header h3 { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.blk > header h3.mono { font-family: var(--mono); font-size: 0.93rem; }
+.blk > header .meta { margin-left: auto; padding-left: var(--s-4); font-size: 12.5px; font-stretch: 85%; color: var(--ink-3); white-space: nowrap; }
+.blk .verb { margin-right: 6px; padding: 1px 6px; border-radius: var(--r-key); background: var(--ink); color: var(--sheet); font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; vertical-align: 1px; }
+.blk .bd { padding: 0 var(--s-5) var(--s-4); }
+.blk .bd > p { max-width: 68ch; }
+.blk .bd > * + * { margin-top: var(--s-4); }
+.blk table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.blk th { text-align: left; font-stretch: 85%; font-size: 12.5px; font-weight: 500; color: var(--ink-3); padding: 0 var(--s-4) var(--s-2) 0; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
+.blk td { padding: 6px var(--s-4) 6px 0; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
+.blk tr:last-child td { border-bottom: 0; }
+.blk td.c { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+.blk td.t { font-family: var(--mono); font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.blk td:last-child, .blk th:last-child { padding-right: 0; }
+.dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-2) var(--s-5); margin: 0; font-size: 14px; }
+.dl dt { padding-top: 2px; }
+.dl dd { margin: 0; }
+/* из кода и собранное — не пишется руками */
+.auto { margin: 0; padding: var(--s-3) var(--s-5); border-top: 1px dashed var(--rule-2); background: var(--wash); font-size: 13px; color: var(--ink); }
+.auto + .auto { border-top-style: solid; border-top-color: var(--rule-2); }
+.auto .lbl { margin-right: var(--s-2); color: var(--ink-2); font-weight: 600; }
+.auto .row2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
+.auto .row2 > span:not(.lbl):not(.mono) { flex: 1 1 14em; min-width: 0; }
+.auto .row2 + .row2 { margin-top: var(--s-2); }
+.blk > footer { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-1) var(--s-2) var(--s-1) var(--s-5); border-top: 1px solid var(--rule); border-radius: 0 0 var(--r-sheet) var(--r-sheet); }
+.blk > footer .mono { font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
+.blk > footer .copy { margin-left: auto; }
+/* связь: кто кого */
+.pair { display: inline-flex; align-items: center; gap: var(--s-3); }
+.pair i { width: 34px; border-top: 2px dashed var(--k-external); position: relative; }
+.pair i::after { content: ""; position: absolute; right: -1px; top: -6px; border-left: 8px solid var(--k-external); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+/* проблема */
+.blk[data-type="problem"] > header h3 { font-weight: 600; }
+.blk[data-type="problem"] > header { align-items: flex-start; }
+.blk[data-type="problem"] > header .sev { padding-top: 1px; font-size: 13.5px; }
+/* настройка — строкой */
+.setting { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1) var(--s-5); align-items: baseline; }
+.setting .val { font-family: var(--mono); font-size: 13px; }
+.states { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+.states li { padding: 1px var(--s-3); border: 1px solid var(--rule-2); border-radius: var(--r-field); }
+
+@media (max-width: 1700px) { .facts { grid-template-columns: 1fr 1fr; } }
+
+/* ══════════ страница изменения: свои правила, теми же переменными ══════════ */
+:root { --side-w: 232px; }
+@media (min-width: 2400px) { :root { --side-w: 264px; } }
+@media (min-width: 3000px) { :root { --side-w: 300px; } }
+
+/* макет: что относится только к одному положению переключателя */
+body[data-step="code"] [data-in="describe"], body[data-step="describe"] [data-in="code"] { display: none !important; }
+
+/* переключатель макета — пунктиром: на настоящей странице его нет */
+.mock { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-6); padding: var(--s-2) var(--s-4); border: 1px dashed var(--rule-2); border-radius: var(--r-field); font-size: 13.5px; color: var(--ink-2); }
+.mock .tag { padding: 1px 6px; border-radius: var(--r-key); background: var(--ink); color: var(--sheet); font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; }
+.mock .note { margin-left: auto; font-size: 12.5px; color: var(--ink-3); }
+.seg { display: flex; border: 1px solid var(--rule-2); border-radius: var(--r-field); overflow: hidden; background: var(--sheet); }
+.seg button { padding: 5px 12px; border: 0; background: none; font-size: 13.5px; font-weight: 500; color: var(--ink-2); white-space: nowrap; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule-2); }
+.seg button:hover { background: var(--wash); color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.seg button:focus-visible { outline-offset: -3px; }
+
+/* паспорт изменения */
+.head[data-type="change"] .facts { grid-template-columns: max-content max-content minmax(0, 1.2fr) minmax(0, 1fr); }
+.facts .gate { min-height: 3.1em; }
+.tally { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-3); }
+@media (max-width: 1700px) { .head[data-type="change"] .facts { grid-template-columns: 1fr 1fr; } }
+
+/* документ в изменении и изменённое место в документе: знак, слово и фон */
+.chg { display: inline-flex; align-items: baseline; gap: var(--s-2); padding: 0 6px 0 5px; border-radius: var(--r-key); font-size: 12.5px; font-stretch: 85%; font-weight: 600; line-height: 1.6; white-space: nowrap; text-decoration: none; }
+.chg::before { width: 0.75em; font-stretch: 100%; font-weight: 700; text-align: center; }
+.chg[data-state="new"] { background: var(--ok-wash); color: var(--ok); } .chg[data-state="new"]::before { content: "+"; }
+.chg[data-state="changes"] { background: var(--warn-wash); color: var(--warn); } .chg[data-state="changes"]::before { content: "~"; }
+.chg[data-state="gone"] { background: var(--wash); color: var(--ink-2); } .chg[data-state="gone"]::before { content: "−"; }
+.was { display: block; margin-top: var(--s-1); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.was .lbl { margin-right: var(--s-2); color: var(--warn); }
+.gone-t { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--ink-3); }
+
+/* решение: решено — словом без отметки; остальное — отметкой со словом */
+.dst { padding: 0 6px; border-radius: var(--r-key); font-size: 12.5px; font-stretch: 85%; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.dst[data-state="decided"] { padding: 0; font-weight: 500; color: var(--ink-2); }
+.dst[data-state="recommended"] { background: var(--wash); color: var(--ink-2); }
+.dst[data-state="unagreed"], .dst[data-state="open"] { background: var(--warn-wash); color: var(--warn); }
+.dst[data-state="open"] { box-shadow: inset 0 0 0 1px var(--warn); }
+
+/* блок работ и ворота описания — в ряду отметок .st */
+.st svg.tick { display: none; width: 14px; height: 14px; align-self: center; margin: 0 -1px 0 -2px; stroke-width: 2; }
+.st[data-state="waiting"] { color: var(--ink-2); } .st[data-state="waiting"]::before { box-shadow: inset 0 0 0 2px var(--ink-3); }
+.st[data-state="running"] { color: var(--warn); } .st[data-state="running"]::before { background: var(--warn); }
+.st[data-state="hold"] { color: var(--warn); } .st[data-state="hold"]::before { box-shadow: inset 0 0 0 2px var(--warn); }
+.st[data-state="done"], .st[data-state="approved"] { color: var(--ok); }
+.st[data-state="done"]::before, .st[data-state="approved"]::before { display: none; }
+.st[data-state="done"] svg.tick, .st[data-state="approved"] svg.tick { display: block; }
+
+/* ── зоны под паспортом: содержимое и узкая колонка «В изменении» ── */
+.zones { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); gap: var(--s-8); align-items: start; margin-top: var(--s-6); }
+.main { min-width: 0; }
+.ref-h span { max-width: 75ch; }
+
+/* решения и блоки работ — рядом */
+.plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s-7); align-items: start; }
+@media (min-width: 2400px) { .plan { grid-template-columns: minmax(0, 40rem) minmax(0, 1fr); gap: var(--s-7) var(--s-8); } }
+.plan .ref-h span { flex-basis: 100%; }
+
+/* решения — списком */
+.dec-list { list-style: none; margin: 0; padding: 0; }
+.dec { padding: var(--s-4) 0 var(--s-5); border-top: 1px solid var(--rule); max-width: 74ch; }
+.dec:first-child { border-top-color: var(--rule-2); }
+.dec-h { display: flex; align-items: baseline; gap: var(--s-1) var(--s-3); }
+.dec-h .num { min-width: 1.4em; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink-3); }
+.dec-h h3 { margin: 0; font-size: 1.07rem; line-height: 1.35; font-weight: 600; }
+.dec-h .dst { margin-left: auto; }
+.dec-b { margin: var(--s-2) 0 0 calc(1.4em + var(--s-3)); display: grid; gap: var(--s-3); }
+.dec-b .said.none { color: var(--ink-2); }
+.dec-b .dl { grid-template-columns: 5.5rem minmax(0, 1fr); }
+.opts { margin: 0; padding: 0 0 0 1.3em; display: grid; gap: var(--s-2); }
+.opts li::marker { font-weight: 600; color: var(--ink-3); }
+.opts .price { display: block; color: var(--ink-2); }
+.opts .price .lbl { margin-right: var(--s-3); }
+
+/* блоки работ — волнами: волна — колонка, слева направо по времени */
+.waves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6); align-items: start; }
+.wave-h { display: flex; align-items: baseline; gap: var(--s-3); margin: 0 0 var(--s-4); padding: var(--s-2) 0; border-bottom: 1px solid var(--rule-2); font-size: 1rem; line-height: 1.4; font-weight: 600; }
+.wave .blk { margin-bottom: var(--s-5); }
+@media (min-width: 3000px) {
+  .waves { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .wave-b { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6); align-items: start; }
+}
+.blk[data-type="block"] { container-type: inline-size; }
+.blk[data-type="block"] > header { align-items: flex-start; }
+.blk[data-type="block"] > header svg { margin-top: 3px; }
+.blk[data-type="block"] > header .st { margin-left: auto; padding-left: var(--s-4); font-size: 13.5px; }
+.bn { margin-right: var(--s-3); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink-3); }
+.wk { display: grid; gap: var(--s-4); margin: 0; font-size: 14px; }
+.wk > div { display: grid; gap: var(--s-1); }
+.wk > div.in { grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-4); align-items: baseline; }
+.wk dd { margin: 0; min-width: 0; }
+@container (min-width: 34rem) {
+  .wk > div, .wk > div.in { grid-template-columns: 7rem minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+  .wk dt { padding-top: 2px; }
+}
+.true { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.true li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
+.true a .lbl { margin-right: var(--s-2); }
+.tests { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }
+.ready { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); max-width: 68ch; }
+.ready li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+.ready li svg { margin-top: 3px; color: var(--ink-3); }
+.ready .on { display: none; }
+.blk[data-state="done"] .ready .on { display: block; color: var(--ok); }
+.blk[data-state="done"] .ready .off { display: none; }
+.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); padding: var(--s-3) var(--s-5); border-top: 1px solid var(--rule); font-size: 13.5px; }
+.now > span:not(.lbl) { flex: 1 1 14em; min-width: 0; max-width: 68ch; }
+
+/* документы изменения: группа — сервис; orders занимает свои колонки, web и процессы — рядом */
+.docs { margin-top: var(--s-8); }
+.groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-6); align-items: start; }
+.g-doc { min-width: 0; scroll-margin-top: var(--s-4); }
+.g-orders { grid-column: 1 / -1; }
+.g-orders .blocks { columns: 2; }
+.g-rest { display: contents; }
+@media (min-width: 2400px) {
+  .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g-orders { grid-column: 1 / span 2; }
+  .g-rest { display: block; min-width: 0; }
+}
+@media (min-width: 3000px) {
+  .groups { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .g-orders { grid-column: 1 / span 3; }
+  .g-orders .blocks { columns: 3; }
+}
+.g-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); margin: 0 0 var(--s-4); padding: var(--s-2) 0; border-bottom: 1px solid var(--rule-2); font-size: 1rem; line-height: 1.4; font-weight: 600; }
+.g-h svg { align-self: center; color: var(--ink-2); }
+.g-h .cnt { font-size: 13px; font-weight: 400; color: var(--ink-3); }
+.g-h .tally { margin-left: auto; }
+.blk > header .chg { margin-left: var(--s-2); }
+.blk[data-state="gone"] { background: var(--bg); border-style: dashed; border-color: var(--rule-2); }
+/* изменённое место: отметка — в своей колонке таблицы, под именем поля, перед заголовком шага */
+.blk th.m, .blk td.m { width: 1%; padding-right: var(--s-4); white-space: nowrap; }
+.dl dt .chg { display: flex; width: max-content; margin-top: var(--s-1); }
+.states li .chg { margin: 0 var(--s-2) 0 calc(var(--s-2) * -1); }
+.sl { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.sl .step p { max-width: 68ch; }
+/* стрелки процесса — таблицей; цвет и штрих — вид связи */
+.blk tr.stg th { padding: var(--s-4) 0 var(--s-2); font-size: 13px; font-weight: 600; color: var(--ink); }
+.blk tbody:first-of-type tr.stg th { padding-top: var(--s-2); }
+.blk td.n { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+.blk td .how { display: block; margin-top: var(--s-1); color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+.kd { display: inline-flex; align-items: center; gap: var(--s-2); font-size: 12.5px; font-stretch: 85%; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.kd i { width: 18px; border-top: 2px solid var(--c, var(--k-human)); }
+tr[data-kind="request"] .kd { --c: var(--k-request); }
+tr[data-kind="external"] .kd { --c: var(--k-external); } tr[data-kind="external"] .kd i { border-top-style: dashed; }
+tr[data-kind="db"] .kd { --c: var(--k-db); } tr[data-kind="db"] .kd i { border-top-style: dotted; }
+
+/* ── «В изменении»: узкая прилипающая колонка, навигация по странице ── */
+.side { position: sticky; top: calc(var(--top-h) + var(--s-5)); max-height: calc(100vh - var(--top-h) - var(--s-6)); overflow: auto; padding: 0 0 var(--s-5) var(--s-5); border-left: 1px solid var(--rule); font-size: 14px; }
+.side h2 { margin: 0 0 var(--s-2); font-size: 1.27rem; line-height: 1.3; font-weight: 600; }
+.side h3 { margin: var(--s-5) 0 var(--s-2); font-size: 12.5px; font-stretch: 85%; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-3); }
+.side .grp { margin: var(--s-3) 0 var(--s-1); font-size: 12.5px; font-stretch: 85%; color: var(--ink-3); }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side a { display: block; margin-left: calc(var(--s-3) * -1); padding: var(--s-2) var(--s-3) var(--s-3); border-radius: var(--r-field); text-decoration: none; color: var(--ink-2); line-height: 1.35; }
+.side a:hover, .side a.is-on { background: var(--wash); color: var(--ink); }
+.side .nm { display: flex; align-items: baseline; gap: var(--s-3); font-weight: 500; color: var(--ink); }
+.side .nm svg { align-self: center; color: var(--ink-3); }
+.side .nm .bn { margin-right: 0; }
+.side .nm .n { margin-left: auto; font-size: 12.5px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.side .marks { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); margin: var(--s-2) 0 0 calc(16px + var(--s-3)); }
+.side .marks .st { font-size: 13px; }
+
+@media (max-width: 1500px) {
+  .zones { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; order: -1; max-height: none; padding: 0 0 var(--s-5); border-left: 0; border-bottom: 1px solid var(--rule); }
+  .plan { grid-template-columns: minmax(0, 1fr); }
+  .groups { grid-template-columns: minmax(0, 1fr); }
+  .g-orders .blocks { columns: 1; }
+}
+.nw { white-space: nowrap; }
+</style>
+</head>
+<body data-step="code">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-map" viewBox="0 0 16 16"><rect x="2" y="2.5" width="4.5" height="4" rx="1"/><rect x="9.5" y="9.5" width="4.5" height="4" rx="1"/><path d="M6.5 4.5h3a2 2 0 0 1 2 2v3"/></symbol>
+  <symbol id="i-person" viewBox="0 0 16 16"><circle cx="8" cy="5" r="2.5"/><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4"/></symbol>
+  <symbol id="i-app" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6h12"/></symbol>
+  <symbol id="i-service" viewBox="0 0 16 16"><path d="M8 1.8 13.5 5v6L8 14.2 2.5 11V5z"/><path d="M2.7 5 8 8l5.3-3M8 8v6"/></symbol>
+  <symbol id="i-external" viewBox="0 0 16 16"><path d="M4.5 12.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-.6 3.3 3.3 0 0 1-.3 6.6z"/></symbol>
+  <symbol id="i-db" viewBox="0 0 16 16"><ellipse cx="8" cy="4" rx="5" ry="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/></symbol>
+  <symbol id="i-method" viewBox="0 0 16 16"><path d="M2 5.5h11M10.5 3 13 5.5 10.5 8M14 10.5H3M5.5 8 3 10.5 5.5 13"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="8.5" rx="1.5"/><path d="M6 14h4M8 11v3"/></symbol>
+  <symbol id="i-setting" viewBox="0 0 16 16"><path d="M2 4.5h7M12.5 4.5H14M2 11.5h1.5M7 11.5h7"/><circle cx="10.8" cy="4.5" r="1.7"/><circle cx="5.2" cy="11.5" r="1.7"/></symbol>
+  <symbol id="i-problem" viewBox="0 0 16 16"><path d="M8 2.2 14.3 13H1.7z"/><path d="M8 6.5v3.2M8 11.4v.1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.8"/><circle cx="12.5" cy="8" r="1.8"/><path d="M5.3 8h5.4"/></symbol>
+  <symbol id="i-process" viewBox="0 0 16 16"><path d="M3 2.5v11M13 2.5v11M3 5.5h9M10 3.5l2 2-2 2M13 10.5H4M6 8.5l-2 2 2 2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3.5 10.5h-.5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h6.5a1 1 0 0 1 1 1v.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8.5 3.2 3.2L13 4.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></symbol>
+  <symbol id="i-pkg" viewBox="0 0 16 16"><rect x="2.5" y="4.5" width="11" height="9" rx="1"/><path d="M2.5 7.5h11M6.5 4.5v-2h3v2"/></symbol>
+  <symbol id="i-change" viewBox="0 0 16 16"><path d="M3 5.5h8.5M9 3l2.5 2.5L9 8M13 10.5H4.5M7 8l-2.5 2.5L7 13"/></symbol>
+  <symbol id="i-job" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.6"/></symbol>
+  <symbol id="i-slice" viewBox="0 0 16 16"><path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h1M2.5 8h1M2.5 12h1"/></symbol>
+  <symbol id="i-block" viewBox="0 0 16 16"><rect x="3" y="2.5" width="10" height="11.5" rx="1.5"/><path d="M6 2.5v1.5h4V2.5M5.8 9.2l1.6 1.6 3-3.3"/></symbol>
+  <symbol id="i-box" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="2"/></symbol>
+  <symbol id="i-boxed" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="2"/><path d="m5.6 8.2 1.8 1.8 3.1-3.6"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="index.html"><span class="mark"><svg class="ic"><use href="#i-map"/></svg></span>Магазин · карта</a>
+  <nav class="crumbs" aria-label="Где мы">
+    <a href="index.html">Система</a><span class="sep">/</span><a href="change.html">Изменение</a><span class="sep">/</span><b>Оплата с повтором</b>
+  </nav>
+  <div class="world" role="group" aria-label="Какую карту показывать">
+    <a href="index.html">как есть</a><span aria-current="true">как будет</span>
+  </div>
+  <label class="find"><span class="sr">Поиск по карте</span>
+    <svg class="ic"><use href="#i-search"/></svg>
+    <input type="search" placeholder="Метод, таблица, шаг, процесс">
+    <kbd>Ctrl K</kbd>
+  </label>
+</header>
+
+<div class="shell">
+
+<nav class="nav" aria-label="Оглавление карты">
+  <h2>Система</h2>
+  <ul><li><a href="index.html"><svg class="ic"><use href="#i-map"/></svg>Доска системы</a></li></ul>
+  <h2>Процессы</h2>
+  <div class="grp">Заказы</div>
+  <ul>
+    <li><a href="process.html"><svg class="ic"><use href="#i-process"/></svg>Создание заказа<span class="n">6</span></a></li>
+    <li><a href="process-wide.html"><svg class="ic"><use href="#i-process"/></svg>Заказ с резервом и доставкой<span class="n">12</span></a></li>
+  </ul>
+  <div class="grp">Каталог</div>
+  <ul><li><a href="#"><svg class="ic"><use href="#i-process"/></svg>Обновление цен<span class="n">4</span></a></li></ul>
+  <h2>Сервисы</h2>
+  <ul>
+    <li><a href="service.html"><svg class="ic"><use href="#i-service"/></svg>orders<span class="n">14</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-app"/></svg>web<span class="n">6</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>catalog<span class="n">7</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>stock<span class="n">5</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>delivery<span class="n">6</span></a></li>
+  </ul>
+  <h2>Пакеты</h2>
+  <ul><li><a href="#"><svg class="ic"><use href="#i-pkg"/></svg>shared-money<span class="n">4</span></a></li></ul>
+  <h2>Идёт изменение</h2>
+  <ul><li><a href="change.html" aria-current="page"><svg class="ic"><use href="#i-change"/></svg>Оплата с повтором</a></li></ul>
+  <p class="foot">Числа — сколько документов у сервиса и сколько стрелок у процесса. Оглавление собирается само.</p>
+</nav>
+
+<main class="doc">
+
+  <!-- только в макете: на каком шаге показать изменение -->
+  <div class="mock" role="group" aria-label="Переключатель макета">
+    <span class="tag">макет</span>
+    <span id="mock-l">Показать изменение на шаге</span>
+    <div class="seg" role="group" aria-labelledby="mock-l">
+      <button type="button" data-step="describe" aria-pressed="false">описание ждёт «да»</button>
+      <button type="button" data-step="code" aria-pressed="true">идёт код</button>
+    </div>
+    <span class="note">На настоящей странице этих кнопок нет: шаг она узнаёт по файлам изменения.</span>
+  </div>
+
+  <header class="head" data-type="change">
+    <div class="head-top">
+      <h1>Оплата с повтором<span class="kind"><svg class="ic"><use href="#i-change"/></svg>изменение · 2 сервиса · 1 процесс · 10 документов</span></h1>
+      <span class="addr" title="Этот документ для Claude: назови адрес — он откроет файл"><span class="mono">md/TOBE/change.md</span>
+        <button class="copy" type="button" data-copy="architecture/md/TOBE/change.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></span>
+    </div>
+    <p class="lead">Платёжный шлюз может списать деньги и не успеть ответить — тогда заказ сейчас остаётся «новым» и закрывается как брошенный. orders будет повторять списание с ключом повтора, чтобы шлюз не списал дважды, а покупатель на странице заказов — ждать, пока оплата проверится.</p>
+    <dl class="facts">
+      <div><dt class="lbl">Ветка</dt><dd><span class="mono">change/payment-retry</span></dd></div>
+      <div><dt class="lbl">Требования</dt><dd><span class="mono">_backlog/promt-payment-retry.md</span></dd></div>
+      <div><dt class="lbl">Описание</dt><dd class="gate">
+        <span data-in="describe"><span class="st" data-state="hold">Код начинать нельзя</span>: <a href="#decisions">2 вопроса к решающему</a></span>
+        <span data-in="code"><span class="st" data-state="approved"><svg class="ic tick"><use href="#i-check"/></svg>Описание утверждено</span> 20.10.2026 — «да, делаем». Готов 1 блок из 3</span>
+      </dd></div>
+      <div><dt class="lbl">Документы</dt><dd class="tally"><span class="chg" data-state="new">2 новых</span><span class="chg" data-state="changes">7 меняются</span><span class="chg" data-state="gone">1 уходит</span></dd></div>
+    </dl>
+    <div class="legend" aria-label="Обозначения">
+      <div class="g"><span class="lbl">Документ и место в нём</span>
+        <span class="chg" data-state="new">новое</span><span class="chg" data-state="changes">меняется</span><span>под изменённым — строка «было»</span><span class="chg" data-state="gone">уходит</span>
+      </div>
+      <div class="g"><span class="lbl">Решение</span>
+        <span class="dst" data-state="decided">решено</span><span class="dst" data-state="recommended">по рекомендации</span><span class="dst" data-state="unagreed">не согласовано</span><span class="dst" data-state="open">открыто</span>
+      </div>
+      <div class="g"><span class="lbl">Блок работ</span>
+        <span class="st" data-state="waiting">ждёт</span><span class="st" data-state="running">идёт</span><span class="st" data-state="done"><svg class="ic tick"><use href="#i-check"/></svg>сделан</span>
+      </div>
+      <div class="g"><span class="lbl">Вид связи</span>
+        <span class="k"><i style="--c: var(--k-human)"></i>человек</span>
+        <span class="k"><i style="--c: var(--k-request)"></i>запрос</span>
+        <span class="k"><i style="--c: var(--k-db); border-top-style: dotted"></i>база</span>
+        <span class="k"><i style="--c: var(--k-external); border-top-style: dashed"></i>внешний провайдер</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="zones">
+  <div class="main">
+
+    <div class="plan">
+
+    <!-- ══ решения ══ -->
+    <section class="decs" id="decisions" aria-labelledby="h-dec">
+      <div class="ref-h"><h2 id="h-dec">Решения</h2>
+        <span data-in="describe">1 решено · 1 по рекомендации · 1 не согласовано · 1 открыто</span>
+        <span data-in="code">3 решено · 1 по рекомендации</span>
+      </div>
+      <ol class="dec-list">
+
+        <li class="dec" id="d1" data-state="decided" data-s-describe="decided" data-s-code="decided">
+          <div class="dec-h"><span class="num">1</span><h3>Повторять списание с ключом повтора</h3><span class="dst" data-state="decided" data-s-describe="decided" data-s-code="decided">решено</span></div>
+          <div class="dec-b">
+            <p class="said">«Если шлюз не ответил — повторить, но так, чтобы деньги не списались дважды» <span class="lbl">— решающий</span></p>
+            <dl class="dl">
+              <dt class="lbl">Суть</dt><dd>до трёх попыток с одним ключом повтора — номером заказа в заголовке <span class="mono nw">Idempotency-Key</span></dd>
+            </dl>
+          </div>
+        </li>
+
+        <li class="dec" id="d2" data-state="recommended" data-s-describe="recommended" data-s-code="recommended">
+          <div class="dec-h"><span class="num">2</span><h3>Доводить оплату фоном</h3><span class="dst" data-state="recommended" data-s-describe="recommended" data-s-code="recommended">по рекомендации</span></div>
+          <div class="dec-b">
+            <p class="said none">Решила сессия сама: покупателю этого не видно.</p>
+            <dl class="dl">
+              <dt class="lbl">Суть</dt><dd>раз в 10&nbsp;с заказы «новые» старше 40&nbsp;с спрашиваются у шлюза ещё раз</dd>
+              <dt class="lbl">Цена</dt><dd>ещё одна фоновая работа</dd>
+              <dt class="lbl">Отвергнуто</dt><dd>доводить только при следующем заказе покупателя</dd>
+            </dl>
+          </div>
+        </li>
+
+        <li class="dec" id="d3" data-state="decided" data-s-describe="unagreed" data-s-code="decided">
+          <div class="dec-h"><span class="num">3</span><h3>Покупатель ждёт оплату на странице</h3><span class="dst" data-state="decided" data-s-describe="unagreed" data-s-code="decided">решено</span></div>
+          <div class="dec-b">
+            <p class="said none" data-in="describe">Предложение сессии: решающий ещё не ответил.</p>
+            <p class="said" data-in="code">«да, пусть ждёт» <span class="lbl">— решающий</span></p>
+            <dl class="dl">
+              <dt class="lbl">Суть</dt><dd>страница раз в 2&nbsp;с спрашивает статус, не дольше 60&nbsp;с</dd>
+            </dl>
+          </div>
+        </li>
+
+        <li class="dec" id="d4" data-state="decided" data-s-describe="open" data-s-code="decided">
+          <div class="dec-h"><span class="num">4</span><h3>Сколько помнить заказ, который ждёт оплату</h3><span class="dst" data-state="decided" data-s-describe="open" data-s-code="decided">решено</span></div>
+          <div class="dec-b">
+            <p class="said none" data-in="describe">Вопрос решающему: варианты с ценой, рекомендуемый — первым.</p>
+            <ol class="opts" data-in="describe">
+              <li><b>до оплаты или отказа</b> <span class="lbl">— рекомендую</span><span class="price"><span class="lbl">Цена</span> номер заказа лежит в браузере, пока шлюз не ответит</span></li>
+              <li><b>сутки</b><span class="price"><span class="lbl">Цена</span> устаревший номер может всплыть на чужом компьютере</span></li>
+            </ol>
+            <p class="said" data-in="code">«до оплаты» <span class="lbl">— решающий</span></p>
+            <dl class="dl" data-in="code">
+              <dt class="lbl">Суть</dt><dd>номер заказа хранится до оплаты или отказа</dd>
+              <dt class="lbl">Цена</dt><dd>номер заказа лежит в браузере, пока шлюз не ответит</dd>
+              <dt class="lbl">Отвергнуто</dt><dd>сутки: устаревший номер может всплыть на чужом компьютере</dd>
+            </dl>
+          </div>
+        </li>
+
+      </ol>
+    </section>
+
+    <!-- ══ блоки работ волнами ══ -->
+    <section class="work" id="blocks" aria-labelledby="h-work">
+      <div class="ref-h"><h2 id="h-work">Блоки работ</h2>
+        <span>3 блока в 2 волнах: блоки одной волны идут одновременно</span>
+      </div>
+      <div class="waves">
+
+        <section class="wave" aria-label="Волна 1">
+          <h3 class="wave-h">Волна 1<span class="lbl">идёт первой</span></h3>
+
+          <article class="blk" id="b1" data-type="block" data-state="done" data-s-describe="waiting" data-s-code="done">
+            <header><svg class="ic"><use href="#i-block"/></svg><h3><span class="bn">Б1</span><span class="mono">orders</span>: повтор оплаты, ответ 202 и доводка фоном</h3>
+              <span class="st" data-state="done" data-s-describe="waiting" data-s-code="done"><svg class="ic tick"><use href="#i-check"/></svg><span class="w">сделан</span></span></header>
+            <div class="bd">
+              <p>orders повторяет списание с ключом повтора, отвечает 202, если шлюз не ответил, и доводит такие заказы фоном.</p>
+              <dl class="wk">
+                <div class="in"><dt class="lbl">Где</dt><dd><span class="svc">orders</span></dd></div>
+                <div><dt class="lbl">Делает правдой</dt><dd><ul class="true">
+                  <li><span class="chg" data-state="changes">меняются</span>
+                    <a href="#c-method" data-ref="c-method"><span class="lbl">метод</span><span class="mono">POST /api/v1/orders</span></a>
+                    <a href="#c-link" data-ref="c-link"><span class="lbl">связь</span>orders → платёжный шлюз</a>
+                    <a href="#c-settings" data-ref="c-settings">настройки</a>
+                    <a href="#c-slice" data-ref="c-slice"><span class="lbl">срез</span>«Создание заказа»</a>
+                    <a href="#c-table" data-ref="c-table"><span class="lbl">хранилище</span><span class="mono">orders</span></a></li>
+                  <li><span class="chg" data-state="new">новый</span>
+                    <a href="#c-job" data-ref="c-job"><span class="lbl">фоновая работа</span>«Доводит оплату»</a></li>
+                  <li><span class="chg" data-state="gone">уходит</span>
+                    <a href="#c-problem" data-ref="c-problem"><span class="lbl">проблема</span>«Оплата не повторяется»</a></li>
+                </ul></dd></div>
+                <div><dt class="lbl">Тесты</dt><dd><ul class="tests">
+                  <li>test_retry_keeps_one_key</li>
+                  <li>test_gateway_silent_gives_202</li>
+                  <li>test_gateway_refused_gives_502</li>
+                  <li>test_settle_after_202</li>
+                </ul><span class="lbl">4 новых; имена — пример</span></dd></div>
+                <div><dt class="lbl">Готово, когда</dt><dd><ul class="ready">
+                  <li><svg class="ic off"><use href="#i-box"/></svg><svg class="ic on"><use href="#i-boxed"/></svg><span>тесты orders зелёные вместе с четырьмя новыми</span></li>
+                  <li><svg class="ic off"><use href="#i-box"/></svg><svg class="ic on"><use href="#i-boxed"/></svg><span>линтер чист</span></li>
+                </ul></dd></div>
+              </dl>
+            </div>
+            <div class="now" data-in="describe"><span class="lbl">Сейчас</span><span>начнётся после «да» на описание</span></div>
+            <div class="now" data-in="code"><span class="lbl">Сделано</span><span>тесты orders — 4 новых, все зелёные; вживую — шлюз-заглушка молчит на первой попытке, заказ <code>paid</code> со второй <span class="lbl">— пример</span></span></div>
+            <footer><span class="mono">md/TOBE/blocks/b1.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/blocks/b1.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+          </article>
+        </section>
+
+        <section class="wave" aria-label="Волна 2">
+          <h3 class="wave-h">Волна 2<span class="lbl">после Б1</span></h3>
+          <div class="wave-b">
+
+          <article class="blk" id="b2" data-type="block" data-state="running" data-s-describe="waiting" data-s-code="running">
+            <header><svg class="ic"><use href="#i-block"/></svg><h3><span class="bn">Б2</span><span class="mono">web</span>: ожидание оплаты</h3>
+              <span class="st" data-state="running" data-s-describe="waiting" data-s-code="running"><svg class="ic tick"><use href="#i-check"/></svg><span class="w">идёт</span></span></header>
+            <div class="bd">
+              <p>Страница заказов ждёт оплату и показывает статус.</p>
+              <dl class="wk">
+                <div class="in"><dt class="lbl">Где</dt><dd><span class="svc">web</span></dd></div>
+                <div><dt class="lbl">Делает правдой</dt><dd><ul class="true">
+                  <li><span class="chg" data-state="changes">меняется</span>
+                    <a href="#c-screen" data-ref="c-screen"><span class="lbl">экран</span><span class="mono">/orders</span></a></li>
+                  <li><span class="chg" data-state="new">новый</span>
+                    <a href="#c-pending" data-ref="c-pending"><span class="lbl">хранилище</span><span class="mono">pending_order</span></a></li>
+                </ul></dd></div>
+                <div><dt class="lbl">Тесты</dt><dd>проверка вживую с заглушкой шлюза</dd></div>
+                <div><dt class="lbl">Готово, когда</dt><dd><ul class="ready">
+                  <li><svg class="ic off"><use href="#i-box"/></svg><svg class="ic on"><use href="#i-boxed"/></svg><span>шлюз ответил не сразу: «оплата проверяется», затем «оплачен»</span></li>
+                  <li><svg class="ic off"><use href="#i-box"/></svg><svg class="ic on"><use href="#i-boxed"/></svg><span>отказ: «оплата не прошла», корзина цела</span></li>
+                  <li><svg class="ic off"><use href="#i-box"/></svg><svg class="ic on"><use href="#i-boxed"/></svg><span>молчит дольше минуты: «откройте страницу позже»</span></li>
+                </ul></dd></div>
+              </dl>
+            </div>
+            <div class="now" data-in="describe"><span class="lbl">Сейчас</span><span>ждёт Б1</span></div>
+            <div class="now" data-in="code"><span class="lbl">Сейчас</span><span>агент работает с 14:05</span></div>
+            <footer><span class="mono">md/TOBE/blocks/b2.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/blocks/b2.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+          </article>
+
+          <article class="blk" id="b3" data-type="block" data-state="waiting" data-s-describe="waiting" data-s-code="waiting">
+            <header><svg class="ic"><use href="#i-block"/></svg><h3><span class="bn">Б3</span>Проверка вживую</h3>
+              <span class="st" data-state="waiting" data-s-describe="waiting" data-s-code="waiting"><svg class="ic tick"><use href="#i-check"/></svg><span class="w">ждёт</span></span></header>
+            <div class="bd">
+              <p>Весь путь покупателя вживую после Б1 и Б2.</p>
+              <dl class="wk">
+                <div class="in"><dt class="lbl">Где</dt><dd><span class="svc">web</span> <span class="svc">orders</span></dd></div>
+                <div><dt class="lbl">Делает правдой</dt><dd><ul class="true">
+                  <li><span class="chg" data-state="changes">меняется</span>
+                    <a href="#c-process" data-ref="c-process"><span class="lbl">процесс</span>«Создание заказа»</a></li>
+                </ul></dd></div>
+                <div><dt class="lbl">Готово, когда</dt><dd><ul class="ready">
+                  <li><svg class="ic off"><use href="#i-box"/></svg><svg class="ic on"><use href="#i-boxed"/></svg><span>весь путь покупателя пройден вживую: от «Оформить» до статуса заказа на странице</span></li>
+                </ul></dd></div>
+              </dl>
+            </div>
+            <div class="now" data-in="describe"><span class="lbl">Сейчас</span><span>ждёт Б1 и Б2</span></div>
+            <div class="now" data-in="code"><span class="lbl">Сейчас</span><span>ждёт Б2</span></div>
+            <footer><span class="mono">md/TOBE/blocks/b3.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/blocks/b3.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+          </article>
+
+          </div>
+        </section>
+
+      </div>
+    </section>
+
+    </div>
+
+    <!-- ══ документы изменения: новые версии целиком, «было» — сравнением с «как есть» ══ -->
+    <section class="docs" id="docs" aria-labelledby="h-docs">
+      <div class="ref-h"><h2 id="h-docs">Документы изменения</h2>
+        <span>10 документов в новом виде. Отметка стоит у изменённого места, под ним — «было».</span>
+      </div>
+      <div class="groups">
+
+        <!-- ── orders ── -->
+        <section class="g-doc g-orders" id="g-orders" aria-label="Документы orders">
+          <h3 class="g-h"><svg class="ic"><use href="#i-service"/></svg><span class="mono">orders</span><span class="cnt">7 документов</span>
+            <span class="tally"><span class="chg" data-state="new">1 новый</span><span class="chg" data-state="changes">5 меняются</span><span class="chg" data-state="gone">1 уходит</span></span></h3>
+          <div class="blocks">
+
+          <article class="blk" id="c-method" data-type="method" data-state="changes">
+            <header><svg class="ic"><use href="#i-method"/></svg><h3 class="mono"><span class="verb">POST</span>/api/v1/orders</h3><span class="meta">метод · orders</span><span class="chg" data-state="changes">меняется</span></header>
+            <div class="bd">
+              <p>Создаёт заказ и сразу списывает за него деньги.</p>
+              <table>
+                <thead><tr><th class="m"><span class="sr">Что изменилось</span></th><th>Ответ</th><th>Имя</th><th>Когда</th></tr></thead>
+                <tbody>
+                  <tr data-state="new"><td class="m"><span class="chg" data-state="new">новое</span></td><td class="c">202</td><td class="c">—</td><td>шлюз не ответил: заказ принят, оплата проверяется</td></tr>
+                  <tr><td class="m"></td><td class="c">422</td><td class="c">TOO_MANY_ITEMS</td><td>позиций больше <a class="key" data-ref="c-settings">MAX_ITEMS</a></td></tr>
+                  <tr data-state="changes"><td class="m"><span class="chg" data-state="changes">меняется</span></td><td class="c">502</td><td class="c">PAYMENT_FAILED</td><td>отказ шлюза<span class="was"><span class="lbl">было:</span>платёжный шлюз не ответил или отказал</span></td></tr>
+                </tbody>
+              </table>
+              <dl class="dl"><dt class="lbl">Доступ</dt><dd>без входа</dd></dl>
+            </div>
+            <div class="auto">
+              <div class="row2"><span class="lbl">из кода</span><span class="mono">api.py::create_order</span></div>
+              <div class="row2"><span class="lbl">запрос</span><span class="mono">email</span><span class="mono">items[]</span><span class="lbl">ответ</span><span class="mono">id</span><span class="mono">status</span><span class="mono">amount</span></div>
+            </div>
+            <div class="auto">
+              <div class="row2"><span class="lbl">кто зовёт</span><span>web — шаг «Отправляет заказ»</span></div>
+              <div class="row2"><span class="lbl">как работает</span><span>orders — шаги «Принимает заказ», «Записывает заказ», «Списывает деньги»</span></div>
+            </div>
+            <footer><span class="mono">md/TOBE/orders/methods/orders-create.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/orders/methods/orders-create.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+          </article>
+
+        <article class="blk" id="c-link" data-type="link" data-state="changes">
+          <header><svg class="ic"><use href="#i-link"/></svg><h3><span class="pair">orders<i></i>платёжный шлюз</span></h3><span class="meta">связь · внешний провайдер</span><span class="chg" data-state="changes">меняется</span></header>
+          <div class="bd">
+            <p>Оплата заказа. Ключ шлюза есть только у orders: другие сервисы магазина к шлюзу не ходят.</p>
+            <dl class="dl">
+              <dt class="lbl">Вызов</dt><dd><span class="mono">POST /v1/charges</span></dd>
+              <dt class="lbl">Вход</dt><dd>ключ <span class="mono">PAYMENTS_API_KEY</span> в заголовке <span class="mono">Authorization</span></dd>
+              <dt class="lbl" data-state="changes">Ожидание<span class="chg" data-state="changes">меняется</span></dt>
+              <dd data-state="changes">ждёт ответа до 10&nbsp;с <span class="lbl">— пример</span>; до трёх попыток с одним ключом повтора <span class="mono nw">Idempotency-Key</span> — номером заказа
+                <span class="was"><span class="lbl">было:</span>ждёт ответа до 10&nbsp;с; повторов нет</span></dd>
+              <dt class="lbl" data-state="changes">При отказе<span class="chg" data-state="changes">меняется</span></dt>
+              <dd data-state="changes">отказ (ответ 4xx) — <span class="mono">502 PAYMENT_FAILED</span>, заказ <code>failed</code>; не ответил — 202, заказ остаётся «новым» и доводится фоном
+                <span class="was"><span class="lbl">было:</span>метод отвечает <span class="mono">502 PAYMENT_FAILED</span>; заказ остаётся «новым»</span></dd>
+            </dl>
+          </div>
+          <footer><span class="mono">md/TOBE/orders/links/payments.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/orders/links/payments.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+        </article>
+
+        <article class="blk" id="c-settings" data-type="settings" data-state="changes">
+          <header><svg class="ic"><use href="#i-setting"/></svg><h3>Настройки</h3><span class="meta">настройки · orders</span><span class="chg" data-state="changes">меняется</span></header>
+          <div class="bd">
+            <table>
+              <thead><tr><th class="m"><span class="sr">Что изменилось</span></th><th>Настройка</th><th>Значит</th><th>Значение</th></tr></thead>
+              <tbody>
+                <tr><td class="m"></td><td class="c">MAX_ITEMS</td><td>наибольшее число позиций в одном заказе</td><td class="c">20 <span class="lbl">— пример</span></td></tr>
+                <tr data-state="new"><td class="m"><span class="chg" data-state="new">новое</span></td><td class="c">PAYMENTS_RETRIES</td><td>сколько попыток списания</td><td class="c">3</td></tr>
+                <tr data-state="new"><td class="m"><span class="chg" data-state="new">новое</span></td><td class="c">_SETTLE_EVERY</td><td>как часто доводка</td><td class="c">10 с</td></tr>
+                <tr data-state="new"><td class="m"><span class="chg" data-state="new">новое</span></td><td class="c">_SETTLE_AFTER</td><td>с какого возраста заказа</td><td class="c">40 с</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="auto"><div class="row2"><span class="lbl">кто читает</span><span>orders — шаги «Принимает заказ», «Списывает деньги», фоновая работа «Доводит оплату»</span></div></div>
+          <footer><span class="mono">md/TOBE/orders/settings.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/orders/settings.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+        </article>
+
+        <article class="blk" id="c-job" data-type="job" data-state="new">
+          <header><svg class="ic"><use href="#i-job"/></svg><h3>Доводит оплату</h3><span class="meta">фоновая работа · orders</span><span class="chg" data-state="new">новый</span></header>
+          <div class="bd">
+            <dl class="dl">
+              <dt class="lbl">Когда</dt><dd>раз в 10&nbsp;с</dd>
+              <dt class="lbl">Что делает</dt><dd>заказы «новые» старше 40&nbsp;с и не старше часа спрашивает у шлюза с тем же ключом повтора</dd>
+            </dl>
+            <table>
+              <thead><tr><th>Шлюз</th><th>Что с заказом</th></tr></thead>
+              <tbody>
+                <tr><td>ответ</td><td>статус <code>paid</code></td></tr>
+                <tr><td>отказ</td><td>статус <code>failed</code></td></tr>
+                <tr><td>молчит</td><td>оставляет</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="auto"><div class="row2"><span class="lbl">читает</span><a class="key" data-ref="c-settings">_SETTLE_EVERY</a><a class="key" data-ref="c-settings">_SETTLE_AFTER</a><span class="lbl">зовёт</span><a class="key" data-ref="c-link">платёжный шлюз</a><span class="lbl">пишет</span><a class="key" data-ref="c-table">orders.status</a></div></div>
+          <footer><span class="mono">md/TOBE/orders/jobs/settle.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/orders/jobs/settle.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+        </article>
+
+        <article class="blk" id="c-slice" data-type="slice" data-state="changes">
+          <header><svg class="ic"><use href="#i-slice"/></svg><h3>Создание заказа</h3><span class="meta">срез · orders</span><span class="chg" data-state="changes">меняется</span></header>
+          <div class="bd">
+            <ol class="sl">
+              <li class="step"><div class="step-h"><h4>Принимает заказ</h4></div>
+                <p>Проверяет, что позиций не больше <a class="key" data-ref="c-settings">MAX_ITEMS</a>, и считает сумму по ценам и количеству.</p></li>
+              <li class="step"><div class="step-h"><h4>Записывает заказ</h4></div>
+                <p>Записывает заказ со статусом <code>new</code> до оплаты: если шлюз не ответит, заказ не пропадёт.</p></li>
+              <li class="step" data-state="changes"><div class="step-h"><span class="chg" data-state="changes">меняется</span><h4>Списывает деньги</h4></div>
+                <p>Просит шлюз списать сумму заказа — до трёх попыток с ключом повтора; шлюз не ответил — отвечает 202 и оставляет заказ «новым».
+                  <span class="was"><span class="lbl">было:</span>Просит шлюз списать сумму заказа и после ответа ставит <code>paid</code>.</span></p>
+                <div class="rel"><span class="lbl">зовёт</span><a class="key" data-ref="c-link">платёжный шлюз</a><span class="lbl">пишет</span><a class="key" data-ref="c-table">orders.status</a><a class="key" data-ref="c-table">orders.paid_at</a></div>
+                <div class="flag" data-state="gone"><span class="chg" data-state="gone">уходит</span><span class="gone-t">проблема «Оплата не повторяется»</span></div></li>
+            </ol>
+          </div>
+          <div class="auto"><div class="row2"><span class="lbl">в процессах</span><span>Создание заказа — стрелки 1.2, 1.3, 2.1, 2.2</span></div></div>
+          <footer><span class="mono">md/TOBE/orders/processes/order-create.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/orders/processes/order-create.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+        </article>
+
+        <article class="blk" id="c-table" data-type="storage" data-state="changes">
+          <header><svg class="ic"><use href="#i-db"/></svg><h3 class="mono">orders</h3><span class="meta">хранилище · таблица Postgres · orders</span><span class="chg" data-state="changes">меняется</span></header>
+          <div class="bd">
+            <p>Заказы: кто заказал, сумма, статус и когда оплачен. Номер заказа — <code>id</code>: его даёт база при записи.</p>
+            <table>
+              <thead><tr><th class="m"><span class="sr">Что изменилось</span></th><th>Колонка</th><th>Тип — из кода</th><th>Что значит</th></tr></thead>
+              <tbody>
+                <tr><td class="m"></td><td class="c">id</td><td class="t">integer</td><td>номер заказа</td></tr>
+                <tr><td class="m"></td><td class="c">email</td><td class="t">text</td><td>почта покупателя</td></tr>
+                <tr><td class="m"></td><td class="c">amount</td><td class="t">numeric</td><td>сумма заказа, доллары</td></tr>
+                <tr data-state="changes"><td class="m"><span class="chg" data-state="changes">меняется</span></td><td class="c">status</td><td class="t">text</td><td><code>new</code> — записан, деньги ещё не списаны или оплата проверяется; <code>paid</code> — списаны; <code>failed</code> — брошен: был «новым» дольше часа
+                  <span class="was"><span class="lbl">было:</span><code>new</code> — записан, деньги ещё не списаны</span></td></tr>
+                <tr><td class="m"></td><td class="c">paid_at</td><td class="t">timestamptz</td><td>когда шлюз подтвердил списание, UTC; пусто — не оплачен</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="auto">
+            <div class="row2"><span class="lbl">пишут</span><span>orders — «Записывает заказ», «Списывает деньги», фоновые работы «Закрывает брошенные», «Доводит оплату»</span></div>
+            <div class="row2"><span class="lbl">читают</span><span class="mono">GET /api/v1/orders/{order_id}</span></div>
+          </div>
+          <footer><span class="mono">md/TOBE/orders/storage/orders.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/orders/storage/orders.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+        </article>
+
+        <article class="blk" id="c-problem" data-type="problem" data-state="gone">
+          <header><svg class="ic" style="color: var(--bad)"><use href="#i-problem"/></svg><h3 class="gone-t">Оплата не повторяется: если шлюз не ответил, заказ остаётся «новым», хотя деньги могли списаться</h3><span class="meta">проблема · orders</span><span class="chg" data-state="gone">уходит</span></header>
+          <div class="bd">
+            <dl class="dl"><dt class="lbl">Почему уходит</dt><dd>проблему закрывает это изменение — <a href="#d1">решение 1</a></dd></dl>
+            <dl class="dl"><dt class="lbl">Важность</dt><dd><span class="sev" data-state="high">высокая</span></dd><dt class="lbl">Проверено</dt><dd class="gone-t">по коду</dd></dl>
+            <p class="gone-t">Шлюз может списать деньги и не успеть ответить за время ожидания. Тогда сервис отвечает 502, заказ остаётся <code>new</code>, а на первом старте сервиса после того, как заказу исполнится час, закрывается как брошенный — хотя деньги уже списаны.</p>
+          </div>
+          <footer><span class="mono">md/TOBE/orders/problems/no-retry.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/orders/problems/no-retry.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+        </article>
+
+          </div>
+        </section>
+
+        <div class="g-rest">
+        <!-- ── web ── -->
+        <section class="g-doc" id="g-web" aria-label="Документы web">
+          <h3 class="g-h"><svg class="ic"><use href="#i-app"/></svg><span class="mono">web</span><span class="cnt">2 документа</span>
+            <span class="tally"><span class="chg" data-state="new">1 новый</span><span class="chg" data-state="changes">1 меняется</span></span></h3>
+
+          <article class="blk" id="c-screen" data-type="screen" data-state="changes">
+            <header><svg class="ic"><use href="#i-screen"/></svg><h3 class="mono">/orders</h3><span class="meta">экран · web</span><span class="chg" data-state="changes">меняется</span></header>
+            <div class="bd">
+              <p>Корзина покупателя и оформление заказа.</p>
+              <dl class="dl">
+                <dt class="lbl">Видит</dt><dd>позиции корзины с ценами, сумму; после оформления — номер заказа и статус</dd>
+                <dt class="lbl">Может</dt><dd>изменить количество, убрать позицию, нажать «Оформить»</dd>
+                <dt class="lbl">Состояния</dt><dd><ul class="states">
+                  <li>корзина</li><li>отправка</li>
+                  <li data-state="new"><span class="chg" data-state="new">новое</span>оплата проверяется</li>
+                  <li>заказ оплачен</li><li>оплата не прошла</li>
+                  <li data-state="new"><span class="chg" data-state="new">новое</span>откройте страницу позже</li>
+                </ul></dd>
+              </dl>
+            </div>
+            <div class="auto"><div class="row2"><span class="lbl">в процессах</span><a href="#c-process" data-ref="c-process">Создание заказа</a><span>— стрелки 1.1, 2.3</span></div></div>
+            <footer><span class="mono">md/TOBE/web/pages/orders.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/web/pages/orders.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+          </article>
+
+        <article class="blk" id="c-pending" data-type="storage" data-state="new">
+          <header><svg class="ic"><use href="#i-db"/></svg><h3 class="mono">pending_order</h3><span class="meta">хранилище · память браузера · web</span><span class="chg" data-state="new">новый</span></header>
+          <div class="bd"><p>Номер заказа, который ждёт оплату.</p></div>
+          <div class="auto"><div class="row2"><span class="lbl">читает и пишет</span><span>web — экран <a class="key" data-ref="c-screen">/orders</a></span></div></div>
+          <footer><span class="mono">md/TOBE/web/storage/pending_order.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/web/storage/pending_order.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+        </article>
+
+        </section>
+
+        <!-- ── процессы ── -->
+        <section class="g-doc" id="g-process" aria-label="Документы процессов">
+          <h3 class="g-h"><svg class="ic"><use href="#i-process"/></svg>процессы<span class="cnt">1 документ</span>
+            <span class="tally"><span class="chg" data-state="changes">1 меняется</span></span></h3>
+
+          <article class="blk" id="c-process" data-type="process" data-state="changes">
+            <header><svg class="ic"><use href="#i-process"/></svg><h3>Создание заказа</h3><span class="meta">процесс · Заказы</span><span class="chg" data-state="changes">меняется</span></header>
+            <div class="bd">
+              <p>Покупатель оформляет корзину на странице заказов; orders записывает заказ и списывает за него деньги через платёжный шлюз.</p>
+              <table>
+                <thead><tr><th class="m"><span class="sr">Что изменилось</span></th><th>№</th><th>Что передаётся</th><th>Кто → кому</th><th>Вид</th></tr></thead>
+                <tbody>
+                  <tr class="stg"><th colspan="5" scope="rowgroup">1 · Оформить заказ</th></tr>
+                  <tr data-kind="human"><td class="m"></td><td class="n">1.1</td><td>«Оформить»</td><td>покупатель → web</td><td><span class="kd"><i></i>человек</span></td></tr>
+                  <tr data-kind="request"><td class="m"></td><td class="n">1.2</td><td>почта покупателя и позиции</td><td>web → orders</td><td><span class="kd"><i></i>запрос</span></td></tr>
+                  <tr data-kind="db"><td class="m"></td><td class="n">1.3</td><td>заказ со статусом <code>new</code></td><td>orders → своя база</td><td><span class="kd"><i></i>база</span></td></tr>
+                </tbody>
+                <tbody>
+                  <tr class="stg"><th colspan="5" scope="rowgroup">2 · Оплатить</th></tr>
+                  <tr data-kind="external"><td class="m"></td><td class="n">2.1</td><td>списать сумму заказа</td><td>orders → платёжный шлюз</td><td><span class="kd"><i></i>внешний провайдер</span></td></tr>
+                  <tr data-kind="db"><td class="m"></td><td class="n">2.2</td><td>статус <code>paid</code> и время оплаты</td><td>orders → своя база</td><td><span class="kd"><i></i>база</span></td></tr>
+                  <tr data-kind="human"><td class="m"></td><td class="n">2.3</td><td>номер заказа и статус</td><td>web → покупатель</td><td><span class="kd"><i></i>человек</span></td></tr>
+                  <tr data-kind="request" data-state="new"><td class="m"><span class="chg" data-state="new">новое</span></td><td class="n">2.4</td><td>спросить статус заказа</td><td>web → orders<span class="how"><span class="mono">GET /api/v1/orders/{order_id}</span></span></td><td><span class="kd"><i></i>запрос</span></td></tr>
+                  <tr data-kind="external" data-state="new"><td class="m"><span class="chg" data-state="new">новое</span></td><td class="n">2.5</td><td>довести оплату</td><td>orders → платёжный шлюз</td><td><span class="kd"><i></i>внешний провайдер</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <footer><span class="mono">md/TOBE/_processes/order-create.md</span><button class="copy" type="button" data-copy="architecture/md/TOBE/_processes/order-create.md" aria-label="Скопировать адрес документа"><svg class="ic"><use href="#i-copy"/></svg></button></footer>
+          </article>
+        </section>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ══ «В изменении»: навигация по странице ══ -->
+  <aside class="side" aria-label="В изменении">
+    <h2>В изменении</h2>
+    <h3>Документы</h3>
+    <ul>
+      <li><a href="#g-orders"><span class="nm"><svg class="ic"><use href="#i-service"/></svg>orders<span class="n">7</span></span>
+        <span class="marks"><span class="chg" data-state="new">1 новый</span><span class="chg" data-state="changes">5 меняются</span><span class="chg" data-state="gone">1 уходит</span></span></a></li>
+      <li><a href="#g-web"><span class="nm"><svg class="ic"><use href="#i-app"/></svg>web<span class="n">2</span></span>
+        <span class="marks"><span class="chg" data-state="new">1 новый</span><span class="chg" data-state="changes">1 меняется</span></span></a></li>
+      <li><a href="#g-process"><span class="nm"><svg class="ic"><use href="#i-process"/></svg>процессы<span class="n">1</span></span>
+        <span class="marks"><span class="chg" data-state="changes">1 меняется</span></span></a></li>
+    </ul>
+    <h3>Блоки работ</h3>
+    <div class="grp">Волна 1</div>
+    <ul>
+      <li><a href="#b1" data-ref="b1"><span class="nm"><span class="bn">Б1</span><span>orders: повтор оплаты, ответ 202 и доводка фоном</span></span>
+        <span class="marks"><span class="st" data-state="done" data-s-describe="waiting" data-s-code="done"><svg class="ic tick"><use href="#i-check"/></svg><span class="w">сделан</span></span></span></a></li>
+    </ul>
+    <div class="grp">Волна 2</div>
+    <ul>
+      <li><a href="#b2" data-ref="b2"><span class="nm"><span class="bn">Б2</span><span>web: ожидание оплаты</span></span>
+        <span class="marks"><span class="st" data-state="running" data-s-describe="waiting" data-s-code="running"><svg class="ic tick"><use href="#i-check"/></svg><span class="w">идёт</span></span></span></a></li>
+      <li><a href="#b3" data-ref="b3"><span class="nm"><span class="bn">Б3</span><span>Проверка вживую</span></span>
+        <span class="marks"><span class="st" data-state="waiting" data-s-describe="waiting" data-s-code="waiting"><svg class="ic tick"><use href="#i-check"/></svg><span class="w">ждёт</span></span></span></a></li>
+    </ul>
+  </aside>
+
+  </div>
+</main>
+</div>
+
+<script>
+/* Макет: переключатель шага меняет состояния решений и блоков и строку итога; ссылка на документ подсвечивает его блок
+   и подводит его в поле зрения; кнопка копирует адрес md. */
+(function () {
+  var WORD = { decided: 'решено', recommended: 'по рекомендации', unagreed: 'не согласовано', open: 'открыто',
+               waiting: 'ждёт', running: 'идёт', done: 'сделан' };
+  var buttons = document.querySelectorAll('.seg button');
+  function setStep(step) {
+    document.body.setAttribute('data-step', step);
+    document.querySelectorAll('[data-s-' + step + ']').forEach(function (el) {
+      var state = el.getAttribute('data-s-' + step);
+      el.setAttribute('data-state', state);
+      if (el.classList.contains('dst')) el.textContent = WORD[state];
+      if (el.classList.contains('st')) el.querySelector('.w').textContent = WORD[state];
+    });
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-step') === step)); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { setStep(b.getAttribute('data-step')); }); });
+  var asked = /[?&]step=(describe|code)\b/.exec(location.search);
+  setStep(asked ? asked[1] : 'code');
+
+  function block(id) { return document.getElementById(id); }
+  function mark(id, on) {
+    var b = block(id); if (b) b.classList.toggle('is-on', on);
+    document.querySelectorAll('[data-ref="' + id + '"]').forEach(function (k) { k.classList.toggle('is-on', on); });
+  }
+  var pinned = null;
+  document.querySelectorAll('[data-ref]').forEach(function (k) {
+    var id = k.getAttribute('data-ref');
+    k.setAttribute('tabindex', '0'); k.setAttribute('role', 'link');
+    k.addEventListener('mouseenter', function () { if (pinned !== id) mark(id, true); });
+    k.addEventListener('mouseleave', function () { if (pinned !== id) mark(id, false); });
+    function go(e) {
+      e.preventDefault();
+      if (pinned) mark(pinned, false);
+      pinned = id; mark(id, true);
+      var b = block(id); if (!b) return;
+      b.scrollIntoView({ block: 'center' });
+    }
+    k.addEventListener('click', go);
+    k.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(e); });
+  });
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+      btn.classList.add('done'); btn.querySelector('use').setAttribute('href', '#i-check');
+      setTimeout(function () { btn.classList.remove('done'); btn.querySelector('use').setAttribute('href', '#i-copy'); }, 1200);
+    });
+  });
+})();
+</script>
+</body>
+</html>
