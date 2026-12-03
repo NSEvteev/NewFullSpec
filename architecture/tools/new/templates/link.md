@@ -43,4 +43,4 @@
 
 ## Образец
 
-`md/ASIS/orders/links/payments.md` — провайдер; `md/ASIS/orders/links/stock.md` — сервис системы.
+`md/ASIS/orders/links/payments.md` — провайдер; `md/ASIS/delivery/links/stock.md` — сервис системы.

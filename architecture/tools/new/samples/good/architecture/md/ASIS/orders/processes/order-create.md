@@ -21,7 +21,7 @@ orders принимает заказ, записывает его со стат�
 
 Просит шлюз списать сумму заказа и после ответа ставит заказу статус `paid` и время оплаты.
 Обрабатывает: [POST /api/v1/orders](../methods/orders-create.md)
-Зовёт: [POST /v1/charges](../links/payments.md#charges)
 Пишет: [orders.status](../storage/orders.md#status) · [orders.paid_at](../storage/orders.md#paid_at)
+Зовёт: [POST /v1/charges](../links/payments.md#charges)
 Проблемы: [Оплата не повторяется](../problems/no-retry.md)
 Код: `src/orders/orders/service.py::create_order` · `src/orders/orders/payments.py::charge`
