@@ -70,6 +70,10 @@ jobs:
       - name: Run tests
         run: make test
 
+      # Карта целиком: документы против шаблонов, ссылок и кода, собранные страницы свежи
+      - name: Check architecture map
+        run: make map
+
   # Линтинг пакетов на Python
   lint:
     name: Lint

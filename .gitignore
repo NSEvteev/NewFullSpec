@@ -70,6 +70,3 @@ coverage.xml
 dist/
 build/
 *.egg-info/
-
-# Черновик закрытия изменения (map.py draft) — временный, в git не идёт
-**/TOBE/.draft/

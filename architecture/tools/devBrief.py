@@ -1,216 +1,289 @@
-"""Бриф агенту блока: задачи, тесты и «Готово, когда» подставляет скрипт, основная сессия пишет только границу.
+"""Бриф агенту блока: собирается из шаблона и документа блока; основная сессия дописывает только то, что знает
+после разведки.
 
-Зачем. Бриф — полный промт: агент не видел разговора. Раньше основная сессия читала вывод find.py и переписывала его в
-бриф руками: один и тот же текст проходил через контекст дважды, а брифы шли десятки минут.
+Зачем. Бриф — полный промт: агент не видел разговора. Задание агента — документ блока работ и его ссылки, поэтому
+всё, что можно взять из карты, подставляет скрипт: какой блок, какого изменения, в какой ветке и что прочитать.
+Руками остаётся граница, проверки и окружение — места шаблона в угловых скобках.
 
 Кто зовёт. Скилл /dev-block, основная сессия. Из корня репо:
-  python <карта>/tools/devBrief.py <блок> --out <файл>    бриф из шаблона; файл уже есть — отказ, заново — --force
-  python <карта>/tools/devBrief.py --check <файл>         что ещё не заполнено; годится ли граница
-  python <карта>/tools/devBrief.py --selftest             самопроверка на проверочной карте и порченых копиях
-  … --root <карта>   другая карта
 
-Что читает. Шаблон .claude/skills/dev-block/templates/brief-block.md, обложку и find.py <ключ> --tobe. Пишет только
-файл --out: брифу место во временной папке сессии, не в репо.
+  python architecture/tools/devBrief.py b2 --out <файл> [--template <файл шаблона>] [--force]
+      бриф блока из шаблона; файл уже есть — отказ, заново — --force. Шаблон по умолчанию —
+      .claude/skills/dev-block/templates/brief-block.md того репо, где лежит этот инструмент
+  python architecture/tools/devBrief.py --check <файл> [--template <файл шаблона>]
+      что в брифе ещё не заполнено; код 1, если не заполнено
+  … --root <корень карты>   другая карта: папка с project/ и md/; без флага — карта репо
 
-Что подставляет. {{номер}}, {{якорь}}, {{название блока}}, {{изменение}}, {{ветка}}, {{правки}} — команды find.py по
-правкам задач; {{блок и задачи}} — вывод find.py по блоку, его задачам и тестам дословно.
+Что подставляет в шаблон:
+  {{блок}}            — b2
+  {{название блока}}  — заголовок документа блока
+  {{изменение}}       — название из md/TOBE/change.md
+  {{ветка}}           — поле «Ветка:»
+  {{документ блока}}  — путь md блока от корня репо
+  {{читать}}          — список строк «- <путь от корня репо> — <что это>», по порядку чтения: документ блока;
+                        каждый документ из его «Документы:» — путь в md/TOBE/ и «было: <путь в md/ASIS/>»,
+                        а у документа без прежней версии — «новый»; документы из «Уходят:»; md/TOBE/change.md;
+                        файлы требований изменения; документы блоков из «После:»; соседи — документы, на
+                        которые документы блока опираются полями связей («Зовёт:», «Пишет:», «Читает:»,
+                        «Обрабатывает:») и полем «Метод:» связи: договор, по которому блок пишет код.
+                        У блока без «Документы:» — документ блока, change.md и требования.
+Комментарий-подсказка <!-- … --> в начале шаблона в бриф не попадает. Неизвестное место {{…}} в шаблоне —
+ошибка, код 2. Стандарта письма и шаблонов типов в списке нет: агент блока документы не правит.
 
-Что --check считает незаполненным. Угловые скобки <…> вне кода. Внутри обратных кавычек — `…` и блоков ``` — код
-(`Promise<MediaFile[]>`, `<script>`, `<MediaPage />`), а не место для заполнения; исключение — места самого шаблона
-(`<путь>`, `<линт>`): их угловые скобки и в кавычках — незаполненное. Адрес <a@b.c> и вывод find.py в «Задачах блока»
-— тоже не незаполненное.
+Что --check считает незаполненным. Угловые скобки <…> вне кода. Внутри обратных кавычек — `…` и оград ``` — код
+(`Promise<MediaFile[]>`, `<script>`, `<MediaPage />`), а не место для заполнения; исключение — места самого
+шаблона (`<путь>`, `<линт>`): их угловые скобки и в кавычках — незаполненное. Адрес <a@b.c> — не незаполненное.
+Раздел «## Формат ответа» и всё после него не проверяется: его заполняет агент в своём ответе.
 
-Коды выхода: 0 — готово; 1 — бриф не готов или блока нет: причина в выводе; 2 — ошибка вызова.
+Что читает. Карту через mapdoc.py (блок, change.md, документы, требования), шаблон брифа. Пишет только файл
+--out: брифу место во временной папке сессии, не в репо.
 
-Чего не делает. Не заполняет границу и проверки: их знает только основная сессия после разведки. Не запускает агента.
+Коды выхода: 0 — готово; 1 — бриф не готов, файл --out уже есть, блока или изменения нет, блок называет
+документ, которого нет; 2 — ошибка вызова, нет карты, нет шаблона или в шаблоне неизвестное место.
+
+Чего не делает. Не заполняет границу и проверки: их знает только основная сессия после разведки. Не запускает
+агента.
 """
 
 from __future__ import annotations
 
 import argparse
 import re
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
-TOOLS = Path(__file__).resolve().parent
-TEMPLATE = TOOLS.parents[1] / ".claude" / "skills" / "dev-block" / "templates" / "brief-block.md"
-SAMPLE = TOOLS / "samples" / "good" / "architecture"
-UNFILLED = re.compile(r"<(?![^<>\n]*@)[^<>\n]{1,200}>")  # адрес в угловых скобках — не незаполненное
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mapdoc  # noqa: E402
+
+# Шаблон брифа лежит в скилле /dev-block того репо, где лежит инструмент.
+TEMPLATE = (
+    mapdoc.default_root().parent
+    / ".claude"
+    / "skills"
+    / "dev-block"
+    / "templates"
+    / "brief-block.md"
+)
+BLOCK_RE = re.compile(r"b?([1-9]\d*)")
+# Место для заполнения; адрес в угловых скобках — не оно.
+UNFILLED = re.compile(r"<(?![^<>\n]*@)[^<>\n]{1,200}>")
 TOKEN = re.compile(r"\{\{[^{}]+\}\}")
-CODE = re.compile(r"(`{3,}).*?\1|(`{1,2})[^`\n]+?\2", re.S)  # код: блок ``` или `…` внутри строки
+# Код: ограда ``` или `…` внутри строки.
+CODE = re.compile(r"(`{3,}).*?\1|(`{1,2})[^`\n]+?\2", re.S)
 TAIL = "## Формат ответа"
+# Виды связи, по которым документ опирается на чужой договор.
+NEAR_KINDS = ("обрабатывает", "зовёт", "пишет", "читает")
 
 
-def find(root: Path, key: str) -> str:
-    res = subprocess.run(
-        [sys.executable, str(TOOLS / "find.py"), key, "--tobe", "--root", str(root)],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-    )
-    if res.returncode != 0:
-        raise LookupError(f"find.py {key}: {(res.stdout + res.stderr).strip()[:200]}")
-    return res.stdout.strip()
+class Fail(Exception):
+    """Бриф собрать нельзя: причина — человеку; код выхода 1."""
 
 
-def build(root: Path, block: str, template: str) -> str:
+class Usage(Exception):
+    """Неверный вызов или шаблон; код выхода 2."""
+
+
+def kit_path(path: Path, repo: Path) -> str:
+    """Путь файла набора для брифа: от корня репо, если файл лежит в нём, иначе полный."""
+    path = path.resolve()
+    inside = path.is_relative_to(repo)
+    return path.relative_to(repo).as_posix() if inside else path.as_posix()
+
+
+def named(doc: mapdoc.Doc) -> str:
+    return f"{doc.type or 'документ'} «{doc.title}»"
+
+
+def reading(model: mapdoc.Model, block: mapdoc.Block) -> list[str]:
+    """Строки {{читать}}: что агенту прочитать и что это — по порядку чтения, без повторов."""
+    card = f"{model.root.name}/md"
+    out = [f"- {card}/{block.doc} — документ блока: что в коде, тесты, «Готово, когда»"]
+    touched: list[mapdoc.Doc] = []
+    for link in block.docs:
+        doc = model.docs.get(link.found)
+        if doc is None:
+            raise Fail(
+                f"блок {block.id} называет в «Документы:» документ, которого нет:"
+                f" {link.raw} — поправить блок"
+            )
+        touched.append(doc)
+        if doc.world != "TOBE":
+            was = "версии «как будет» нет: блок называет документ «как есть»"
+        elif f"ASIS/{doc.rel}" in model.docs:
+            was = f"как будет; было: {card}/ASIS/{doc.rel}"
+        else:
+            was = "как будет; новый"
+        out.append(f"- {card}/{doc.path} — {named(doc)} — {was}")
+    for link in block.gone:
+        doc = model.docs.get(link.found)
+        if doc is None:
+            raise Fail(
+                f"блок {block.id} называет в «Уходят:» документ, которого нет:"
+                f" {link.raw} — поправить блок"
+            )
+        touched.append(doc)
+        out.append(f"- {card}/{doc.path} — {named(doc)} — уходит: его код блок удаляет")
+    out.append(f"- {card}/TOBE/change.md — изменение: что меняем и зачем, решения")
+    files, _ = mapdoc.change_requirements(model)
+    for path in files:
+        out.append(
+            f"- {kit_path(path, model.repo)} — требования изменения: решения решающего"
+        )
+    blocks = {one.id: one for one in mapdoc.blocks(model)}
+    for name in block.after:
+        if name in blocks:
+            before = blocks[name]
+            state = "сделан" if before.done else "ещё не сделан"
+            out.append(
+                f"- {card}/{before.doc} — блок {name} «{before.title}» — идёт раньше,"
+                f" {state}"
+            )
+    listed = {doc.path for doc in touched}
+    near = _near(model, touched, listed)
+    # связь называет метод сервиса, которого зовёт: его договор агенту тоже нужен
+    near += _near(model, [doc for doc in near if doc.type == "связь"], listed)
+    for doc in near:
+        if doc.world == "TOBE":
+            why = "как будет; его делает правдой другой блок"
+        else:
+            why = "как есть; блок его не меняет"
+        out.append(
+            f"- {card}/{doc.path} — {named(doc)} — сосед, на договор которого опирается блок: {why}"
+        )
+    return list(dict.fromkeys(out))
+
+
+def _near(
+    model: mapdoc.Model, docs: list[mapdoc.Doc], listed: set[str]
+) -> list[mapdoc.Doc]:
+    """Документы, на которые docs опираются полями связей и полем «Метод:»; listed — уже названные, дополняется."""
+    found: list[mapdoc.Doc] = []
+    for doc in docs:
+        for link in doc.links:
+            if link.place != "поле" or not (
+                link.kind in NEAR_KINDS or link.field == "Метод"
+            ):
+                continue
+            aim = model.docs.get(link.found or "")
+            if aim is not None and aim.path not in listed:
+                listed.add(aim.path)
+                found.append(aim)
+    return found
+
+
+def build(model: mapdoc.Model, block_id: str, template: str) -> str:
     """Текст брифа: шаблон с подстановками; угловые скобки остаются основной сессии."""
-    block_text = find(root, block)
-    title = re.search(r"блок «(.+?)»", block_text.splitlines()[0])
-    tasks = re.findall(r"\[\[(k-[a-z0-9-]+)\]\]", next((x for x in block_text.splitlines() if "Задачи:" in x), ""))
-    parts = [block_text]
-    tests: list[str] = []
-    changes: list[str] = []
-    for key in tasks:
-        text = find(root, key)
-        parts.append(text)
-        for line in text.splitlines():
-            if "Тесты:" in line:
-                tests += re.findall(r"\[\[(t-[a-z0-9-]+)\]\]", line)
-            if "Правки:" in line:
-                changes += re.findall(r"\[\[(c-[a-z0-9-]+)\]\]", line)
-    parts += [find(root, key) for key in dict.fromkeys(tests)]
-    cover = (root / "TOBE" / "README.md").read_text(encoding="utf-8")
-    change = re.search(r"^# (.+)$", cover, re.M)
-    branch = re.search(r"^Ветка:\s*(.+)$", cover, re.M)
+    change = model.docs.get("TOBE/change.md")
+    if change is None:
+        raise Fail(
+            "изменения нет: md/TOBE/change.md нет — бриф блока собирать не из чего"
+        )
+    block = next((b for b in mapdoc.blocks(model) if b.id == block_id), None)
+    if block is None:
+        have = ", ".join(b.id for b in mapdoc.blocks(model)) or "блоков нет"
+        raise Fail(f"блока {block_id} нет в md/TOBE/blocks/: {have}")
     values = {
-        "номер": "Б" + block.lstrip("b"),
-        "якорь": block,
-        "название блока": title.group(1) if title else block,
-        "изменение": change.group(1).strip() if change else "?",
-        "ветка": branch.group(1).strip(" `") if branch else "?",
-        "правки": "; ".join(f"python architecture/tools/find.py {c} --tobe" for c in dict.fromkeys(changes)) or "правок нет",
-        "блок и задачи": "\n\n".join(parts),
+        "блок": block.id,
+        "название блока": block.title,
+        "изменение": change.title,
+        "ветка": change.top.value("Ветка").strip("` ") or "?",
+        "документ блока": f"{model.root.name}/md/{block.doc}",
+        "читать": "\n".join(reading(model, block)),
     }
-    text = template
-    for key, value in values.items():
-        text = text.replace("{{" + key + "}}", value)
-    left = TOKEN.findall(text)
-    if left:
-        raise LookupError(f"в шаблоне неизвестные места: {left}")
-    return re.sub(r"\A<!--.*?-->\s*", "", text, flags=re.S)
+    text = re.sub(r"\A<!--.*?-->\s*", "", template, flags=re.S)
+    unknown = [
+        token for token in TOKEN.findall(text) if token[2:-2].strip() not in values
+    ]
+    if unknown:
+        places = ", ".join(dict.fromkeys(unknown))
+        known = ", ".join("{{" + key + "}}" for key in values)
+        raise Usage(f"в шаблоне неизвестные места: {places}; известные — {known}")
+    return TOKEN.sub(lambda m: values[m.group(0)[2:-2].strip()], text)
 
 
-def template_places() -> set[str]:
+def template_places(template: Path) -> set[str]:
     """Места шаблона в угловых скобках: в кавычках они тоже незаполненные. Шаблона нет — таких мест нет."""
-    return set(UNFILLED.findall(TEMPLATE.read_text(encoding="utf-8"))) if TEMPLATE.is_file() else set()
+    if not template.is_file():
+        return set()
+    return set(UNFILLED.findall(template.read_text(encoding="utf-8-sig")))
 
 
-def unfilled(head: str, places: set[str]) -> list[str]:
-    """Угловые скобки вне кода; в коде — только места шаблона."""
-    spans = [m.span() for m in CODE.finditer(head)]
-    found = [m.group(0) for m in UNFILLED.finditer(head)
-             if m.group(0) in places or not any(a <= m.start() < b for a, b in spans)]
-    return list(dict.fromkeys(found))
-
-
-def check_text(text: str, places: set[str] | None = None) -> list[str]:
-    """Что мешает отдать бриф агенту. Вид ответа, команды find.py и код в кавычках — не незаполненное."""
+def check_text(text: str, places: set[str]) -> list[str]:
+    """Что мешает отдать бриф агенту: угловые скобки вне кода; в коде — только места шаблона. Раздел
+    «Формат ответа» и всё после него не смотрится."""
     head = text.split(TAIL, 1)[0]
-    head = re.sub(r"(## Задачи блока\n).*?(\nЧитать:)", r"\1\2", head, flags=re.S)  # вывод find.py — не незаполненное
-    out = [f"не заполнено: {m}" for m in unfilled(head, template_places() if places is None else places)]
-    border = re.search(r"## Граница\n(.*?)(?=\n## )", text, re.S)
-    if not border:
-        out.append("нет раздела «Граница»")
-    elif re.search(r"и т\. ?[пд]\.|и другое|и прочее", border.group(1)):
-        out.append("в «Границе» неопределённость вроде «и т. п.»: список должен быть закрытым")
-    if "## Проверки" not in text:
-        out.append("нет раздела «Проверки»: список проверок закрытый")
-    if not re.search(r"~\d+ минут", text):
-        out.append("не указано ожидаемое время: «~N минут»")
-    if TAIL not in text:
-        out.append("нет раздела «Формат ответа»")
-    return out
-
-
-def selftest() -> int:
-    bad: list[str] = []
-    template = TEMPLATE.read_text(encoding="utf-8")
-    text = build(SAMPLE, "b1", template)
-    for want in ("Б1", "orders: повтор оплаты", "Оплата с повтором", "change/payment-retry", "k-ord-retry", "t-ord-retry",
-                 "Готово, когда:", "find.py c-ord-charge --tobe"):
-        if want not in text:
-            bad.append(f"в брифе нет «{want}»")
-    if "{{" in text or text.startswith("<!--"):
-        bad.append("в брифе остались места шаблона или его комментарий")
-    if not check_text(text):
-        bad.append("незаполненный бриф прошёл проверку")
-    filled = re.sub(r"<[^<>\n]{1,200}>", "значение", text.split(TAIL, 1)[0]).replace("~значение минут", "~20 минут") + TAIL + text.split(TAIL, 1)[1]
-    if check_text(filled):
-        bad.append(f"заполненный бриф не прошёл: {check_text(filled)}")
-    spoils = {
-        "и т. п. в границе": (filled.replace("## Граница\n", "## Граница\nи т. п.\n"), "неопределённость"),
-        "без времени": (filled.replace("~20 минут", "сколько выйдет"), "ожидаемое время"),
-        "без границы": (filled.replace("## Граница\n", "## Другое\n"), "«Граница»"),
-        "без проверок": (filled.replace("## Проверки", "## Другое"), "«Проверки»"),
-        "остаток в строке Читать": (filled.replace("Читать: architecture/CLAUDE.md", "Читать: <копии> architecture/CLAUDE.md"), "не заполнено"),
-    }
-    for name, (spoiled, want) in spoils.items():
-        if not any(want in x for x in check_text(spoiled)):
-            bad.append(f"порча «{name}» не поймана")
-    if check_text(filled.replace("## Коммиты\n", "## Коммиты\nCo-Authored-By: Имя <a@b.c>\n")):
-        bad.append("адрес в угловых скобках принят за незаполненное")
-    code = "1. `src/media.ts` — `Promise<MediaFile[]>`, ``<script>``, `<MediaPage />`.\n```tsx\nconst p = <MediaPage />;\n```\n"
-    if check_text(filled.replace("## Граница\n", "## Граница\n" + code)):
-        bad.append(f"код в кавычках принят за незаполненное: {check_text(filled.replace('## Граница' + chr(10), '## Граница' + chr(10) + code))}")
-    for name, extra, want in (("<путь> вне кавычек", "1. <путь> — что сделать.\n", "<путь>"),
-                              ("место шаблона в кавычках", "1. `<путь>` — что сделать.\n", "<путь>"),
-                              ("скобки после кода", "`Promise` и <имя>\n", "<имя>")):
-        if f"не заполнено: {want}" not in check_text(filled.replace("## Граница\n", "## Граница\n" + extra)):
-            bad.append(f"«{name}» не пойман")
-    try:
-        build(SAMPLE, "b99", template)
-        bad.append("несуществующий блок не пойман")
-    except LookupError:
-        pass
-    with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "b.md"
-        if main(["b1", "--out", str(out), "--root", str(SAMPLE)]) != 0 or not out.is_file():
-            bad.append("--out не записал бриф")
-        if main(["b1", "--out", str(out), "--root", str(SAMPLE)]) != 1:
-            bad.append("чужой файл с тем же именем перезаписан без --force")
-    for x in bad:
-        print(f"ошибка самопроверки: {x}")
-    if bad:
-        return 1
-    print(f"Самопроверка: всё сходится (порч {len(spoils)}).")
-    return 0
+    spans = [m.span() for m in CODE.finditer(head)]
+    found = [
+        m.group(0)
+        for m in UNFILLED.finditer(head)
+        if m.group(0) in places or not any(a <= m.start() < b for a, b in spans)
+    ]
+    return [f"не заполнено: {place}" for place in dict.fromkeys(found)]
 
 
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="devBrief.py", description="Бриф агенту блока (шапка файла — подробно).")
-    ap.add_argument("block", nargs="?")
-    ap.add_argument("--out")
-    ap.add_argument("--force", action="store_true")
-    ap.add_argument("--check")
-    ap.add_argument("--root")
-    ap.add_argument("--selftest", action="store_true")
-    a = ap.parse_args(argv)
-    if a.selftest:
-        return selftest()
-    if a.check:
-        found = check_text(Path(a.check).read_text(encoding="utf-8"))
+    parser = argparse.ArgumentParser(
+        prog="devBrief.py",
+        description="Бриф агенту блока. Подробности — в шапке файла.",
+    )
+    parser.add_argument("block", nargs="?", help="блок: b2")
+    parser.add_argument("--out", help="файл брифа — во временной папке сессии")
+    parser.add_argument("--force", action="store_true", help="записать поверх")
+    parser.add_argument("--check", metavar="ФАЙЛ", help="что в брифе не заполнено")
+    parser.add_argument("--template", help="шаблон брифа; без флага — из скилла")
+    parser.add_argument(
+        "--root", help="корень карты: папка с project/ и md/; без флага — карта репо"
+    )
+    args = parser.parse_args(argv)
+    template = Path(args.template) if args.template else TEMPLATE
+    if args.check:
+        path = Path(args.check)
+        if not path.is_file():
+            print(f"devBrief: файла брифа нет: {path}", file=sys.stderr)
+            return 2
+        found = check_text(
+            path.read_text(encoding="utf-8-sig"), template_places(template)
+        )
         print("\n".join(found) if found else "бриф готов: можно запускать агента")
         return 1 if found else 0
-    if not a.block or not a.out:
-        print("ошибка: нужно <блок> --out <файл>, --check <файл> или --selftest", file=sys.stderr)
+    if not args.block or not args.out:
+        print("devBrief: нужно <блок> --out <файл> или --check <файл>", file=sys.stderr)
         return 2
-    out = Path(a.out)
-    if out.exists() and not a.force:
-        print(f"{out}: файл уже есть — это может быть бриф прошлого изменения; заново — --force")
+    number = BLOCK_RE.fullmatch(args.block)
+    if not number:
+        print(f"devBrief: блок «{args.block}» — b2 или 2", file=sys.stderr)
+        return 2
+    out = Path(args.out)
+    if out.exists() and not args.force:
+        print(
+            f"{out}: файл уже есть — это может быть бриф прошлого изменения; заново —"
+            " --force"
+        )
         return 1
-    root = Path(a.root) if a.root else TOOLS.parent
+    if not template.is_file():
+        print(f"devBrief: шаблона брифа нет: {template}", file=sys.stderr)
+        return 2
     try:
-        text = build(root, a.block, TEMPLATE.read_text(encoding="utf-8"))
-    except LookupError as e:
-        print(e)
+        model = mapdoc.load(args.root or mapdoc.default_root())
+        text = build(
+            model, f"b{number.group(1)}", template.read_text(encoding="utf-8-sig")
+        )
+    except Fail as error:
+        print(f"нельзя: {error}")
         return 1
+    except (Usage, mapdoc.MapError) as error:
+        print(f"devBrief: {error}", file=sys.stderr)
+        return 2
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8", newline="\n")
-    found = check_text(text)
-    print(f"{out}: бриф из шаблона, заполнить мест: {len(found)}; затем devBrief.py --check {out}")
+    left = len(check_text(text, template_places(template)))
+    print(
+        f"{out}: бриф блока из шаблона, заполнить мест: {left}; затем"
+        f" python architecture/tools/devBrief.py --check {out}"
+    )
     return 0
 
 

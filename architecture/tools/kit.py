@@ -1,22 +1,36 @@
 """Набор для новых проектов: что ещё не настроено, настроить, найти чужие имена в общих файлах.
 
-Зачем. Шаблон переезжает в новые проекты: у свежей копии надо заполнить имя, решающего и PROJECT.md, а в общих файлах
-(скиллы, инструменты) не должно оставаться имён одного проекта и путей одного компьютера, иначе они уедут в следующий.
-Что общее, а что проектное, — architecture/KIT.md.
+Зачем. Шаблон переезжает в новые проекты: у свежей копии надо заполнить имя, что делает система, решающего
+и PROJECT.md, а в общих файлах (скиллы, инструменты, шаблоны документов) не должно оставаться имён одного проекта
+и путей одного компьютера, иначе они уедут в следующий. Что общее, а что проектное, — architecture/KIT.md.
 
-Кто зовёт. Скилл /new-project, /dev и человек. Из корня репо:
-  python <карта>/tools/kit.py status                 что ещё не заполнено: настройки, <заполнить: …>, @OWNER
-  python <карта>/tools/kit.py init --title Склад --decider Анна --to Анне --status "решено Анной" --owner anna
-                                    [--timezone Europe/Moscow] [--names склад,накладн]
-                                                     записать настройки проекта и владельца
-  python <карта>/tools/kit.py check                  имена из own_names и абсолютные пути в общих файлах
-  python <карта>/tools/kit.py check --names a,b      ещё и эти слова
-  python <карта>/tools/kit.py check --all            по всему репо, а не только по общим файлам
-  python <карта>/tools/kit.py --selftest             самопроверка на временной копии
+Кто зовёт. Скиллы /new-project и /dev, человек. Из корня репо:
+  python architecture/tools/kit.py status
+      что ещё не заполнено: настройки проекта, места <заполнить: …>, владелец @OWNER
+  python architecture/tools/kit.py init --name "Склад" --about "Учёт товара на складе: приход, расход, остатки."
+                                        --decider "Анна" --to "Анне" --owner anna [--names склад,накладн]
+      записать настройки проекта и владельца: name — название системы, about — что она делает, одна-две фразы
+      одной строкой, decider и to — кто решает и как обратиться (дательный падеж), owner — логин GitHub,
+      names — слова проекта для check
+  python architecture/tools/kit.py check
+      имена из own_names и абсолютные пути в общих файлах набора
+  python architecture/tools/kit.py check --names a,b
+      ещё и эти слова
+  python architecture/tools/kit.py check --all
+      по всему репо, а не только по общим файлам
+  python architecture/tools/kit.py --selftest
+      самопроверка на временной копии
+  … --root <корень карты> перед командой — другая карта: папка с project/; корень репо — папка над ней.
+    Без флага — карта репо: папка над папкой инструментов
 
-Что читает и пишет. status и check только читают. init пишет project/settings.yaml и .github/CODEOWNERS; если настройки
-после записи не читаются как задумано, возвращает файл как был. Сам kit.py в check не входит: в нём лежат шаблоны поиска.
-Сторонние файлы скиллов (.claude/skills/<скилл>/upstream/) в check не входят: они лежат как есть, их текст не правится.
+Общие файлы набора — список KIT_PATHS ниже: тот же, что в таблице «Общее» файла architecture/KIT.md.
+
+Что читает и пишет. status читает project/settings.yaml (ключи name и about), файлы из FILLED и
+.github/CODEOWNERS; check — ключ own_names и общие файлы; оба ничего не пишут. init пишет в project/settings.yaml
+строки ключей name, about, decider, own_names — комментарии и остальные ключи не трогает — и логин владельца
+в .github/CODEOWNERS; если настройки после записи не читаются как задумано, возвращает файл как был. Сам kit.py
+в check не входит: в нём лежат шаблоны поиска. Сторонние файлы скиллов (.claude/skills/<скилл>/upstream/) в check
+не входят: они лежат как есть, их текст не правится.
 
 Коды выхода: 0 — настроен (status), записано (init), находок нет (check); 1 — есть что заполнить или что убрать;
 2 — ошибка вызова.
@@ -37,7 +51,8 @@ import yaml
 
 TOOLS = Path(__file__).resolve().parent
 MAP = TOOLS.parent
-DEFAULT_TITLE = "Новый проект"
+TOOL = "python architecture/tools/kit.py"
+DEFAULT_NAME = "Новый проект"
 BLANK = "<заполнить"
 OWNER_MARK = "@OWNER"
 # файлы, где проект заполняет места <заполнить: …>
@@ -50,72 +65,113 @@ KIT_PATHS = (
     "architecture/PROCESS.md",
     "architecture/PROCESS-WHY.md",
     "architecture/STANDARD.md",
-    "architecture/_shared/",
+    "architecture/templates/",
     "architecture/tools/",
     ".github/.instructions/",
     ".pre-commit-config.yaml",
     "scripts/test_limited.py",
 )
 NOT_SCANNED = {".claude/settings.local.json", "architecture/tools/kit.py"}
-# сторонние файлы скиллов лежат как есть (.claude/skills/<скилл>/upstream/): их текст не правится, имён проекта в нём нет,
-# а пути в примерах кода — чужие
+# сторонние файлы скиллов лежат как есть (.claude/skills/<скилл>/upstream/): их текст не правится, имён проекта
+# в нём нет, а пути в примерах кода — чужие
 VENDOR = re.compile(r"^\.claude/skills/[^/]+/upstream/")
-SKIP_DIRS = {".git", "node_modules", "__pycache__", ".ruff_cache", ".pytest_cache", ".venv", "venv", ".playwright-cli"}
-ABS_PATH = re.compile(r"[A-Za-z]:[\\/]+(?:Users|Dev|home)[\\/]|(?<![\w.~])/(?:home|Users)/[\w.-]+/|(?<![\w.])/[a-z]/Dev/", re.I)
+SKIP_DIRS = {
+    ".git",
+    "node_modules",
+    "__pycache__",
+    ".ruff_cache",
+    ".pytest_cache",
+    ".venv",
+    "venv",
+    ".playwright-cli",
+}
+ABS_PATH = re.compile(
+    r"[A-Za-z]:[\\/]+(?:Users|Dev|home)[\\/]"
+    r"|(?<![\w.~])/(?:home|Users)/[\w.-]+/"
+    r"|(?<![\w.])/[a-z]/Dev/",
+    re.I,
+)
 OWNER_RE = re.compile(r"^[\w-]+(/[\w-]+)?$")
 
 
 def settings_of(root: Path) -> dict:
-    return yaml.safe_load((root / "project" / "settings.yaml").read_text(encoding="utf-8")) or {}
+    path = root / "project" / "settings.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
 
 
 def status(root: Path) -> list[str]:
     """Что ещё не заполнено: строка на находку, пусто — проект настроен."""
     repo, todo = root.parent, []
-    if settings_of(root).get("title") == DEFAULT_TITLE:
-        todo.append(f"{root.name}/project/settings.yaml: имя и решающий ещё по умолчанию — kit.py init")
+    settings = settings_of(root)
+    named = settings.get("name") not in (None, "", DEFAULT_NAME)
+    if not named or not str(settings.get("about") or "").strip():
+        todo.append(
+            f"{root.name}/project/settings.yaml: имя проекта, что он делает и кто"
+            f" решает ещё по умолчанию — {TOOL} init"
+        )
     for rel in FILLED:
         p = repo / rel
         if p.is_file():
-            for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            lines = p.read_text(encoding="utf-8").splitlines()
+            for n, line in enumerate(lines, 1):
                 if BLANK in line:
                     todo.append(f"{rel}:{n}: {line.strip()[:110]}")
     owners = repo / ".github" / "CODEOWNERS"
     if owners.is_file() and OWNER_MARK in owners.read_text(encoding="utf-8"):
-        todo.append(".github/CODEOWNERS: владелец ещё @OWNER — kit.py init --owner <логин>")
+        todo.append(
+            f".github/CODEOWNERS: владелец ещё {OWNER_MARK} — {TOOL} init --owner <логин>"
+        )
     return todo
 
 
 def init(root: Path, a: argparse.Namespace) -> list[str]:
     """Записать настройки проекта. Возвращает ошибки; при ошибке файлы остаются как были."""
+    name, about = a.name.strip(), " ".join(a.about.split())
+    if not name or name == DEFAULT_NAME:
+        return [f"имя «{a.name}»: назови проект — «{DEFAULT_NAME}» стоит в шаблоне"]
+    if not about:
+        return ["--about пуст: что делает система, одна-две фразы"]
     if not OWNER_RE.match(a.owner.lstrip("@")):
         return [f"логин «{a.owner}»: нужны латиница, цифры, дефис"]
     path = root / "project" / "settings.yaml"
     before = path.read_bytes()
-    text = before.decode("utf-8").replace("\r\n", "\n")  # в карте строки — только \n (.gitattributes)
+    # в карте строки — только \n (.gitattributes)
+    text = before.decode("utf-8").replace("\r\n", "\n")
     names = [x.strip() for x in (a.names or "").split(",") if x.strip()]
-    q = lambda s: json.dumps(s, ensure_ascii=False)  # noqa: E731 — кавычки YAML: у имени могут быть двоеточие и пробел
+
+    def q(value: object) -> str:
+        """Значение в кавычках YAML: у имени могут быть двоеточие и пробел."""
+        return json.dumps(value, ensure_ascii=False)
+
     steps = [
-        (r"^title: .*$", f"title: {q(a.title)}"),
-        (r"^decider:\n  name: .*\n  to: .*$", f"decider:\n  name: {q(a.decider)}\n  to: {q(a.to)}"),
-        (r"^(statuses:\n)  - .*$", rf"\g<1>  - {q(a.status)}"),
+        (r"^name: .*$", f"name: {q(name)}"),
+        (r"^about: .*$", f"about: {q(about)}"),
+        (
+            r"^decider:\n  name: .*\n  to: .*$",
+            f"decider:\n  name: {q(a.decider)}\n  to: {q(a.to)}",
+        ),
         (r"^own_names: .*$", f"own_names: {q(names)}"),
     ]
-    if a.timezone:
-        steps.append((r"^timezone: .*$", f"timezone: {q(a.timezone)}"))
     for pattern, new in steps:
-        new_text, n = re.subn(pattern, lambda m, r=new: m.expand(r) if "\\g<" in r else r, text, count=1, flags=re.M)
+        text, n = re.subn(pattern, lambda _, new=new: new, text, count=1, flags=re.M)
         if n != 1:
-            return [f"settings.yaml: не нашёл строку {pattern}"]
-        text = new_text
+            key = pattern[1:].split(":")[0]
+            return [
+                f"settings.yaml: не нашёл строку ключа {key} — она нужна в виде «{key}: …»"
+            ]
     path.write_bytes(text.encode("utf-8"))
     got = settings_of(root)
-    if (got.get("title"), (got.get("decider") or {}).get("name"), (got.get("statuses") or [""])[0]) != (a.title, a.decider, a.status):
+    wanted = (name, about, {"name": a.decider, "to": a.to}, names)
+    if tuple(got.get(k) for k in ("name", "about", "decider", "own_names")) != wanted:
         path.write_bytes(before)
-        return ["settings.yaml: после записи значения не читаются — файл возвращён как был"]
+        return [
+            "settings.yaml: после записи значения не читаются — файл возвращён как был"
+        ]
     owners = root.parent / ".github" / "CODEOWNERS"
     if owners.is_file():
-        data = owners.read_bytes().decode("utf-8").replace(OWNER_MARK, "@" + a.owner.lstrip("@"))
+        data = owners.read_bytes().decode("utf-8")
+        data = data.replace(OWNER_MARK, "@" + a.owner.lstrip("@"))
         owners.write_bytes(data.encode("utf-8"))
     return []
 
@@ -134,18 +190,23 @@ def walk(repo: Path) -> Iterator[Path]:
 def name_pattern(name: str) -> re.Pattern:
     """Числа и имена короче 4 знаков — словом целиком, остальное — подстрокой; регистр не важен."""
     word = name.isdigit() or len(name) < 4
-    return re.compile(rf"(?<!\w){re.escape(name)}(?!\w)" if word else re.escape(name), re.I)
+    return re.compile(
+        rf"(?<!\w){re.escape(name)}(?!\w)" if word else re.escape(name), re.I
+    )
 
 
 def check(root: Path, extra: list[str], everything: bool) -> list[str]:
     """Находки: имена проекта и абсолютные пути. Настройки проекта с самими именами в поиск не входят."""
     repo = root.parent
-    names = sorted({str(x) for x in (settings_of(root).get("own_names") or [])} | set(extra))
+    own = settings_of(root).get("own_names") or []
+    names = sorted({str(x) for x in own} | set(extra))
     patterns = [(n, name_pattern(n)) for n in names]
     found = []
     for p in walk(repo):
         rel = p.relative_to(repo).as_posix()
-        if rel in NOT_SCANNED or rel == f"{root.name}/project/settings.yaml" or VENDOR.match(rel):
+        if rel in NOT_SCANNED or VENDOR.match(rel):
+            continue
+        if rel == f"{root.name}/project/settings.yaml":
             continue
         if not (everything or in_kit(rel)):
             continue
@@ -169,32 +230,58 @@ def selftest() -> int:
         root = repo / "architecture"
         (root / "project").mkdir(parents=True)
         (root / "tools").mkdir()
+        (root / "templates").mkdir()
         (repo / ".github").mkdir()
         (repo / ".claude").mkdir()
         settings = (
-            f"# Шаблон: title: x\ntitle: {DEFAULT_TITLE}\ndecider:\n  name: владелец\n  to: владельцу\ntimezone: UTC\n"
-            "statuses:\n  - решено владельцем\n  - открыто\nown_names: []\n"
+            f'# Шаблон: name: x\nname: {DEFAULT_NAME}\nabout: ""\n'
+            "decider:\n  name: владелец\n  to: владельцу\n"
+            "units: [штуки]\nown_names: []\n"
         )
-        (root / "project" / "settings.yaml").write_text(settings, encoding="utf-8")
+        path = root / "project" / "settings.yaml"
+        path.write_text(settings, encoding="utf-8")
         (repo / "PROJECT.md").write_text("# П\n<заполнить: что>\n", encoding="utf-8")
         (repo / ".github" / "CODEOWNERS").write_text("* @OWNER\n", encoding="utf-8")
-        if len(status(root)) != 3:
-            bad.append(f"status на свежей копии: {status(root)}")
+        first = status(root)
+        if len(first) != 3 or "settings.yaml" not in first[0]:
+            bad.append(f"status на свежей копии: {first}")
 
-        args = argparse.Namespace(title="Склад: главный", decider="Анна", to="Анне", status="решено Анной", owner="anna", timezone="Europe/Moscow", names="склад, 8010")
+        args = argparse.Namespace(
+            name="Склад: главный",
+            about="Учёт товара:\n приход и расход.",
+            decider="Анна",
+            to="Анне",
+            owner="anna",
+            names="склад, 8010",
+        )
         errors = init(root, args)
         got = settings_of(root)
-        if errors or got["title"] != "Склад: главный" or got["decider"] != {"name": "Анна", "to": "Анне"} or got["timezone"] != "Europe/Moscow":
+        if errors or got["name"] != "Склад: главный":
             bad.append(f"init: {errors} {got}")
-        if got["statuses"] != ["решено Анной", "открыто"] or got["own_names"] != ["склад", "8010"]:
-            bad.append(f"init, статусы и имена: {got}")
-        if "@anna" not in (repo / ".github" / "CODEOWNERS").read_text(encoding="utf-8"):
+        if got["about"] != "Учёт товара: приход и расход.":
+            bad.append(f"init, about одной строкой: {got['about']!r}")
+        if got["decider"] != {"name": "Анна", "to": "Анне"}:
+            bad.append(f"init, решающий: {got}")
+        if got["own_names"] != ["склад", "8010"] or got["units"] != ["штуки"]:
+            bad.append(f"init, свои имена и чужой ключ: {got}")
+        owners = (repo / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
+        if "@anna" not in owners:
             bad.append("init: владелец не записан")
-        if "# Шаблон: title: x" not in (root / "project" / "settings.yaml").read_text(encoding="utf-8"):
+        if "# Шаблон: name: x" not in path.read_text(encoding="utf-8"):
             bad.append("init тронул комментарий")
-        args.owner = "не логин!"
-        if not init(root, args):
-            bad.append("плохой логин не пойман")
+        kept = path.read_bytes()
+        for field, value in (
+            ("owner", "не логин!"),
+            ("name", DEFAULT_NAME),
+            ("about", " "),
+        ):
+            wrong = argparse.Namespace(**{**vars(args), field: value})
+            if not init(root, wrong) or path.read_bytes() != kept:
+                bad.append(f"плохое значение --{field} не поймано или файл изменён")
+        path.write_text(settings.replace("own_names: []\n", ""), encoding="utf-8")
+        if not init(root, args) or DEFAULT_NAME not in path.read_text(encoding="utf-8"):
+            bad.append("настройки без строки own_names: нужен отказ без записи")
+        path.write_bytes(kept)
         left = status(root)
         if len(left) != 1 or "PROJECT.md:2" not in left[0]:
             bad.append(f"status после init: {left}")
@@ -205,19 +292,35 @@ def selftest() -> int:
         (repo / ".claude" / "a.md").write_text("чисто\n", encoding="utf-8")
         if check(root, [], False):
             bad.append(f"чистые файлы: {check(root, [], False)}")
-        (repo / ".claude" / "a.md").write_text("про СКЛАДЫ\nпорт 8010\nпорт 180102\nE:\\Dev\\x\nC:/Users/x/y\nC:/Program Files/Git/orders\n/e/Dev/x\n~/.claude\n", encoding="utf-8")
+        dirty = (
+            "про СКЛАДЫ\nпорт 8010\nпорт 180102\nE:\\Dev\\x\nC:/Users/x/y\n"
+            "C:/Program Files/Git/orders\n/e/Dev/x\n~/.claude\n"
+        )
+        (repo / ".claude" / "a.md").write_text(dirty, encoding="utf-8")
         got_found = "\n".join(check(root, [], False))
-        if got_found.count("«склад»") != 1 or got_found.count("«8010»") != 1 or got_found.count("абсолютный путь") != 3:
+        counts = [got_found.count(x) for x in ("«склад»", "«8010»", "абсолютный путь")]
+        if counts != [1, 1, 3]:
             bad.append(f"порча не поймана:\n{got_found}")
         vendor = repo / ".claude" / "skills" / "x" / "upstream"
         vendor.mkdir(parents=True)
         (vendor / "data.csv").write_text("C:/Users/x/y\nсклад\n", encoding="utf-8")
         if "upstream/data.csv" in "\n".join(check(root, [], False)):
             bad.append("сторонний файл скилла в upstream/ проверен, а не пропущен")
+        # шаблоны документов — общие файлы набора; md карты и код — проектное
+        (root / "templates" / "t.md").write_text("склад\n", encoding="utf-8")
+        (root / "md").mkdir()
+        (root / "md" / "d.md").write_text("склад\n", encoding="utf-8")
         (repo / "src").mkdir()
         (repo / "src" / "b.py").write_text("склад\n", encoding="utf-8")
-        if "src/b.py" in got_found or "src/b.py" not in "\n".join(check(root, [], True)):
-            bad.append("проектный файл: без --all не смотрится, с --all смотрится")
+        kit_only = "\n".join(check(root, [], False))
+        whole = "\n".join(check(root, [], True))
+        if "architecture/templates/t.md" not in kit_only:
+            bad.append("шаблон документа — общий файл: без --all должен смотреться")
+        for rel in ("src/b.py", "architecture/md/d.md"):
+            if rel in kit_only or rel not in whole:
+                bad.append(
+                    f"проектный файл {rel}: без --all не смотрится, с --all смотрится"
+                )
     for x in bad:
         print(f"ошибка самопроверки: {x}")
     if bad:
@@ -230,15 +333,16 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="kit.py", description="Набор для новых проектов (шапка файла — подробно).")
+    ap = argparse.ArgumentParser(
+        prog="kit.py", description="Набор для новых проектов (шапка файла — подробно)."
+    )
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--root", default=str(MAP), help="корень карты")
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("status")
     p_init = sub.add_parser("init")
-    for flag in ("--title", "--decider", "--to", "--status", "--owner"):
+    for flag in ("--name", "--about", "--decider", "--to", "--owner"):
         p_init.add_argument(flag, required=True)
-    p_init.add_argument("--timezone")
     p_init.add_argument("--names")
     p_check = sub.add_parser("check")
     p_check.add_argument("--names", default="")
@@ -259,10 +363,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ошибка: {line}", file=sys.stderr)
         if errors:
             return 2
-        print(f"записано: {root.name}/project/settings.yaml, .github/CODEOWNERS; дальше — python {root.name}/tools/kit.py status")
+        print(
+            f"записано: {root.name}/project/settings.yaml, .github/CODEOWNERS;"
+            f" дальше — {TOOL} status"
+        )
         return 0
     if a.cmd == "check":
-        found = check(root, [x.strip() for x in a.names.split(",") if x.strip()], a.all)
+        extra = [x.strip() for x in a.names.split(",") if x.strip()]
+        found = check(root, extra, a.all)
         for line in found:
             print(line)
         print(f"находок: {len(found)}")

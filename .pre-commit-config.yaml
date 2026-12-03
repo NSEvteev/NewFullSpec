@@ -96,14 +96,22 @@ repos:
         always_run: true
         stages: [commit-msg]
 
-  # Карта architecture: md из коммита — проверки файла и карты, свежесть зависящих страниц
+  # Карта architecture: документы из коммита проходят проверку карты, собранные страницы и оглавления свежи
   - repo: local
     hooks:
       - id: map-check-staged
-        name: Map check (architecture, staged md)
-        entry: python architecture/tools/build.py --check --staged
+        name: Map check (architecture, staged documents)
+        entry: python architecture/tools/check.py --staged
         language: system
-        files: ^architecture/.*\.md$
+        files: ^architecture/(md|project)/
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: map-build-fresh
+        name: Map pages are fresh (architecture)
+        entry: python architecture/tools/build.py --check
+        language: system
+        files: ^architecture/(md|html|project)/
         pass_filenames: false
         stages: [pre-commit]
 

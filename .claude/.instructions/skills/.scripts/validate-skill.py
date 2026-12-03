@@ -142,8 +142,8 @@ def check(text: str, folder: str, repo: Path) -> list[tuple[str, str]]:
             )
         for p in PATH_RE.findall(line):
             if (
-                not p.startswith("architecture/TOBE/") and not (repo / p).exists()
-            ):  # TOBE/ есть только у идущего изменения
+                not p.startswith("architecture/md/TOBE/") and not (repo / p).exists()
+            ):  # документы md/TOBE/ есть только у идущего изменения
                 errs.append(("S030", f"строка {no}: файла {p} нет"))
     return errs
 
