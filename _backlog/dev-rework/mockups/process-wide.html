@@ -164,7 +164,26 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .lanes span { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); padding: 0 var(--s-1); overflow-wrap: anywhere; font-size: 12.5px; font-stretch: 85%; font-weight: 600; line-height: 1.2; text-align: center; color: var(--ink); }
 .lanes span svg { color: var(--ink-2); }
 .lanes span.ext svg { color: var(--k-external); }
-.lanes-head .cap { align-self: end; }
+.lanes-head .cap { align-self: end; display: flex; align-items: center; gap: var(--s-4); }
+.mode { margin-left: auto; display: inline-flex; border: 1px solid var(--rule-2); border-radius: var(--r-field); overflow: hidden; }
+.mode button { border: 0; background: var(--sheet); padding: 3px var(--s-4); font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.mode button + button { border-left: 1px solid var(--rule-2); }
+.mode button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); font-weight: 500; }
+/* кратко: стрелка одной строкой — весь процесс одним взглядом; нажатие на строку раскрывает её шаги */
+.flow.brief .steps { display: none; }
+.flow.brief .row.open .steps { display: grid; grid-column: 1 / -1; }
+.flow.brief .arrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-5); align-items: baseline; padding: 6px 0 7px; cursor: pointer; }
+.flow.brief .arrow:hover h3 { text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 0.22em; }
+.flow.brief .arrow-h { flex-wrap: nowrap; }
+.flow.brief .arrow-h .kind, .flow.brief .how .dir { display: none; }
+.flow.brief .how { margin: 0; }
+.flow.brief .wire { top: 18px; }
+.flow.brief .row.open .arrow { padding-bottom: var(--s-5); }
+.flow.brief .stage-h h2 { margin-bottom: var(--s-2); }
+.related { margin-top: var(--s-7); max-width: 74ch; }
+.related h2 { margin: 0 0 var(--s-3); font-size: 1.27rem; font-weight: 600; }
+.related ul { margin: 0; padding-left: 1.2em; }
+.related li + li { margin-top: var(--s-2); }
 
 .stage { margin: 0; }
 .stage-h { display: grid; grid-template-columns: var(--score-w) minmax(0, 1fr); gap: var(--s-6); align-items: stretch; }
@@ -253,9 +272,9 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .dl dt { padding-top: 2px; }
 .dl dd { margin: 0; }
 /* из кода и собранное — не пишется руками */
-.auto { margin: 0; padding: var(--s-3) var(--s-5); border-top: 1px dashed var(--rule-2); background: var(--bg); font-size: 13px; color: var(--ink-2); }
-.auto + .auto { border-top-style: solid; border-top-color: var(--rule); }
-.auto .lbl { margin-right: var(--s-2); }
+.auto { margin: 0; padding: var(--s-3) var(--s-5); border-top: 1px dashed var(--rule-2); background: var(--wash); font-size: 13px; color: var(--ink); }
+.auto + .auto { border-top-style: solid; border-top-color: var(--rule-2); }
+.auto .lbl { margin-right: var(--s-2); color: var(--ink-2); font-weight: 600; }
 .auto .row2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); }
 .auto .row2 > span:not(.lbl):not(.mono) { flex: 1 1 14em; min-width: 0; }
 .auto .row2 + .row2 { margin-top: var(--s-2); }
@@ -386,7 +405,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
   <section class="flow" aria-label="Процесс по стрелкам">
     <div class="lanes-head">
       <div class="lanes" aria-hidden="true"><span><svg class="ic"><use href="#i-person"/></svg>покупатель</span><span><svg class="ic"><use href="#i-app"/></svg>web</span><span><svg class="ic"><use href="#i-service"/></svg>orders</span><span><svg class="ic"><use href="#i-service"/></svg>catalog</span><span><svg class="ic"><use href="#i-service"/></svg>stock</span><span class="ext"><svg class="ic"><use href="#i-external"/></svg>платёжный шлюз</span><span><svg class="ic"><use href="#i-service"/></svg>delivery</span><span class="ext"><svg class="ic"><use href="#i-external"/></svg>почтовый сервис</span></div>
-      <span class="lbl cap">Что передаётся · как · что делает каждый участник</span>
+      <div class="cap"><span class="lbl">Что передаётся · как · что делает каждый участник</span><span class="mode" role="group" aria-label="Сколько показывать"><button type="button" data-mode="brief" aria-pressed="false">кратко</button><button type="button" data-mode="full" aria-pressed="true">с шагами</button></span></div>
     </div>
 
     <section class="stage" id="checkout">
@@ -496,6 +515,14 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
         </article>
       </div>
     </section>
+    <section class="related" id="related">
+      <h2>Связанные процессы</h2>
+      <ul>
+        <li>короткий путь без каталога, склада и доставки — <a href="process.html">«Создание заказа»</a></li>
+        <li>цены, с которыми сверяется заказ, меняет <a href="#">«Обновление цен»</a></li>
+      </ul>
+    </section>
+
     <p class="flow-end">На странице — процесс, шаги пяти срезов и 11 документов справочника. Данные на макете — пример.</p>
   </section>
 
@@ -574,6 +601,22 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
     body.classList.add(side ? 'side' : 'stack');
   }
   place(); window.addEventListener('resize', place);
+  /* кратко / с шагами; в кратком виде нажатие на строку раскрывает её шаги */
+  document.querySelectorAll('.mode button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var brief = btn.getAttribute('data-mode') === 'brief';
+      flow.classList.toggle('brief', brief);
+      document.querySelectorAll('.mode button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === btn)); });
+      document.querySelectorAll('.row.open').forEach(function (r) { r.classList.remove('open'); });
+      place();
+    });
+  });
+  document.querySelectorAll('.row .arrow').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      if (!flow.classList.contains('brief') || e.target.closest('a, button')) return;
+      a.parentNode.classList.toggle('open');
+    });
+  });
   function block(id) { return document.getElementById(id); }
   function mark(id, on) {
     var b = block(id); if (b) b.classList.toggle('is-on', on);
