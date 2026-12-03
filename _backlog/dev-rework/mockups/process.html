@@ -45,10 +45,10 @@
   --top-h: 52px;
   --nav-w: 264px;
   --lanes: 4;
-  --lane-w: 76px;
+  --lane-w: clamp(66px, calc(34vw / var(--lanes)), 104px);
   color-scheme: light;
 }
-@media (min-width: 3000px) { :root { --nav-w: 300px; --lane-w: 88px; } }
+@media (min-width: 3000px) { :root { --nav-w: 300px; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { font-size: 15px; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--top-h) + 64px); }
@@ -152,14 +152,16 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .legend .st, .legend .sev { font-weight: 500; }
 
 /* ── две колонки под паспортом: процесс и справочник ── */
-.body { display: grid; grid-template-columns: minmax(0, clamp(840px, 33vw, 1080px)) minmax(0, 1fr); gap: var(--s-8); align-items: start; margin-top: var(--s-6); }
+.body { display: flex; flex-wrap: wrap; gap: var(--s-7) var(--s-8); align-items: flex-start; margin-top: var(--s-6); }
+/* справочник не поместился рядом — дорожки берут освободившуюся ширину */
+.body.stack { --lane-w: clamp(66px, calc((100vw - var(--nav-w) - 2 * var(--s-7) - var(--s-6) - 40rem) / var(--lanes)), 108px); }
 
 /* процесс по стрелкам; слева — поле схемы */
-.flow { min-width: 0; --score-w: calc(var(--lanes) * var(--lane-w)); }
+.flow { min-width: 0; --score-w: calc(var(--lanes) * var(--lane-w)); flex: 1 1 calc(var(--score-w) + var(--s-6) + 34rem); max-width: calc(var(--score-w) + var(--s-6) + 74ch); }
 .lanes-head { position: sticky; top: var(--top-h); z-index: 10; display: grid; grid-template-columns: var(--score-w) minmax(0, 1fr); gap: var(--s-6);
   background: var(--bg); border-bottom: 1px solid var(--rule-2); padding: var(--s-4) 0 var(--s-3); }
 .lanes { display: grid; grid-template-columns: repeat(var(--lanes), var(--lane-w)); }
-.lanes span { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); font-size: 12.5px; font-stretch: 85%; font-weight: 600; line-height: 1.2; text-align: center; color: var(--ink); }
+.lanes span { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); padding: 0 var(--s-1); overflow-wrap: anywhere; font-size: 12.5px; font-stretch: 85%; font-weight: 600; line-height: 1.2; text-align: center; color: var(--ink); }
 .lanes span svg { color: var(--ink-2); }
 .lanes span.ext svg { color: var(--k-external); }
 .lanes-head .cap { align-self: end; }
@@ -223,9 +225,10 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .flow-end { margin: var(--s-6) 0 0; padding-top: var(--s-4); border-top: 1px solid var(--ink); font-size: 13px; color: var(--ink-3); max-width: none; }
 
 /* ── справочник процесса: блоки документов, у каждого типа своя вёрстка ── */
-.ref { position: sticky; top: calc(var(--top-h) + var(--s-4)); max-height: calc(100vh - var(--top-h) - var(--s-5)); overflow: auto; min-width: 0; padding-right: var(--s-2); }
-.ref-h { display: flex; align-items: baseline; gap: var(--s-4); padding: 0 0 var(--s-3); }
-.ref-h h2 { margin: 0; font-size: 1.27rem; font-weight: 600; }
+.ref { flex: 1 1 30rem; min-width: 0; }
+.body.side .ref { position: sticky; top: calc(var(--top-h) + var(--s-4)); max-height: calc(100vh - var(--top-h) - var(--s-5)); overflow: auto; padding-right: var(--s-2); }
+.ref-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4); padding: 0 0 var(--s-3); }
+.ref-h h2 { margin: 0; font-size: 1.27rem; font-weight: 600; white-space: nowrap; }
 .ref-h span { font-size: 13px; color: var(--ink-3); }
 .blocks { columns: 500px; column-gap: var(--s-6); }
 .blk { break-inside: avoid; margin: 0 0 var(--s-6); background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-sheet); scroll-margin-top: var(--s-4); }
@@ -273,11 +276,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 .states { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
 .states li { padding: 1px var(--s-3); border: 1px solid var(--rule-2); border-radius: var(--r-field); }
 
-@media (max-width: 1700px) {
-  .body { grid-template-columns: minmax(0, 1fr); }
-  .ref { position: static; max-height: none; overflow: visible; }
-  .facts { grid-template-columns: 1fr 1fr; }
-}
+@media (max-width: 1700px) { .facts { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -299,15 +298,16 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
   <symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8.5 3.2 3.2L13 4.8"/></symbol>
   <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></symbol>
   <symbol id="i-pkg" viewBox="0 0 16 16"><rect x="2.5" y="4.5" width="11" height="9" rx="1"/><path d="M2.5 7.5h11M6.5 4.5v-2h3v2"/></symbol>
+  <symbol id="i-change" viewBox="0 0 16 16"><path d="M3 5.5h8.5M9 3l2.5 2.5L9 8M13 10.5H4.5M7 8l-2.5 2.5L7 13"/></symbol>
 </svg>
 
 <header class="top">
-  <a class="brand" href="#"><span class="mark"><svg class="ic"><use href="#i-map"/></svg></span>Магазин · карта</a>
+  <a class="brand" href="index.html"><span class="mark"><svg class="ic"><use href="#i-map"/></svg></span>Магазин · карта</a>
   <nav class="crumbs" aria-label="Где мы">
-    <a href="#">Система</a><span class="sep">/</span><a href="#">Процессы</a><span class="sep">/</span><a href="#">Заказы</a><span class="sep">/</span><b>Создание заказа</b>
+    <a href="index.html">Система</a><span class="sep">/</span><a href="index.html#processes">Процессы</a><span class="sep">/</span><a href="index.html#processes">Заказы</a><span class="sep">/</span><b>Создание заказа</b>
   </nav>
   <div class="world" role="group" aria-label="Какую карту показывать">
-    <span aria-current="true">как есть</span><span class="off" title="Изменения сейчас нет">как будет</span>
+    <span aria-current="true">как есть</span><a href="change.html">как будет</a>
   </div>
   <label class="find"><span class="sr">Поиск по карте</span>
     <svg class="ic"><use href="#i-search"/></svg>
@@ -320,28 +320,32 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 
 <nav class="nav" aria-label="Оглавление карты">
   <h2>Система</h2>
-  <ul>
-    <li><a href="#"><svg class="ic"><use href="#i-map"/></svg>Доска системы</a></li>
-  </ul>
+  <ul><li><a href="index.html"><svg class="ic"><use href="#i-map"/></svg>Доска системы</a></li></ul>
   <h2>Процессы</h2>
   <div class="grp">Заказы</div>
   <ul>
-    <li><a href="#" aria-current="page"><svg class="ic"><use href="#i-process"/></svg>Создание заказа<span class="n">6</span></a>
+    <li><a href="process.html" aria-current="page"><svg class="ic"><use href="#i-process"/></svg>Создание заказа<span class="n">6</span></a>
       <ul class="sub">
         <li><a href="#checkout" aria-current="true"><span class="num">1</span>Оформить заказ</a></li>
         <li><a href="#pay"><span class="num">2</span>Оплатить</a></li>
       </ul>
     </li>
+    <li><a href="process-wide.html"><svg class="ic"><use href="#i-process"/></svg>Заказ с резервом и доставкой<span class="n">12</span></a></li>
   </ul>
+  <div class="grp">Каталог</div>
+  <ul><li><a href="#"><svg class="ic"><use href="#i-process"/></svg>Обновление цен<span class="n">4</span></a></li></ul>
   <h2>Сервисы</h2>
   <ul>
-    <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>orders<span class="n">9</span></a></li>
+    <li><a href="service.html"><svg class="ic"><use href="#i-service"/></svg>orders<span class="n">14</span></a></li>
     <li><a href="#"><svg class="ic"><use href="#i-app"/></svg>web<span class="n">6</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>catalog<span class="n">7</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>stock<span class="n">5</span></a></li>
+    <li><a href="#"><svg class="ic"><use href="#i-service"/></svg>delivery<span class="n">6</span></a></li>
   </ul>
   <h2>Пакеты</h2>
-  <ul>
-    <li><a href="#"><svg class="ic"><use href="#i-pkg"/></svg>shared-money<span class="n">4</span></a></li>
-  </ul>
+  <ul><li><a href="#"><svg class="ic"><use href="#i-pkg"/></svg>shared-money<span class="n">4</span></a></li></ul>
+  <h2>Идёт изменение</h2>
+  <ul><li><a href="change.html"><svg class="ic"><use href="#i-change"/></svg>Оплата с повтором</a></li></ul>
   <p class="foot">Числа — сколько документов у сервиса и сколько стрелок у процесса. Оглавление собирается само.</p>
 </nav>
 
@@ -361,7 +365,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
       <div><dt class="lbl">Участники</dt><dd><ul class="who">
         <li><svg class="ic"><use href="#i-person"/></svg>покупатель</li>
         <li><svg class="ic"><use href="#i-app"/></svg><a href="#">web</a></li>
-        <li><svg class="ic"><use href="#i-service"/></svg><a href="#">orders</a></li>
+        <li><svg class="ic"><use href="#i-service"/></svg><a href="service.html">orders</a></li>
         <li class="ext"><svg class="ic"><use href="#i-external"/></svg>платёжный шлюз</li>
       </ul></dd></div>
     </dl>
@@ -604,7 +608,13 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
 <script>
 /* Макет: ключ в тексте подсвечивает свой блок справочника и подводит его в поле зрения; кнопка копирует адрес md. */
 (function () {
-  var ref = document.querySelector('.ref');
+  var ref = document.querySelector('.ref'), flow = document.querySelector('.flow'), body = document.querySelector('.body');
+  function place() {
+    body.classList.remove('side', 'stack');
+    var side = ref.offsetTop < flow.offsetTop + 8;
+    body.classList.add(side ? 'side' : 'stack');
+  }
+  place(); window.addEventListener('resize', place);
   function block(id) { return document.getElementById(id); }
   function mark(id, on) {
     var b = block(id); if (b) b.classList.toggle('is-on', on);
@@ -621,7 +631,7 @@ code, .mono { font-family: var(--mono); font-size: 0.9em; }
       if (pinned) mark(pinned, false);
       pinned = id; mark(id, true);
       var b = block(id); if (!b) return;
-      if (getComputedStyle(ref).position === 'sticky') { ref.scrollTo({ top: b.getBoundingClientRect().top - ref.getBoundingClientRect().top + ref.scrollTop - 44 }); }
+      if (body.classList.contains('side')) { ref.scrollTo({ top: b.getBoundingClientRect().top - ref.getBoundingClientRect().top + ref.scrollTop - 44 }); }
       else { b.scrollIntoView({ block: 'center' }); }
     }
     k.addEventListener('click', go);
