@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пользователи — админка (макет)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Значения — из _backlog/_shared/design/admin.md. Имена цветов — как в дизайн-системе; у шкал имён там нет,
+   они названы здесь по роли. Макет статичный: движения нет, его ведёт /animation. */
+:root {
+  /* Палитра */
+  --color-primary: #0d9488;
+  --color-on-primary: #000000;
+  --color-primary-text: #0f766e;
+  --color-background: #f0fdfa;
+  --color-foreground: #134e4a;
+  --color-card: #ffffff;
+  --color-muted-foreground: #475569;
+  --color-muted: #e8f1f4;
+  --color-border: #99f6e4;
+  --color-row-line: #e2e8f0;
+  --color-destructive: #dc2626;
+  --color-on-destructive: #ffffff;
+  --color-ring: #0d9488;
+  /* Цвета состояний: метка суперадмина — основной 12 %, строка подтверждения — проблема 8 % */
+  --color-superadmin-fill: color-mix(in srgb, var(--color-primary) 12%, var(--color-card));
+  --color-confirm-fill: color-mix(in srgb, var(--color-destructive) 8%, var(--color-card));
+  --color-selection: color-mix(in srgb, var(--color-primary) 24%, var(--color-card));
+
+  /* Шрифты и шкала */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 24px;
+  --line-height: 1.5;
+  --line-height-none: 1;
+
+  /* Отступы, радиусы, плотность */
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 8px;
+  --space-lg: 12px;
+  --space-xl: 16px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --page-gutter: var(--space-2xl);
+  --radius-control: 8px;
+  --radius-block: 12px;
+  --border-width: 1px;
+  --active-line: 2px;
+  --ring-width: 2px;
+  --ring-offset: 2px;
+  --row-height: 40px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --opacity-disabled: 0.5;
+  --opacity-stale: 0.5;
+  --control-square: var(--space-3xl);
+
+  /* Раскладка таблицы пользователей: доли ширины колонок */
+  --col-name: 34%;
+  --col-id: 18%;
+  --col-date: 18%;
+  --col-action: 12%;
+  --table-min-width: 1120px;
+  --field-width: 320px;
+  --skeleton-count-width: 9ch;
+  --skeleton-line: var(--space-lg);
+
+  /* Панель макета — не часть продукта */
+  --mock-font: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  --mock-reserve: 168px;
+  --mock-label-width: 7ch;
+  --mock-layer: 10;
+  --tip-layer: 5;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height);
+  color: var(--color-foreground);
+  background: var(--color-background);
+  padding-bottom: var(--mock-reserve);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--color-selection); color: var(--color-foreground); }
+:focus-visible { outline: var(--ring-width) solid var(--color-ring); outline-offset: var(--ring-offset); }
+button, input { font: inherit; color: inherit; }
+.sr-only {
+  position: absolute; width: var(--border-width); height: var(--border-width);
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.sprite { position: absolute; width: 0; height: 0; }
+.icon {
+  width: var(--icon-sm); height: var(--icon-sm); flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.icon--md { width: var(--icon-md); height: var(--icon-md); }
+
+/* ---------- Шапка админки ---------- */
+.app-header {
+  display: flex; align-items: stretch; justify-content: space-between; gap: var(--space-2xl);
+  padding: 0 var(--page-gutter);
+  background: var(--color-card);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.app-header__left, .app-header__right { display: flex; align-items: center; gap: var(--space-2xl); min-width: 0; }
+.app-header__right { gap: var(--space-lg); }
+.brand { font-weight: var(--font-weight-semibold); white-space: nowrap; }
+.nav { display: flex; align-self: stretch; gap: var(--space-2xl); }
+.nav a {
+  display: flex; align-items: center;
+  padding: var(--space-xl) 0 calc(var(--space-xl) - var(--active-line));
+  border-bottom: var(--active-line) solid transparent;
+  color: var(--color-muted-foreground); text-decoration: none; font-weight: var(--font-weight-medium);
+}
+.nav a:hover { color: var(--color-foreground); }
+.nav a[aria-current="page"] { color: var(--color-primary-text); border-bottom-color: var(--color-primary); }
+.app-header[data-state="admin"] .nav-admins { display: none; }
+.who { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); white-space: nowrap; }
+.role-text { font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
+.app-header[data-state="superadmin"] .role-text,
+.app-header[data-state="admin"] .role-badge { display: none; }
+
+.role-badge {
+  display: inline-flex; align-items: center; gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-control);
+  background: var(--color-superadmin-fill);
+  color: var(--color-primary-text);
+  font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); white-space: nowrap;
+}
+
+/* ---------- Кнопки и поля ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  padding: var(--space-md) var(--space-xl);
+  border: var(--border-width) solid transparent; border-radius: var(--radius-control);
+  background: none; font-weight: var(--font-weight-semibold); line-height: var(--line-height);
+  cursor: pointer; white-space: nowrap;
+}
+.btn--sm { padding: var(--space-sm) var(--space-lg); font-size: var(--font-size-sm); }
+.btn--secondary { border-color: var(--color-primary); color: var(--color-primary-text); }
+.btn--secondary:hover { background: var(--color-muted); }
+.btn--blocked {
+  border-color: var(--color-muted-foreground); color: var(--color-muted-foreground);
+  font-weight: var(--font-weight-medium);
+  opacity: var(--opacity-disabled); cursor: not-allowed;
+}
+.btn--icon { width: var(--control-square); height: var(--control-square); padding: 0; }
+.btn--icon[aria-disabled="true"] {
+  border-color: var(--color-muted-foreground); color: var(--color-muted-foreground);
+  opacity: var(--opacity-disabled); cursor: not-allowed;
+}
+.btn--icon[aria-disabled="true"]:hover { background: none; }
+
+.field { display: grid; gap: var(--space-sm); justify-items: start; }
+.field label { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.input {
+  width: var(--field-width); max-width: 100%;
+  padding: var(--space-md) var(--space-lg);
+  border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control);
+  background: var(--color-card); font-variant-numeric: tabular-nums;
+}
+.input:focus-visible { border-color: var(--color-ring); }
+.input-wrap { position: relative; display: inline-flex; align-items: center; max-width: 100%; }
+.input-wrap__icon { position: absolute; left: var(--space-lg); color: var(--color-muted-foreground); pointer-events: none; }
+.input--search { padding-left: calc(var(--space-lg) + var(--icon-sm) + var(--space-md)); }
+.input[aria-invalid="true"] { border-color: var(--color-destructive); }
+.input[aria-invalid="true"]:focus-visible { outline-color: var(--color-destructive); }
+.field-error {
+  display: none; align-items: center; gap: var(--space-sm); margin: 0;
+  font-size: var(--font-size-sm); color: var(--color-destructive);
+}
+
+/* ---------- Экран ---------- */
+main { padding: var(--space-2xl) var(--page-gutter) 0; }
+h1 { margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-height); }
+
+/* Число пользователей: 18px в строке с подписью, не плитка */
+.count {
+  display: flex; align-items: baseline; gap: var(--space-md);
+  margin: var(--space-sm) 0 0; min-height: calc(var(--font-size-lg) * var(--line-height));
+}
+.count__label { color: var(--color-muted-foreground); }
+.count__value { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+.count__skeleton {
+  display: none; align-self: center;
+  width: var(--skeleton-count-width); height: var(--font-size-lg);
+  border-radius: var(--radius-control); background: var(--color-muted);
+}
+.count[data-state="loading"] .count__value { display: none; }
+.count[data-state="loading"] .count__skeleton { display: block; }
+
+.users { margin-top: var(--space-2xl); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+.users[data-state="invalid"] .field-error { display: flex; }
+.search-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); max-width: 100%; }
+#search-reset { display: none; }
+.users[data-state="found"] #search-reset { display: inline-flex; }
+.users[data-state="refetching"] #rows { opacity: var(--opacity-stale); }
+
+/* Таблица */
+.table-card {
+  background: var(--color-card);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-block);
+}
+.users[data-state="failed"] .table-card { border-color: var(--color-destructive); }
+.table-scroll { position: relative; overflow-x: auto; border-radius: var(--radius-block); }
+table {
+  width: 100%; min-width: var(--table-min-width);
+  border-collapse: collapse; table-layout: fixed;
+  font-size: var(--font-size-sm);
+}
+col.c-name { width: var(--col-name); }
+col.c-id { width: var(--col-id); }
+col.c-date { width: var(--col-date); }
+col.c-action { width: var(--col-action); }
+th, td {
+  height: var(--row-height);
+  padding: 0 var(--space-xl);
+  text-align: left; vertical-align: middle;
+}
+thead th {
+  background: var(--color-muted); color: var(--color-muted-foreground);
+  font-weight: var(--font-weight-medium); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+tbody tr + tr td { border-top: var(--border-width) solid var(--color-row-line); }
+tbody tr[data-row]:hover td { background: var(--color-muted); }
+.cell-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--font-weight-medium); }
+.cell-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cell-action { text-align: right; overflow: visible; }
+
+/* Неактивная «Заблокировать» и подсказка «появится позже» — при наведении и при фокусе */
+.tip-wrap { position: relative; display: inline-block; }
+.tip {
+  display: none; position: absolute; right: calc(100% + var(--space-md)); top: 50%; translate: 0 -50%;
+  z-index: var(--tip-layer);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-control);
+  background: var(--color-foreground); color: var(--color-card);
+  font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); white-space: nowrap;
+}
+.btn--blocked:hover + .tip,
+.btn--blocked:focus + .tip { display: block; }
+.tip-wrap[data-tip-hidden] .tip { display: none; }
+
+/* Строки-заглушки */
+.skel { display: block; height: var(--skeleton-line); border-radius: var(--radius-control); background: var(--color-muted); }
+.skel--name { width: 60%; }
+.skel--id { width: 70%; }
+.skel--date { width: 75%; }
+.skel--action { width: 80%; margin-left: auto; }
+
+/* Сообщение в теле таблицы: пусто, не найден, не загрузился */
+.table-msg td { height: auto; padding: var(--space-2xl) var(--space-xl); font-size: var(--font-size-md); }
+.msg { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
+.msg__text { color: var(--color-muted-foreground); }
+.msg .btn { margin-left: var(--space-md); }
+.msg--problem .icon { color: var(--color-destructive); }
+.msg--problem .msg__text { color: var(--color-foreground); }
+.msg--quiet .icon { color: var(--color-muted-foreground); }
+
+/* Страницы списка */
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-md); }
+.pager__text { font-size: var(--font-size-sm); color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; margin-right: var(--space-sm); }
+.users:not([data-state="page"]):not([data-state="invalid"]):not([data-state="loading"]) .pager { display: none; }
+.users[data-state="loading"] .pager { visibility: hidden; }
+
+/* ---------- Панель макета: не часть продукта ---------- */
+.mock-panel {
+  position: fixed; left: var(--space-xl); bottom: var(--space-xl); z-index: var(--mock-layer);
+  display: grid; gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  border: var(--border-width) dashed var(--color-muted-foreground);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  font-family: var(--mock-font); font-size: var(--font-size-xs); line-height: var(--line-height);
+  color: var(--color-muted-foreground);
+}
+.mock-panel__head { display: flex; justify-content: space-between; gap: var(--space-xl); }
+.mock-panel p { margin: 0; }
+.mock-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); }
+.mock-row__name { min-width: var(--mock-label-width); }
+.mock-panel button {
+  font-family: var(--mock-font); font-size: var(--font-size-xs);
+  padding: 0 var(--space-md);
+  border: var(--border-width) dashed var(--color-muted-foreground); border-radius: var(--radius-control);
+  background: var(--color-card); color: var(--color-muted-foreground); cursor: pointer;
+}
+.mock-panel button[aria-pressed="true"] { border-style: solid; color: var(--color-foreground); background: var(--color-muted); }
+.mock-panel[data-collapsed] .mock-row { display: none; }
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-search-x" viewBox="0 0 24 24"><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
+<header class="app-header" data-state="superadmin">
+  <div class="app-header__left">
+    <span class="brand">Название проекта</span>
+    <nav class="nav">
+      <a href="admin-users.html" aria-current="page" data-keep-role>Пользователи</a>
+      <a href="admin-admins.html" class="nav-admins">Админы</a>
+    </nav>
+  </div>
+  <div class="app-header__right">
+    <span class="who" id="who">Мария Соколова</span>
+    <span class="role-badge"><svg class="icon"><use href="#i-crown"/></svg>Суперадмин</span>
+    <span class="role-text">Админ</span>
+    <button type="button" class="btn btn--secondary btn--sm">Выйти</button>
+  </div>
+</header>
+
+<main>
+  <h1 id="screen-title">Пользователи</h1>
+  <p class="count" id="count" data-state="number">
+    <span class="count__label">Пользователей:</span>
+    <span class="count__value" id="count-value">1&nbsp;024&nbsp;017</span>
+    <span class="count__skeleton" aria-hidden="true"></span>
+  </p>
+
+  <section class="users" id="users" data-state="page" aria-labelledby="screen-title">
+    <form class="field" id="search" role="search" novalidate>
+      <label for="search-id">Идентификатор Telegram</label>
+      <span class="search-row"><span class="input-wrap"><svg class="icon input-wrap__icon" aria-hidden="true"><use href="#i-search"/></svg><input class="input input--search" id="search-id" name="id" inputmode="numeric" autocomplete="off" aria-describedby="search-error"></span><button type="submit" class="btn btn--secondary" id="search-go">Найти</button><button type="button" class="btn btn--secondary" id="search-reset">Сбросить поиск</button></span>
+      <p class="field-error" id="search-error" aria-live="polite"><svg class="icon"><use href="#i-circle-alert"/></svg><span>Идентификатор — только цифры</span></p>
+    </form>
+
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <colgroup><col class="c-name"><col class="c-id"><col class="c-date"><col class="c-date"><col class="c-action"></colgroup>
+          <thead>
+            <tr><th scope="col">Имя</th><th scope="col">Идентификатор Telegram</th><th scope="col">Дата регистрации</th><th scope="col">Последний вход</th><th scope="col"><span class="sr-only">Заблокировать</span></th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="sr-only" id="status" aria-live="polite"></p>
+
+    <div class="pager">
+      <span class="pager__text" id="pager-text">Страница 3 из 20&nbsp;481</span>
+      <button type="button" class="btn btn--secondary btn--icon" id="prev" aria-label="Назад"><svg class="icon"><use href="#i-chevron-left"/></svg></button>
+      <button type="button" class="btn btn--secondary btn--icon" id="next" aria-label="Вперёд"><svg class="icon"><use href="#i-chevron-right"/></svg></button>
+    </div>
+  </section>
+</main>
+
+<aside class="mock-panel" id="mock" aria-label="Панель макета">
+  <div class="mock-panel__head"><p>Макет · состояние:</p><button type="button" id="mock-toggle">свернуть</button></div>
+  <div class="mock-row"><span class="mock-row__name">шапка</span>
+    <button type="button" data-set="role=superadmin">Суперадмин</button>
+    <button type="button" data-set="role=admin">Админ</button>
+  </div>
+  <div class="mock-row"><span class="mock-row__name">число</span>
+    <button type="button" data-set="count=loading">загружается</button>
+    <button type="button" data-set="count=number">число</button>
+  </div>
+  <div class="mock-row"><span class="mock-row__name">список</span>
+    <button type="button" data-set="list=loading">загружается</button>
+    <button type="button" data-set="list=page">страница</button>
+    <button type="button" data-set="list=empty">пусто</button>
+    <button type="button" data-set="list=failed">не загрузился</button>
+    <button type="button" data-set="list=refetching">смена страницы</button>
+  </div>
+  <div class="mock-row"><span class="mock-row__name">поиск</span>
+    <button type="button" data-set="list=found">найден</button>
+    <button type="button" data-set="list=not-found">не найден</button>
+    <button type="button" data-set="list=invalid">не число</button>
+  </div>
+</aside>
+
+<script>
+/* Данные макета: правдоподобные, детерминированные. Всего — 1 024 017 пользователей (число решающего), 50 на странице. */
+const NBSP = " ";
+const TOTAL = 1024017;
+const PER_PAGE = 50;
+const PAGES = Math.ceil(TOTAL / PER_PAGE);
+const NOW = new Date(2026, 11, 4, 15, 32);
+const MONTHS = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+const NAMES = [
+  "Анна Ковалёва", "Dmitry Petrov", "Сергей", "Olga K.", "Тимур Хасанов", "Екатерина Морозова", "John Miller",
+  "Мария", "Leila Nazarova", "Игорь Васильев", "Ксюша 🌸", "Pavel Smirnov", "Наталья Белоусова", "Ahmed Al-Farsi",
+  "Виктор", "Lena", "Артём Гончаренко", "Sophie Laurent", "Руслан Ибрагимов", "Max", "Дарья Лебедева", "Chen Wei",
+  "Олег Кузнецов", "Ирина", "Michael O'Connor", "Глеб Соловьёв", "Yulia Zaitseva", "Арсений", "Nikita", "Вера Полякова",
+  "Aleksandr", "Эльвира Галиева", "Tom", "Станислав Ермаков", "María José", "Алина 💫", "Константин Фёдоров", "Kate"
+];
+const LONG = {
+  1: "Александра Владиславовна Преображенская-Волконская-Тимирязевская",
+  17: "Maximilian Alexander Konstantin von Hohenzollern-Sigmaringen III"
+};
+
+function rand(seed) {             // простой детерминированный генератор
+  let x = (seed * 2654435761) >>> 0;
+  x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13;
+  return (x >>> 0) / 4294967296;
+}
+function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP); }
+function fmtDate(d) {
+  const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${hh}:${mm}`;
+}
+function userAt(g) {               // g — место в списке, 0 — самый свежий
+  const r1 = rand(g + 11), r2 = rand(g + 97), r3 = rand(g + 313);
+  const reg = new Date(NOW.getTime() - (g * 9 + Math.floor(r1 * 7)) * 60000);
+  const id = r2 < 0.18 ? 100000000 + Math.floor(r3 * 899999999) : 5000000000 + Math.floor(r3 * 3999999999);
+  const local = g % PER_PAGE;
+  const name = LONG[local] && g < 3 * PER_PAGE && g >= 2 * PER_PAGE ? LONG[local] : NAMES[Math.floor(rand(g + 7) * NAMES.length)];
+  const span = NOW.getTime() - reg.getTime();
+  const last = r1 < 0.35 ? reg : new Date(reg.getTime() + Math.floor(rand(g + 501) * span / 60000) * 60000);
+  return { name, id: String(id), reg: fmtDate(reg), last: fmtDate(last) };
+}
+
+const $ = (id) => document.getElementById(id);
+const rows = $("rows"), users = $("users"), header = document.querySelector(".app-header");
+const searchInput = $("search-id");
+let page = 3;
+let tipSeq = 0;
+
+function rowHtml(u) {
+  const tip = "tip-" + (++tipSeq);
+  return `<tr data-row>
+    <td class="cell-name" title="${u.name}">${u.name}</td>
+    <td class="cell-num">${u.id}</td>
+    <td class="cell-num">${u.reg}</td>
+    <td class="cell-num">${u.last}</td>
+    <td class="cell-action"><span class="tip-wrap"><button type="button" class="btn btn--sm btn--blocked" data-state="disabled" aria-disabled="true" aria-describedby="${tip}">Заблокировать</button><span class="tip" role="tooltip" id="${tip}">появится позже</span></span></td>
+  </tr>`;
+}
+function msgHtml(kind, icon, text, button) {
+  return `<tr class="table-msg"><td colspan="5"><div class="msg msg--${kind}">
+    <svg class="icon icon--md"><use href="#i-${icon}"/></svg><span class="msg__text">${text}</span>${button || ""}
+  </div></td></tr>`;
+}
+function pageRows(p) {
+  const out = [];
+  for (let i = 0; i < PER_PAGE; i++) out.push(rowHtml(userAt((p - 1) * PER_PAGE + i)));
+  return out.join("");
+}
+function renderPager() {
+  $("pager-text").textContent = `Страница ${fmtNum(page)} из ${fmtNum(PAGES)}`;
+  $("prev").setAttribute("aria-disabled", String(page === 1));
+  $("next").setAttribute("aria-disabled", String(page === PAGES));
+}
+
+const FOUND = userAt(2 * PER_PAGE + 6);   // кого «находит» поиск в макете
+const KNOWN = new Map([[FOUND.id, FOUND]]);
+
+function setList(state, query) {
+  users.dataset.state = state;
+  searchInput.removeAttribute("aria-invalid");
+  if (state === "refetching") rows.setAttribute("aria-busy", "true");
+  if (state === "loading") {
+    const sk = `<tr><td><span class="skel skel--name"></span></td><td><span class="skel skel--id"></span></td><td><span class="skel skel--date"></span></td><td><span class="skel skel--date"></span></td><td><span class="skel skel--action"></span></td></tr>`;
+    rows.innerHTML = sk.repeat(PER_PAGE);
+    rows.setAttribute("aria-busy", "true");
+  } else if (state !== "refetching") {
+    rows.removeAttribute("aria-busy");
+  }
+  if (state === "page") { rows.innerHTML = pageRows(page); searchInput.value = ""; }
+  if (state === "invalid") {
+    rows.innerHTML = pageRows(page);
+    searchInput.value = query || "12ab34";
+    searchInput.setAttribute("aria-invalid", "true");
+  }
+  if (state === "empty") {
+    rows.innerHTML = msgHtml("quiet", "users", "Пользователей пока нет");
+    searchInput.value = "";
+  }
+  if (state === "failed") {
+    rows.innerHTML = msgHtml("problem", "circle-alert", "Список не загрузился: сервис регистрации не ответил.",
+      `<button type="button" class="btn btn--secondary btn--sm" data-act="retry">Повторить</button>`);
+  }
+  if (state === "found") {
+    const u = KNOWN.get(query) || FOUND;
+    searchInput.value = u.id;
+    rows.innerHTML = rowHtml(u);
+  }
+  if (state === "not-found") {
+    const id = query || "123456789";
+    searchInput.value = id;
+    rows.innerHTML = msgHtml("quiet", "search-x", `Пользователь ${id} не найден`,
+      `<button type="button" class="btn btn--secondary btn--sm" data-act="reset">Сбросить поиск</button>`);
+  }
+  const said = { empty: "Пользователей пока нет", failed: "Список не загрузился: сервис регистрации не ответил.",
+    "not-found": `Пользователь ${searchInput.value} не найден` };
+  $("status").textContent = said[state] || "";
+  setCount($("count").dataset.state);
+  renderPager();
+  syncPanel();
+}
+
+function setCount(state) {
+  const el = $("count");
+  el.dataset.state = state;
+  $("count-value").textContent = fmtNum(users.dataset.state === "empty" ? 0 : TOTAL);
+  el.setAttribute("aria-busy", String(state === "loading"));
+  syncPanel();
+}
+
+function setRole(role) {
+  header.dataset.state = role;
+  $("who").textContent = role === "admin" ? "Илья Орлов" : "Мария Соколова";
+  document.querySelectorAll("[data-keep-role]").forEach((a) => {
+    a.href = "admin-users.html" + (role === "admin" ? "?role=admin" : "");
+  });
+  syncPanel();
+}
+
+function syncPanel() {
+  const now = { role: header.dataset.state, count: $("count").dataset.state, list: users.dataset.state };
+  document.querySelectorAll("[data-set]").forEach((b) => {
+    const [k, v] = b.dataset.set.split("=");
+    b.setAttribute("aria-pressed", String(now[k] === v));
+  });
+}
+
+/* Поиск: Enter в поле. Пусто — весь список; не цифры — ошибка под полем; цифры — найден или не найден. */
+$("search").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = searchInput.value.trim();
+  if (!q) return setList("page");
+  if (!/^\d+$/.test(q)) return setList("invalid", q);
+  const onPage = [...Array(PER_PAGE).keys()].map((i) => userAt((page - 1) * PER_PAGE + i)).find((u) => u.id === q);
+  if (onPage) KNOWN.set(q, onPage);
+  setList(KNOWN.has(q) ? "found" : "not-found", q);
+});
+/* Поле очищено (стёрто или Esc) — снова весь список; правка после ошибки снимает ошибку */
+searchInput.addEventListener("input", () => {
+  const st = users.dataset.state;
+  if (!searchInput.value && ["found", "not-found", "invalid"].includes(st)) { setList("page"); return; }
+  if (st === "invalid") { users.dataset.state = "page"; searchInput.removeAttribute("aria-invalid"); syncPanel(); }
+});
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && searchInput.value) { searchInput.value = ""; searchInput.dispatchEvent(new Event("input")); }
+});
+rows.addEventListener("click", (e) => {
+  const act = e.target.closest("[data-act]");
+  if (!act) return;
+  if (act.dataset.act === "retry") setList("page");
+  if (act.dataset.act === "reset") { setList("page"); searchInput.focus(); }
+});
+/* Неактивная кнопка ничего не делает; Esc прячет подсказку, пока фокус или курсор на месте */
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const wrap = document.activeElement && document.activeElement.closest(".tip-wrap");
+  document.querySelectorAll(".tip-wrap:hover").forEach((w) => w.setAttribute("data-tip-hidden", ""));
+  if (wrap) wrap.setAttribute("data-tip-hidden", "");
+});
+document.addEventListener("focusout", (e) => { const w = e.target.closest && e.target.closest(".tip-wrap"); if (w) w.removeAttribute("data-tip-hidden"); });
+document.addEventListener("mouseout", (e) => { const w = e.target.closest && e.target.closest(".tip-wrap"); if (w && !w.contains(e.relatedTarget)) w.removeAttribute("data-tip-hidden"); });
+
+/* Смена страницы: прежние строки остаются приглушёнными, пока «грузится» новая; заглушки — только при первой загрузке */
+const REFETCH_MS = 600; // задержка ответа в макете — пример
+function turn(step) {
+  const to = page + step;
+  if (to < 1 || to > PAGES || users.dataset.state === "refetching") return;
+  setList("refetching");
+  setTimeout(() => { page = to; setList("page"); }, REFETCH_MS);
+}
+$("prev").addEventListener("click", () => turn(-1));
+$("next").addEventListener("click", () => turn(1));
+$("search-reset").addEventListener("click", () => { setList("page"); searchInput.focus(); });
+
+/* Панель макета и параметры адреса: ?role=admin&count=loading&list=empty
+   то же одним параметром (для снимков из Windows, где & режет адрес): ?set=role:admin/count:loading */
+const SETTERS = { role: setRole, count: setCount, list: (v) => setList(v) };
+document.querySelectorAll("[data-set]").forEach((b) => b.addEventListener("click", () => {
+  const [k, v] = b.dataset.set.split("=");
+  SETTERS[k](v);
+}));
+$("mock-toggle").addEventListener("click", () => {
+  const p = $("mock"), c = p.toggleAttribute("data-collapsed");
+  $("mock-toggle").textContent = c ? "развернуть" : "свернуть";
+});
+
+const params = new URLSearchParams(location.search);
+(params.get("set") || "").split("/").filter(Boolean).forEach((kv) => { const [k, v] = kv.split(":"); params.set(k, v); });
+setRole(params.get("role") || "superadmin");
+setList(params.get("list") || "page");
+setCount(params.get("count") || "number");
+</script>
+</body>
+</html>

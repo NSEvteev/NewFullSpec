@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админы — админка (макет)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Значения — из _backlog/_shared/design/admin.md. Имена цветов — как в дизайн-системе; у шкал имён там нет,
+   они названы здесь по роли. Макет статичный: движения нет, его ведёт /animation. */
+:root {
+  /* Палитра */
+  --color-primary: #0d9488;
+  --color-on-primary: #000000;
+  --color-primary-text: #0f766e;
+  --color-background: #f0fdfa;
+  --color-foreground: #134e4a;
+  --color-card: #ffffff;
+  --color-muted-foreground: #475569;
+  --color-muted: #e8f1f4;
+  --color-border: #99f6e4;
+  --color-row-line: #e2e8f0;
+  --color-destructive: #dc2626;
+  --color-on-destructive: #ffffff;
+  --color-ring: #0d9488;
+  /* Цвета состояний: метка суперадмина — основной 12 %, строка подтверждения — проблема 8 % */
+  --color-superadmin-fill: color-mix(in srgb, var(--color-primary) 12%, var(--color-card));
+  --color-confirm-fill: color-mix(in srgb, var(--color-destructive) 8%, var(--color-card));
+  --color-selection: color-mix(in srgb, var(--color-primary) 24%, var(--color-card));
+  --color-primary-hover: color-mix(in srgb, var(--color-primary) 85%, var(--color-card));
+
+  /* Шрифты и шкала */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 24px;
+  --line-height: 1.5;
+
+  /* Отступы, радиусы, плотность */
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 8px;
+  --space-lg: 12px;
+  --space-xl: 16px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --page-gutter: var(--space-2xl);
+  --radius-control: 8px;
+  --radius-block: 12px;
+  --border-width: 1px;
+  --active-line: 2px;
+  --ring-width: 2px;
+  --ring-offset: 2px;
+  --row-height: 40px;
+  --tip-layer: 5;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+
+  /* Раскладка таблицы админов: доли ширины колонок */
+  --col-id: 20%;
+  --col-name: 34%;
+  --col-added: 20%;
+  --table-min-width: 960px;
+  --field-width: 320px;
+
+  /* Панель макета — не часть продукта */
+  --mock-font: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  --mock-reserve: 168px;
+  --mock-label-width: 10ch;
+  --mock-layer: 10;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height);
+  color: var(--color-foreground);
+  background: var(--color-background);
+  padding-bottom: var(--mock-reserve);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--color-selection); color: var(--color-foreground); }
+:focus-visible { outline: var(--ring-width) solid var(--color-ring); outline-offset: var(--ring-offset); }
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.sprite { position: absolute; width: 0; height: 0; }
+.sr-only {
+  position: absolute; width: var(--border-width); height: var(--border-width);
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.icon {
+  width: var(--icon-sm); height: var(--icon-sm); flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.icon--md { width: var(--icon-md); height: var(--icon-md); }
+
+/* ---------- Шапка админки ---------- */
+.app-header {
+  display: flex; align-items: stretch; justify-content: space-between; gap: var(--space-2xl);
+  padding: 0 var(--page-gutter);
+  background: var(--color-card);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.app-header__left, .app-header__right { display: flex; align-items: center; gap: var(--space-2xl); min-width: 0; }
+.app-header__right { gap: var(--space-lg); }
+.brand { font-weight: var(--font-weight-semibold); white-space: nowrap; }
+.nav { display: flex; align-self: stretch; gap: var(--space-2xl); }
+.nav a {
+  display: flex; align-items: center;
+  padding: var(--space-xl) 0 calc(var(--space-xl) - var(--active-line));
+  border-bottom: var(--active-line) solid transparent;
+  color: var(--color-muted-foreground); text-decoration: none; font-weight: var(--font-weight-medium);
+}
+.nav a:hover { color: var(--color-foreground); }
+.nav a[aria-current="page"] { color: var(--color-primary-text); border-bottom-color: var(--color-primary); }
+.app-header[data-state="admin"] .nav-admins { display: none; }
+.who { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); white-space: nowrap; }
+.role-text { font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
+.app-header[data-state="superadmin"] .role-text,
+.app-header[data-state="admin"] .app-header__right .role-badge { display: none; }
+
+.role-badge {
+  display: inline-flex; align-items: center; gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-control);
+  background: var(--color-superadmin-fill);
+  color: var(--color-primary-text);
+  font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); white-space: nowrap;
+}
+
+/* ---------- Кнопки и поля ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  padding: var(--space-md) var(--space-xl);
+  border: var(--border-width) solid transparent; border-radius: var(--radius-control);
+  background: none; font-weight: var(--font-weight-semibold); line-height: var(--line-height);
+  cursor: pointer; white-space: nowrap;
+}
+.btn--sm { padding: var(--space-sm) var(--space-lg); font-size: var(--font-size-sm); }
+.btn--primary { background: var(--color-primary); color: var(--color-on-primary); }
+.btn--primary:hover { background: var(--color-primary-hover); }
+.btn--secondary { border-color: var(--color-primary); color: var(--color-primary-text); }
+.btn--secondary:hover { background: var(--color-muted); }
+.btn--danger { background: var(--color-destructive); color: var(--color-on-destructive); }
+.btn--delete { color: var(--color-destructive); padding-left: var(--space-md); padding-right: var(--space-md); }
+.btn--delete:hover { background: var(--color-confirm-fill); }
+
+.field { display: grid; gap: var(--space-sm); justify-items: start; }
+.field label { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.field__row { display: flex; gap: var(--space-md); align-items: center; }
+.input {
+  width: var(--field-width); max-width: 100%;
+  padding: var(--space-md) var(--space-lg);
+  border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control);
+  background: var(--color-card); font-variant-numeric: tabular-nums;
+}
+.input:focus-visible { border-color: var(--color-ring); }
+.input[aria-invalid="true"] { border-color: var(--color-destructive); }
+.input[aria-invalid="true"]:focus-visible { outline-color: var(--color-destructive); }
+.field-error {
+  display: none; align-items: center; gap: var(--space-sm); margin: 0;
+  font-size: var(--font-size-sm); color: var(--color-destructive);
+}
+.add-admin[data-state="error-digits"] .field-error,
+.add-admin[data-state="error-exists"] .field-error { display: flex; }
+
+/* ---------- Экран ---------- */
+main { padding: var(--space-2xl) var(--page-gutter) 0; }
+h1 { margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-height); }
+.admins { margin-top: var(--space-2xl); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
+
+.table-card {
+  background: var(--color-card);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-block);
+}
+.table-scroll { position: relative; overflow-x: auto; border-radius: var(--radius-block); }
+table {
+  width: 100%; min-width: var(--table-min-width);
+  border-collapse: collapse; table-layout: fixed;
+  font-size: var(--font-size-sm);
+}
+col.c-id { width: var(--col-id); }
+col.c-name { width: var(--col-name); }
+col.c-added { width: var(--col-added); }
+th, td {
+  height: var(--row-height);
+  padding: 0 var(--space-xl);
+  text-align: left; vertical-align: middle;
+}
+thead th, thead td {
+  background: var(--color-muted); color: var(--color-muted-foreground);
+  font-weight: var(--font-weight-medium); white-space: nowrap;
+}
+tbody tr + tr td { border-top: var(--border-width) solid var(--color-row-line); }
+tbody tr:hover td { background: var(--color-muted); }
+.cell-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cell-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--font-weight-medium); }
+.cell-name--none { color: var(--color-muted-foreground); font-weight: var(--font-weight-regular); }
+.tip-wrap { position: relative; display: inline-block; }
+.dash { cursor: help; }
+.tip {
+  display: none; position: absolute; left: calc(100% + var(--space-md)); top: 50%; translate: 0 -50%;
+  z-index: var(--tip-layer);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-control);
+  background: var(--color-foreground); color: var(--color-card);
+  font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); white-space: nowrap;
+}
+.dash:hover + .tip,
+.dash:focus + .tip { display: block; }
+.cell-action { text-align: right; }
+
+/* Удаление: подтверждение в самой строке */
+tr[data-state="confirming-delete"] td,
+tr[data-state="confirming-delete"]:hover td { background: var(--color-confirm-fill); }
+.confirm { display: inline-flex; align-items: center; gap: var(--space-md); white-space: nowrap; }
+.confirm__q { font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; }
+
+/* Нет доступа — обычный админ открыл адрес экрана */
+.denied {
+  display: flex; align-items: center; gap: var(--space-md);
+  margin: var(--space-2xl) 0 0; padding: var(--space-2xl);
+  border-radius: var(--radius-block);
+  background: var(--color-muted); color: var(--color-foreground);
+}
+.denied__title { margin: 0; font-weight: var(--font-weight-semibold); }
+.denied__why { margin: var(--space-xs) 0 0; color: var(--color-muted-foreground); }
+.denied__why a { color: var(--color-primary-text); }
+
+/* ---------- Панель макета: не часть продукта ---------- */
+.mock-panel {
+  position: fixed; left: var(--space-xl); bottom: var(--space-xl); z-index: var(--mock-layer);
+  display: grid; gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  border: var(--border-width) dashed var(--color-muted-foreground);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  font-family: var(--mock-font); font-size: var(--font-size-xs); line-height: var(--line-height);
+  color: var(--color-muted-foreground);
+}
+.mock-panel__head { display: flex; justify-content: space-between; gap: var(--space-xl); }
+.mock-panel p { margin: 0; }
+.mock-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); }
+.mock-row__name { min-width: var(--mock-label-width); }
+.mock-panel button {
+  font-family: var(--mock-font); font-size: var(--font-size-xs);
+  padding: 0 var(--space-md);
+  border: var(--border-width) dashed var(--color-muted-foreground); border-radius: var(--radius-control);
+  background: var(--color-card); color: var(--color-muted-foreground); cursor: pointer;
+}
+.mock-panel button[aria-pressed="true"] { border-style: solid; color: var(--color-foreground); background: var(--color-muted); }
+.mock-panel[data-collapsed] .mock-row { display: none; }
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+</svg>
+
+<header class="app-header" data-state="superadmin">
+  <div class="app-header__left">
+    <span class="brand">Название проекта</span>
+    <nav class="nav">
+      <a href="admin-users.html" id="nav-users">Пользователи</a>
+      <a href="admin-admins.html" class="nav-admins" aria-current="page">Админы</a>
+    </nav>
+  </div>
+  <div class="app-header__right">
+    <span class="who" id="who">Мария Соколова</span>
+    <span class="role-badge"><svg class="icon"><use href="#i-crown"/></svg>Суперадмин</span>
+    <span class="role-text">Админ</span>
+    <button type="button" class="btn btn--secondary btn--sm">Выйти</button>
+  </div>
+</header>
+
+<main>
+  <div id="screen">
+    <h1 id="screen-title">Админы</h1>
+    <section class="admins" aria-labelledby="screen-title">
+      <form class="field add-admin" id="add" data-state="idle" novalidate>
+        <label for="add-id">Идентификатор Telegram</label>
+        <div class="field__row">
+          <input class="input" id="add-id" name="id" inputmode="numeric" autocomplete="off" aria-describedby="add-error">
+          <button type="submit" class="btn btn--primary">Добавить</button>
+        </div>
+        <p class="field-error" id="add-error" aria-live="polite"><svg class="icon"><use href="#i-circle-alert"/></svg><span id="add-error-text"></span></p>
+      </form>
+
+      <div class="table-card">
+        <div class="table-scroll">
+          <table>
+            <colgroup><col class="c-id"><col class="c-name"><col class="c-added"><col></colgroup>
+            <thead>
+              <tr><th scope="col">Идентификатор Telegram</th><th scope="col">Имя</th><th scope="col">Добавлен</th><td></td></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="sr-only" id="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <section class="denied" id="denied" data-state="denied" hidden>
+    <svg class="icon icon--md"><use href="#i-lock"/></svg>
+    <div class="denied__text">
+      <p class="denied__title">Нет доступа</p>
+      <p class="denied__why">Экран «Админы» видит только суперадмин. <a href="admin-users.html?role=admin">К пользователям</a></p>
+    </div>
+  </section>
+</main>
+
+<aside class="mock-panel" id="mock" aria-label="Панель макета">
+  <div class="mock-panel__head"><p>Макет · состояние:</p><button type="button" id="mock-toggle">свернуть</button></div>
+  <div class="mock-row"><span class="mock-row__name">шапка</span>
+    <button type="button" data-set="role=superadmin">Суперадмин</button>
+    <button type="button" data-set="role=admin">Админ · нет доступа</button>
+  </div>
+  <div class="mock-row"><span class="mock-row__name">добавление</span>
+    <button type="button" data-set="add=idle">поле</button>
+    <button type="button" data-set="add=added">добавлен</button>
+    <button type="button" data-set="add=error-digits">только цифры</button>
+    <button type="button" data-set="add=error-exists">уже админ</button>
+  </div>
+  <div class="mock-row"><span class="mock-row__name">удаление</span>
+    <button type="button" data-set="del=none">нет</button>
+    <button type="button" data-set="del=confirming-delete">подтверждение</button>
+    <button type="button" data-set="del=removed">строка ушла</button>
+  </div>
+</aside>
+
+<script>
+/* Данные макета: список админов, свежие сверху; суперадмин добавлен при подготовке копии — первым, поэтому внизу. */
+const START = [
+  { id: "5820417736", name: "Илья Орлов", added: "2 декабря 2026, 18:40", state: "admin" },
+  { id: "123456789", name: null, added: "1 декабря 2026, 09:12", state: "admin" },
+  { id: "6093318427", name: "Константин Александрович Преображенский-Задунайский", added: "27 ноября 2026, 11:03", state: "admin" },
+  { id: "8817205561", name: "Alexandra Whitfield", added: "21 ноября 2026, 16:25", state: "admin" },
+  { id: "7741203958", name: "Мария Соколова", added: "20 ноября 2026, 10:00", state: "superadmin" }
+];
+const NEW_ADMIN = { id: "6250981174", name: null, added: "4 декабря 2026, 15:32", state: "added" };
+const DEMO_DELETE = "123456789";
+
+const $ = (id) => document.getElementById(id);
+const header = document.querySelector(".app-header");
+const rowsEl = $("rows"), form = $("add"), input = $("add-id");
+let admins = START.map((a) => ({ ...a }));
+let delState = "none";
+
+function rowHtml(a) {
+  const name = a.name
+    ? `<td class="cell-name" title="${a.name}">${a.name}</td>`
+    : `<td class="cell-name cell-name--none"><span class="tip-wrap"><span class="dash" tabindex="0" aria-describedby="tip-${a.id}">—</span><span class="tip" role="tooltip" id="tip-${a.id}">ещё не входил</span></span></td>`;
+  let action = "";
+  if (a.state === "superadmin") {
+    action = `<span class="role-badge"><svg class="icon"><use href="#i-crown"/></svg>Суперадмин</span>`;
+  } else if (a.state === "confirming-delete") {
+    action = `<span class="confirm"><span class="confirm__q">Удалить админа ${a.id}?</span>
+      <button type="button" class="btn btn--danger btn--sm" data-act="yes" data-id="${a.id}">Да</button>
+      <button type="button" class="btn btn--secondary btn--sm" data-act="no" data-id="${a.id}">Нет</button></span>`;
+  } else {
+    action = `<button type="button" class="btn btn--sm btn--delete" data-act="delete" data-id="${a.id}"><svg class="icon"><use href="#i-trash-2"/></svg>Удалить</button>`;
+  }
+  return `<tr data-state="${a.state}" data-id="${a.id}"><td class="cell-num">${a.id}</td>${name}<td class="cell-num">${a.added}</td><td class="cell-action">${action}</td></tr>`;
+}
+function render(focusSel) {
+  rowsEl.innerHTML = admins.map(rowHtml).join("");
+  if (focusSel) { const el = rowsEl.querySelector(focusSel); if (el) el.focus(); }
+  syncPanel();
+}
+
+function setAdd(state, value) {
+  form.dataset.state = state;
+  input.removeAttribute("aria-invalid");
+  $("add-error-text").textContent = "";
+  if (state === "error-digits") {
+    input.value = value || "58204abc";
+    input.setAttribute("aria-invalid", "true");
+    $("add-error-text").textContent = "Идентификатор — только цифры";
+  }
+  if (state === "error-exists") {
+    input.value = value || "5820417736";
+    input.setAttribute("aria-invalid", "true");
+    $("add-error-text").textContent = "Уже админ";
+  }
+  if (state === "idle") input.value = "";
+  if (state === "added") {
+    input.value = "";
+    const a = value || NEW_ADMIN;
+    admins.forEach((x) => { if (x.state === "added") x.state = "admin"; });
+    if (!admins.some((x) => x.id === a.id)) admins.unshift({ ...a, state: "added" });
+    $("status").textContent = "";
+    render();
+  }
+  syncPanel();
+}
+
+function setDel(state, id) {
+  const target = id || DEMO_DELETE;
+  admins.forEach((x) => { if (x.state === "confirming-delete") x.state = "admin"; });
+  if (state === "none" && !admins.some((x) => x.id === DEMO_DELETE)) {
+    admins = START.map((a) => ({ ...a }));
+  }
+  if (state === "confirming-delete") {
+    if (!admins.some((x) => x.id === target)) admins = START.map((a) => ({ ...a }));
+    admins.find((x) => x.id === target).state = "confirming-delete";
+  }
+  if (state === "removed") admins = admins.filter((x) => x.id !== target);
+  delState = state;
+  render(state === "confirming-delete" ? `[data-act="no"][data-id="${target}"]` : null);
+}
+
+function setRole(role) {
+  header.dataset.state = role;
+  $("who").textContent = role === "admin" ? "Илья Орлов" : "Мария Соколова";
+  $("screen").hidden = role === "admin";
+  $("denied").hidden = role !== "admin";
+  $("nav-users").href = "admin-users.html" + (role === "admin" ? "?role=admin" : "");
+  syncPanel();
+}
+
+function syncPanel() {
+  const now = { role: header.dataset.state, add: form.dataset.state, del: delState };
+  document.querySelectorAll("[data-set]").forEach((b) => {
+    const [k, v] = b.dataset.set.split("=");
+    b.setAttribute("aria-pressed", String(now[k] === v));
+  });
+}
+
+/* Добавление: «Добавить» или Enter. Не цифры — ошибка; уже в списке — «Уже админ»; иначе строка сверху. */
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = input.value.trim();
+  if (!q) { input.focus(); return; }
+  if (!/^\d+$/.test(q)) return setAdd("error-digits", q);
+  if (admins.some((x) => x.id === q)) return setAdd("error-exists", q);
+  setAdd("added", { id: q, name: null, added: "4 декабря 2026, 15:32" });
+  input.focus();
+});
+input.addEventListener("input", () => {
+  if (form.dataset.state.startsWith("error")) { form.dataset.state = "idle"; input.removeAttribute("aria-invalid"); syncPanel(); }
+});
+
+/* Удаление: «Удалить» → вопрос в строке → «Да» убирает строку, «Нет» возвращает её. */
+rowsEl.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const id = b.dataset.id;
+  if (b.dataset.act === "delete") setDel("confirming-delete", id);
+  if (b.dataset.act === "no") { setDel("none", id); const d = rowsEl.querySelector(`[data-act="delete"][data-id="${id}"]`); if (d) d.focus(); }
+  if (b.dataset.act === "yes") { setDel("removed", id); input.focus(); }
+});
+rowsEl.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && rowsEl.querySelector('[data-state="confirming-delete"]')) {
+    const id = rowsEl.querySelector('[data-state="confirming-delete"]').dataset.id;
+    setDel("none", id);
+    const d = rowsEl.querySelector(`[data-act="delete"][data-id="${id}"]`); if (d) d.focus();
+  }
+});
+
+/* Панель макета и параметры адреса: ?role=admin&add=error-digits&del=confirming-delete
+   то же одним параметром (для снимков из Windows, где & режет адрес): ?set=role:admin/count:loading */
+const SETTERS = { role: setRole, add: (v) => setAdd(v), del: (v) => setDel(v) };
+document.querySelectorAll("[data-set]").forEach((b) => b.addEventListener("click", () => {
+  const [k, v] = b.dataset.set.split("=");
+  SETTERS[k](v);
+}));
+$("mock-toggle").addEventListener("click", () => {
+  const p = $("mock"), c = p.toggleAttribute("data-collapsed");
+  $("mock-toggle").textContent = c ? "развернуть" : "свернуть";
+});
+
+const params = new URLSearchParams(location.search);
+(params.get("set") || "").split("/").filter(Boolean).forEach((kv) => { const [k, v] = kv.split(":"); params.set(k, v); });
+render();
+setRole(params.get("role") || "superadmin");
+setAdd(params.get("add") || "idle");
+if (params.get("del")) setDel(params.get("del"));
+</script>
+</body>
+</html>

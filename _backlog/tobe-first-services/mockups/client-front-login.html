@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Вход — Название проекта</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Макет экрана «Вход» клиентского фронта. Значения — _backlog/_shared/design/client-front.md.
+     Состояния — data-state на объектах; переключатель — панель макета внизу слева.
+     Макет статичный: движение в этот раз пропущено по слову решающего. */
+  :root {
+    /* Палитра */
+    --color-primary: #2563eb;
+    --color-on-primary: #ffffff;
+    --color-background: #f8fafc;
+    --color-foreground: #1e293b;
+    --color-card: #ffffff;
+    --color-muted-foreground: #475569;
+    --color-muted: #e9eff8;
+    --color-border: #e2e8f0;
+    --color-destructive: #dc2626;
+    --color-on-destructive: #ffffff;
+    --color-ring: #2563eb;
+
+    /* Шрифт и шкала: 12, 14, 16, 18, 24, 32 */
+    --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-size-sm: 14px;
+    --font-size-md: 16px;
+    --font-size-xl: 24px;
+    --line-height: 1.5;
+    --line-height-heading: 1.25;
+    --line-body: 24px; /* 16px × 1,5 — высота строки основного текста */
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+
+    /* Отступы: плотность 4 */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 32px;
+    --space-2xl: 48px;
+    --space-3xl: 64px;
+
+    /* Радиусы, тень, линии */
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+    --border-width: 1px;
+    --border-button: 2px;
+    --ring-width: 2px;
+    --ring-offset: 2px;
+    --icon-md: 20px;
+    --touch-target: 44px;
+
+    /* Карточка входа: матовое стекло над мягким голубым переливом */
+    --card-width: 400px;
+    --card-glass: color-mix(in srgb, var(--color-card) 80%, transparent);
+    --card-glass-edge: color-mix(in srgb, var(--color-card) 40%, transparent);
+    --card-blur: 16px;
+    --glow-primary: color-mix(in srgb, var(--color-primary) 14%, transparent);
+    --glow-muted: var(--color-muted);
+
+    /* Подобие кнопки Telegram: её вид задаёт Telegram, не дизайн-система */
+    --telegram-bg: #54a9eb;
+    --telegram-fg: #ffffff;
+    --telegram-radius: 22px;
+
+    /* Панель и пометки макета — не часть продукта */
+    --mock-font: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --mock-size: 12px;
+    --mock-ink: #3f3f46;
+    --mock-line: #71717a;
+    --mock-bg: #fafafa;
+    --mock-on: #18181b;
+    --mock-on-ink: #fafafa;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { color-scheme: light; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-md);
+    line-height: var(--line-height);
+    color: var(--color-foreground);
+    background:
+      radial-gradient(60% 55% at 22% 18%, var(--glow-primary), transparent 70%),
+      radial-gradient(55% 50% at 82% 88%, var(--glow-muted), transparent 72%),
+      var(--color-background);
+  }
+
+  ::selection { background: var(--color-muted); color: var(--color-foreground); }
+
+  :focus-visible {
+    outline: var(--ring-width) solid var(--color-ring);
+    outline-offset: var(--ring-offset);
+  }
+
+  /* Шапка страницы: только название проекта */
+  .site {
+    padding: var(--space-md) var(--space-lg);
+  }
+  .site__name {
+    margin: 0;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  main {
+    display: grid;
+    place-items: center;
+    padding: var(--space-lg) var(--space-md) var(--space-3xl);
+  }
+
+  .card {
+    width: 100%;
+    max-width: var(--card-width);
+    padding: var(--space-xl);
+    background: var(--card-glass);
+    -webkit-backdrop-filter: blur(var(--card-blur));
+    backdrop-filter: blur(var(--card-blur));
+    border: var(--border-width) solid var(--card-glass-edge);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .card__title {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-heading);
+  }
+
+  /* Строка состояния: место под одну строку сообщения занято заранее — кнопка под ней не прыгает */
+  .status {
+    position: relative;
+    min-height: calc(var(--line-body) + 2 * var(--space-sm));
+    margin: var(--space-md) 0;
+  }
+
+  /* Неактивное сообщение — вне потока: уходящее сразу перестаёт занимать место и гаснет поверх нового */
+  .notice {
+    display: none;
+    position: absolute;
+    inset: 0 0 auto 0;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-control);
+    text-wrap: pretty;
+  }
+  .notice svg {
+    flex: none;
+    width: var(--icon-md);
+    height: var(--icon-md);
+    margin-top: calc((var(--line-body) - var(--icon-md)) / 2);
+  }
+
+  .notice--session {
+    background: var(--color-muted);
+    color: var(--color-foreground);
+  }
+  .notice--confirming {
+    background: var(--color-muted);
+    color: var(--color-muted-foreground);
+  }
+  /* Рамка — внутренней тенью: сообщение той же высоты, что остальные, карточка при смене не прыгает */
+  .notice--failed {
+    background: var(--color-card);
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-destructive);
+    color: var(--color-foreground);
+  }
+  .notice--failed svg { color: var(--color-destructive); }
+
+  .login[data-state="waiting"] .notice--session:not([hidden]),
+  .login[data-state="confirming"] .notice--confirming,
+  .login[data-state="failed"] .notice--failed {
+    display: flex;
+    position: static;
+  }
+
+  /* Строка действия: место занято под самое высокое — кнопку Telegram с подписью; действие сообщения
+     встаёт на её место сверху. Неактивное — вне потока, как сообщение. */
+  .actions {
+    position: relative;
+    min-height: calc(var(--touch-target) + var(--space-sm) + var(--mock-size) * var(--line-height) + 2 * var(--border-width));
+  }
+  .action {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .login[data-state="waiting"] .action--telegram,
+  .login[data-state="confirming"] .action--telegram {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    position: static;
+  }
+  .login[data-state="failed"] .action--retry {
+    display: inline-flex;
+    position: static;
+  }
+
+  .telegram-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-height: var(--touch-target);
+    padding: 0 var(--space-lg);
+    border: 0;
+    border-radius: var(--telegram-radius);
+    background: var(--telegram-bg);
+    color: var(--telegram-fg);
+    font: inherit;
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+  }
+  .telegram-button svg {
+    width: var(--icon-md);
+    height: var(--icon-md);
+  }
+
+  .button-secondary {
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-lg);
+    border: var(--border-button) solid var(--color-primary);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-primary);
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+  .button-secondary:hover { background: var(--color-muted); }
+
+  /* Подсказка под кнопкой Telegram: вход и есть регистрация */
+  .hint {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height);
+    color: var(--color-muted-foreground);
+  }
+
+  /* Пометка макета: не часть продукта */
+  .mock-note {
+    display: inline-block;
+    padding: 0 var(--space-xs);
+    border: var(--border-width) dashed var(--mock-line);
+    font-family: var(--mock-font);
+    font-size: var(--mock-size);
+    line-height: var(--line-height);
+    color: var(--mock-ink);
+  }
+
+  /* Панель макета: переключатель состояний */
+  .mock-panel {
+    position: fixed;
+    left: var(--space-sm);
+    bottom: var(--space-sm);
+    z-index: 10;
+    max-width: calc(100vw - 2 * var(--space-sm));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-sm);
+    border: var(--border-width) dashed var(--mock-line);
+    background: var(--mock-bg);
+    font-family: var(--mock-font);
+    font-size: var(--mock-size);
+    line-height: var(--line-height);
+    color: var(--mock-ink);
+  }
+  .mock-panel__label { margin-right: var(--space-xs); }
+  .mock-panel button,
+  .mock-panel a {
+    padding: var(--space-xs) var(--space-sm);
+    border: var(--border-width) dashed var(--mock-line);
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .mock-panel [aria-pressed="true"] {
+    border-style: solid;
+    background: var(--mock-on);
+    color: var(--mock-on-ink);
+  }
+
+  @media (max-width: 480px) {
+    .site { padding: var(--space-md); }
+    main { padding: var(--space-md) var(--space-md) var(--space-3xl); }
+    .card { padding: var(--space-lg); }
+  }
+</style>
+</head>
+<body>
+  <header class="site">
+    <p class="site__name">Название проекта</p>
+  </header>
+
+  <main>
+    <section class="card login" data-object="user-login" data-state="waiting" aria-labelledby="login-title">
+      <h1 class="card__title" id="login-title">Вход</h1>
+
+      <div class="status" aria-live="polite">
+        <p class="notice notice--session" data-object="session" data-state="expired" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Сеанс истёк — войдите снова</span>
+        </p>
+        <p class="notice notice--confirming">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          <span>Подтвердите вход в окне Telegram</span>
+        </p>
+        <p class="notice notice--failed">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+          <span>Не вышло: Telegram не ответил</span>
+        </p>
+      </div>
+
+      <div class="actions">
+        <div class="action action--telegram">
+          <button class="telegram-button" type="button" data-go="confirming">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>
+            <span>Войти через Telegram</span>
+          </button>
+          <p class="hint">Первый вход создаёт вашу запись — пароль не нужен</p>
+          <span class="mock-note">вид кнопки задаёт Telegram</span>
+        </div>
+        <button class="action action--retry button-secondary" type="button" data-go="confirming">Попробовать снова</button>
+      </div>
+    </section>
+  </main>
+
+  <aside class="mock-panel" aria-label="Панель макета">
+    <span class="mock-panel__label">Макет · состояние:</span>
+    <button type="button" data-mock-state="waiting" aria-pressed="true">ждёт</button>
+    <button type="button" data-mock-state="confirming" aria-pressed="false">подтверждение в Telegram</button>
+    <button type="button" data-mock-state="failed" aria-pressed="false">не вышло</button>
+    <button type="button" data-mock-state="expired" aria-pressed="false">сеанс истёк</button>
+    <a href="client-front-signed-in.html">вошёл →</a>
+  </aside>
+
+  <script>
+    // Макет: состояние — data-state на объекте «вход пользователя»; «сеанс истёк» — тот же вход в «ждёт» и сообщение сеанса.
+    const login = document.querySelector('[data-object="user-login"]');
+    const session = document.querySelector('[data-object="session"]');
+    const panel = document.querySelectorAll('[data-mock-state]');
+    const states = ['waiting', 'confirming', 'failed', 'expired'];
+
+    function show(state) {
+      const expired = state === 'expired';
+      login.dataset.state = expired ? 'waiting' : state;
+      session.hidden = !expired;
+      panel.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mockState === state)));
+    }
+
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-mock-state], [data-go]');
+      if (el) show(el.dataset.mockState || el.dataset.go);
+    });
+
+    const asked = new URLSearchParams(location.search).get('state');
+    show(states.includes(asked) ? asked : 'waiting');
+
+  </script>
+</body>
+</html>
