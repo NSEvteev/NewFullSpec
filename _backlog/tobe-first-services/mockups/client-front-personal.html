@@ -8,7 +8,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  /* Макет экрана «Личная страница» клиентского фронта: персональная информация и привязка других способов входа.
+  /* Макет экрана «Личная страница» клиентского фронта — одна на все роли: персональная информация, привязка других способов
+     входа, переключение на другие роли; что зависит от роли вошедшего — метка под именем, подпись даты, разделы в шапке.
      Значения — _backlog/_shared/design/client-front.md. Состояния — data-state на объектах; переключатель — панель макета.
      Макет статичный: движения нет. */
   :root {
@@ -39,6 +40,13 @@
 
   .top { display: flex; align-items: center; justify-content: space-between; height: var(--header-height); padding: 0 var(--space-lg); background: var(--color-card); border-bottom: var(--border-width) solid var(--color-border); }
   .top__brand { font-weight: var(--font-weight-bold); }
+  .top__left { display: flex; align-items: center; gap: var(--space-xl); }
+  /* Разделы администратора — только у роли «Администратор»; «Администраторы» и «Способы входа» — только у суперадминистратора */
+  .top__nav { display: none; gap: var(--space-lg); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .top__nav a { color: var(--color-muted-foreground); text-decoration: none; }
+  .top__nav a:hover { color: var(--color-foreground); }
+  body[data-role="admin"] .top__nav, body[data-role="superadmin"] .top__nav { display: flex; }
+  body:not([data-role="superadmin"]) .top__nav [data-super] { display: none; }
   .top__who { display: flex; align-items: center; gap: var(--space-md); font-size: var(--font-size-sm); }
   .btn-secondary { display: inline-flex; align-items: center; height: var(--control-height); padding: 0 var(--space-md); border: var(--border-width) solid var(--color-primary); border-radius: var(--radius-control); background: transparent; color: var(--color-primary); font-weight: var(--font-weight-semibold); text-decoration: none; cursor: pointer; }
   .btn-secondary:hover { background: var(--color-muted); }
@@ -52,6 +60,7 @@
   .who { display: flex; align-items: center; gap: var(--space-lg); }
   .avatar { flex: none; display: grid; place-items: center; width: var(--avatar-size); height: var(--avatar-size); border-radius: 50%; background: var(--color-muted); color: var(--color-primary); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); }
   .who__nick { margin: 0; color: var(--color-muted-foreground); }
+  .role-badge { display: inline-flex; align-items: center; margin-left: var(--space-sm); padding: 2px 10px; border-radius: 999px; background: var(--color-muted); color: var(--color-muted-foreground); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); vertical-align: middle; }
   .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); margin: var(--space-lg) 0 0; padding-top: var(--space-lg); border-top: var(--border-width) solid var(--color-border); }
   .facts dt { font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
   .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
@@ -69,22 +78,22 @@
   .way[data-state="linking"] .btn-secondary { display: none; }
   .way__linking svg { width: 16px; height: 16px; }
 
-  /* Другие роли: блок виден, когда тот же аккаунт способа входа нашёлся в таблицах других групп; по кнопке на каждую роль */
-  .also { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-card); background: var(--color-also-fill); border: var(--border-width) solid var(--color-also-border); }
-  .also__text { display: flex; align-items: center; gap: var(--space-sm); font-weight: var(--font-weight-medium); }
+  /* Другие роли: блок виден, когда тот же аккаунт способа входа нашёлся в таблицах других групп. Кнопки — по ширине блока
+     строками: не влезает — переходит на следующую строку */
+  .also { display: none; flex-direction: column; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-card); background: var(--color-also-fill); border: var(--border-width) solid var(--color-also-border); }
+  .also__text { display: flex; align-items: center; gap: var(--space-sm); margin: 0; font-weight: var(--font-weight-medium); }
   .also__text svg { flex: none; width: var(--icon-md); height: var(--icon-md); color: var(--color-also); }
   .also__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+  .also__actions .btn-primary { flex: 1 1 200px; justify-content: center; }
   .btn-primary { display: inline-flex; align-items: center; height: var(--control-height); padding: 0 var(--space-md); border: 0; border-radius: var(--radius-control); background: var(--color-primary); color: var(--color-on-primary); font-weight: var(--font-weight-semibold); text-decoration: none; cursor: pointer; white-space: nowrap; }
-  main[data-also="admin"] .also, main[data-also="admin-partner"] .also { display: flex; }
-  main[data-also="admin-partner"] .also { flex-direction: column; align-items: flex-start; }
-  main[data-also="admin-partner"] .also__actions { display: inline-grid; }
-  main:not([data-also="admin-partner"]) [data-role="partner"], main:not([data-also="admin-partner"]) .also__many,
-  main[data-also="admin-partner"] .also__one { display: none; }
+  main[data-also="one"] .also, main[data-also="two"] .also { display: flex; }
   .mock-note { display: inline-block; padding: 0 var(--space-xs); border: var(--border-width) dashed var(--mock-line); font-family: var(--mock-font); font-size: var(--mock-size); color: var(--mock-ink); }
 
+  @media (max-width: 900px) {
+    .top__nav { display: none !important; }
+  }
+
   @media (max-width: 600px) {
-    .also { flex-direction: column; align-items: stretch; }
-    .also .btn-primary { justify-content: center; white-space: normal; text-align: center; height: auto; min-height: var(--control-height); }
     .facts { grid-template-columns: 1fr; }
     .top__name { display: none; }
   }
@@ -107,28 +116,33 @@
 </svg>
 
 <header class="top">
-  <span class="top__brand">Название проекта</span>
+  <span class="top__left">
+    <span class="top__brand">Название проекта</span>
+    <nav class="top__nav" aria-label="Разделы администратора">
+      <a href="admin-users.html">Пользователи</a>
+      <a href="#">Партнёры</a>
+      <a href="admin-admins.html" data-super>Администраторы</a>
+      <a href="#" data-super>Способы входа</a>
+    </nav>
+  </span>
   <span class="top__who"><span class="top__name">Мария Соколова</span><a class="btn-secondary" href="client-front-login.html">Выйти</a></span>
 </header>
 
 <main data-object="user" data-state="registered" data-also="no">
   <section class="also" data-object="other-roles" aria-label="Другие роли">
-    <span class="also__text"><svg aria-hidden="true"><use href="#i-shield"/></svg><span class="also__one">Вы также являетесь админом</span><span class="also__many">Вы также являетесь админом и партнёром</span></span>
-    <span class="also__actions">
-      <a class="btn-primary" data-role="admin" href="admin-users.html">Переключиться на роль «Администратор»</a>
-      <a class="btn-primary" data-role="partner" href="client-front-personal.html?also=admin">Переключиться на роль «Партнёр»</a>
-    </span>
+    <p class="also__text"><svg aria-hidden="true"><use href="#i-shield"/></svg>У вас есть другие роли в системе. Переключиться на роль:</p>
+    <div class="also__actions" data-role-buttons></div>
   </section>
   <section class="card" aria-labelledby="me">
     <div class="who">
       <span class="avatar" role="img" aria-label="Фото из Telegram">МС</span>
       <div>
-        <h1 id="me">Мария Соколова</h1>
+        <h1 id="me">Мария Соколова<span class="role-badge" data-role-label>Пользователь</span></h1>
         <p class="who__nick">@maria_sokolova <span class="mock-note">пример</span></p>
       </div>
     </div>
     <dl class="facts">
-      <div><dt>Дата регистрации</dt><dd>3 декабря 2026 <span class="mock-note">пример</span></dd></div>
+      <div><dt data-date-label>Дата регистрации</dt><dd>3 декабря 2026 <span class="mock-note">пример</span></dd></div>
       <div><dt>Вошли через</dt><dd>Telegram</dd></div>
     </dl>
   </section>
@@ -165,10 +179,15 @@
   Макет · состояние:
   <button type="button" data-mock="free">VK и GitHub не привязаны</button>
   <button type="button" data-mock="linking">привязка VK идёт</button>
-  · другие роли:
+  · роль:
+  <button type="button" data-role-set="user">пользователь</button>
+  <button type="button" data-role-set="partner">партнёр</button>
+  <button type="button" data-role-set="admin">администратор</button>
+  <button type="button" data-role-set="superadmin">суперадминистратор</button>
+  · других ролей:
   <button type="button" data-also-set="no">нет</button>
-  <button type="button" data-also-set="admin">админ</button>
-  <button type="button" data-also-set="admin-partner">админ и партнёр</button>
+  <button type="button" data-also-set="one">одна</button>
+  <button type="button" data-also-set="two">две</button>
   <a href="client-front-login.html?session=expired">сеанс истёк →</a>
 </nav>
 <script>
@@ -180,11 +199,32 @@
     document.querySelectorAll('[data-mock]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mock === v)));
   }
   const mainEl = document.querySelector('main');
-  function also(v) {
-    mainEl.dataset.also = ['admin', 'admin-partner'].includes(v) ? v : 'no';
+  // Роли и куда ведёт переключение: на роль «Администратор» — сразу «Пользователи» админки, на другие — эта же страница в их роли
+  const ROLES = [
+    { key: 'user', label: 'Пользователь', href: 'client-front-personal.html?role=user&also=two' },
+    { key: 'partner', label: 'Партнёр', href: 'client-front-personal.html?role=partner&also=two' },
+    { key: 'admin', label: 'Администратор', href: 'admin-users.html' },
+  ];
+  const LABEL = { user: 'Пользователь', partner: 'Партнёр', admin: 'Администратор', superadmin: 'Суперадминистратор' };
+  function render() {
+    const role = document.body.dataset.role;
+    const base = role === 'superadmin' ? 'admin' : role;
+    document.querySelector('[data-role-label]').textContent = LABEL[role];
+    document.querySelector('[data-date-label]').textContent = base === 'admin' ? 'Администратор с' : 'Дата регистрации';
+    const box = document.querySelector('[data-role-buttons]');
+    box.replaceChildren(...ROLES.filter((r) => r.key !== base).slice(0, { no: 0, one: 1, two: 2 }[mainEl.dataset.also]).map((r) => {
+      const a = document.createElement('a');
+      a.className = 'btn-primary'; a.href = r.href; a.textContent = r.label;
+      return a;
+    }));
+    document.querySelectorAll('[data-role-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.roleSet === role)));
     document.querySelectorAll('[data-also-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.alsoSet === mainEl.dataset.also)));
   }
+  function role(v) { document.body.dataset.role = LABEL[v] ? v : 'user'; render(); }
+  function also(v) { mainEl.dataset.also = ['one', 'two'].includes(v) ? v : 'no'; render(); }
   document.addEventListener('click', (e) => {
+    const r = e.target.closest('[data-role-set]');
+    if (r) return role(r.dataset.roleSet);
     const a = e.target.closest('[data-also-set]');
     if (a) return also(a.dataset.alsoSet);
     const b = e.target.closest('[data-mock]');
@@ -192,8 +232,10 @@
     const l = e.target.closest('[data-link]');
     if (l) l.closest('.way').dataset.state = 'linking';
   });
-  mock(new URLSearchParams(location.search).get('state') || 'free');
-  also(new URLSearchParams(location.search).get('also'));
+  const q = new URLSearchParams(location.search);
+  mock(q.get('state') || 'free');
+  document.body.dataset.role = LABEL[q.get('role')] ? q.get('role') : 'user';
+  also(q.get('also'));
 </script>
 </body>
 </html>

@@ -9,9 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* Макет экрана «Вход» клиентского фронта — один на все группы: вкладки «Для пользователей» и «Для партнёров»,
-     внизу — серый «Вход для администраторов», он переводит страницу на зелёную подложку. Слева вход, справа панель продукта.
+     внизу — серый «Вход для администраторов»: вид страницы не меняется, меняются только заголовок и цвет фона слева, вкладки
+     становятся неактивными. Слева вход, справа панель продукта.
      Значения — _backlog/_shared/design/client-front.md. Состояния — data-state на объектах, группа — data-group на странице;
-     переключатель — панель макета. Макет статичный: движения нет. */
+     переключатель — панель макета. Движение одно — смена заголовка и фона, 250 мс. */
   :root {
     --font-sans: "Inter", system-ui, sans-serif;
     --font-size-xs: 12px; --font-size-sm: 14px; --font-size-md: 16px; --font-size-lg: 18px;
@@ -34,12 +35,9 @@
 
     --mock-font: ui-monospace, Consolas, monospace; --mock-size: 12px; --mock-ink: #1e293b; --mock-line: #94a3b8;
   }
-  /* Вход для администраторов — зелёная подложка: бирюзовые цвета админки (_backlog/_shared/design/admin.md, «Палитра») */
-  .page[data-group="admins"] {
-    --color-primary: #0f766e; --color-primary-deep: #134e4a; --color-primary-light: #0d9488;
-    --color-ground: #f0fdfa; --color-muted: #e3f2ef; --color-border: #cbe9e3;
-    --color-used-fill: #effaf8; --color-used-border: #99f6e4;
-  }
+  /* Вход для администраторов — меняется только фон слева: зелёный, светлый фон админки (_backlog/_shared/design/admin.md, «Палитра») */
+  .page[data-group="admins"] { --color-ground: #f0fdfa; }
+  :root { --motion-switch: 250ms; --motion-shift: 6px; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin: 0; min-height: 100%; }
@@ -50,17 +48,25 @@
   .page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
 
   /* Слева — вход; внизу колонки — переход ко входу другой категории */
-  .main { display: flex; flex-direction: column; align-items: center; background: var(--color-ground); padding: var(--space-2xl) var(--space-lg) 80px; }
+  .main { display: flex; flex-direction: column; align-items: center; background: var(--color-ground); padding: var(--space-2xl) var(--space-lg) 80px; transition: background-color var(--motion-switch) ease-out; }
   .column { width: min(var(--column-width), 100%); margin: auto 0; }
   .brand-small { display: none; margin-bottom: var(--space-xl); font-weight: var(--font-weight-bold); }
   h1 { margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-height-heading); }
+  /* Заголовок: «Вход» уходит вверх и гаснет, «Вход для администраторов» поднимается снизу; обратно — наоборот */
+  .title { display: grid; }
+  .title__text { grid-area: 1 / 1; transition: opacity var(--motion-switch) ease-out, transform var(--motion-switch) ease-out; }
+  .page[data-group="admins"] .title__text[data-title="users"] { opacity: 0; transform: translateY(calc(-1 * var(--motion-shift))); }
+  .page:not([data-group="admins"]) .title__text[data-title="admins"] { opacity: 0; transform: translateY(var(--motion-shift)); }
   .lead { margin: var(--space-xs) 0 var(--space-lg); font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
 
   /* Вкладки групп: «Для пользователей», «Для партнёров» */
   .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); margin: 0 0 var(--space-lg); padding: var(--space-xs); border-radius: var(--radius-control); background: var(--color-muted); }
-  .tab { height: var(--tab-height); padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-tab); background: transparent; color: var(--color-muted-foreground); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); cursor: pointer; }
+  .tab { height: var(--tab-height); padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-tab); background: transparent; color: var(--color-muted-foreground); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); cursor: pointer; transition: opacity var(--motion-switch) ease-out; }
   .tab:hover { color: var(--color-foreground); }
   .tab[aria-selected="true"] { background: var(--color-card); color: var(--color-foreground); font-weight: var(--font-weight-semibold); box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 0 0 var(--border-width) var(--color-border); }
+  /* Вход для администраторов: вкладки на месте, но неактивны — выбранной нет */
+  .tab:disabled { opacity: 0.5; cursor: not-allowed; }
+  .tab:disabled:hover { color: var(--color-muted-foreground); }
 
   .notice { display: none; align-items: flex-start; gap: var(--space-sm); margin: 0 0 var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-control); font-size: var(--font-size-sm); }
   .notice svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
@@ -108,6 +114,11 @@
   .mock-note { display: inline-block; padding: 0 var(--space-xs); border: var(--border-width) dashed var(--mock-line); font-family: var(--mock-font); font-size: var(--mock-size); color: var(--mock-ink); }
   .side .mock-note { color: var(--color-on-primary); border-color: #ffffff99; }
 
+  @media (prefers-reduced-motion: reduce) {
+    .title__text { transform: none !important; }
+    .main { transition: none; }
+  }
+
   @media (max-width: 900px) {
     .page { grid-template-columns: minmax(0, 1fr); }
     .side { display: none; }
@@ -139,10 +150,10 @@
   <main class="main">
     <div class="column">
       <div class="brand-small">Название проекта</div>
-      <h1><span data-only="users partners">Вход</span><span data-only="admins">Вход для администраторов</span></h1>
-      <p class="lead"><span data-only="users partners">Выберите способ входа</span><span data-only="admins">Только для админов: вход аккаунтом из списка админов</span></p>
+      <h1 class="title" aria-live="polite"><span class="title__text" data-title="users">Вход</span><span class="title__text" data-title="admins">Вход для администраторов</span></h1>
+      <p class="lead">Выберите способ входа</p>
 
-      <div class="tabs" role="tablist" aria-label="Кто входит" data-only="users partners">
+      <div class="tabs" role="tablist" aria-label="Кто входит">
         <button class="tab" type="button" role="tab" data-tab="users">Для пользователей</button>
         <button class="tab" type="button" role="tab" data-tab="partners">Для партнёров</button>
       </div>
@@ -153,7 +164,7 @@
       <div class="login" data-object="login" data-state="waiting">
         <p class="notice notice--confirming"><svg><use href="#i-loader"/></svg><span>Подтвердите вход в окне Telegram</span></p>
         <p class="notice notice--failed"><svg><use href="#i-alert"/></svg><span>Не вышло: Telegram не ответил</span></p>
-        <p class="notice notice--denied"><svg><use href="#i-lock"/></svg><span>Нет доступа: вы не админ</span></p>
+        <p class="notice notice--denied"><svg><use href="#i-lock"/></svg><span>Нет доступа: вы не администратор</span></p>
       </div>
 
       <div class="providers-box" data-object="providers" data-state="first">
@@ -170,13 +181,12 @@
         </div>
       </div>
 
-      <p class="hint" data-only="users">Первый вход создаст вашу запись</p>
-      <p class="hint" data-only="partners">Первый вход создаст вашу запись <span class="mock-note">если первый вход заводит партнёра — вопрос решающему</span></p>
+      <p class="hint">Первый вход создаст вашу запись</p>
 
       <div class="stub" data-object="login-stub">
         <a href="client-front-personal.html" data-only="users">Войти как пользователь</a>
         <a href="client-front-personal.html" data-only="partners">Войти как партнёр</a>
-        <a href="admin-users.html" data-only="admins">Войти как админ</a>
+        <a href="admin-users.html" data-only="admins">Войти как администратор</a>
         <button type="button" data-only="admins" data-go="denied">Войти как пользователь</button>
         <span class="mock-note">видны только при включённой заглушке</span>
       </div>
@@ -202,7 +212,7 @@
   Макет · кто входит:
   <button type="button" data-set="group=users">пользователи</button>
   <button type="button" data-set="group=partners">партнёры</button>
-  <button type="button" data-set="group=admins">админы</button>
+  <button type="button" data-set="group=admins">администраторы</button>
   · состояние:
   <button type="button" data-set="providers=first">первый вход</button>
   <button type="button" data-set="providers=returning">ранее: Telegram</button>
@@ -225,10 +235,17 @@
       const [k, v] = b.dataset.set.split('=');
       b.setAttribute('aria-pressed', String((k === 'group' ? page.dataset.group : el[k].dataset.state) === v));
     });
-    document.querySelectorAll('[data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === page.dataset.group)));
+    const admins = page.dataset.group === 'admins';
+    document.querySelectorAll('[data-tab]').forEach((t) => {
+      t.setAttribute('aria-selected', String(t.dataset.tab === page.dataset.group));
+      t.disabled = admins;
+    });
+    document.querySelectorAll('[data-title]').forEach((s) => s.setAttribute('aria-hidden', String((s.dataset.title === 'admins') !== admins)));
   }
+  let lastTab = 'users';
   function set(key, value) {
     if (key === 'group') {
+      if (value !== 'admins') lastTab = value;
       page.dataset.group = value;
       document.querySelectorAll('[data-only]').forEach((e) => { e.hidden = !e.dataset.only.split(' ').includes(value); });
       el.login.dataset.state = 'waiting'; el.session.dataset.state = 'active';
@@ -243,7 +260,7 @@
     if (b) { const [k, v] = b.dataset.set.split('='); set(k, v); return; }
     const t = e.target.closest('[data-tab]');
     if (t) { set('group', t.dataset.tab); return; }
-    if (e.target.closest('[data-switch]')) { set('group', page.dataset.group === 'admins' ? 'users' : 'admins'); return; }
+    if (e.target.closest('[data-switch]')) { set('group', page.dataset.group === 'admins' ? lastTab : 'admins'); return; }
     const p = e.target.closest('[data-go]');
     if (p) set('login', p.dataset.go);
   });
