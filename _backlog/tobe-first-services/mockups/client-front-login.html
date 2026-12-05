@@ -9,8 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* Макет экрана «Вход» клиентского фронта — один на все группы: вкладки «Для пользователей» и «Для партнёров»,
-     внизу — серый «Вход для администраторов»: вид страницы не меняется, меняются только заголовок и цвет фона слева, вкладки
-     становятся неактивными. Слева вход, справа панель продукта.
+     внизу — серый «Вход для администраторов»: вид страницы не меняется, меняются только заголовок, цвет фона слева и текст
+     подсказки, вкладки становятся неактивными. Фон слева — по выбранному: белый, синеватый у партнёров, зеленоватый у администраторов. Слева вход, справа панель продукта.
      Значения — _backlog/_shared/design/client-front.md. Состояния — data-state на объектах, группа — data-group на странице;
      переключатель — панель макета. Движение одно — смена заголовка и фона, 250 мс. */
   :root {
@@ -27,6 +27,7 @@
     --color-primary: #2563eb; --color-primary-deep: #1e3a8a; --color-primary-light: #3b82f6;
     --color-on-primary: #ffffff;
     --color-background: #f8fafc; --color-foreground: #1e293b; --color-card: #ffffff; --color-ground: #ffffff;
+    --color-ground-partner: #eff6ff; --color-ground-admin: #f0fdfa;
     --color-muted: #e9eff8; --color-muted-foreground: #475569; --color-quiet: #64748b; --color-border: #e2e8f0;
     --color-destructive: #dc2626;
     --color-used-fill: #eff5ff; --color-used-border: #c7d7fe;
@@ -35,8 +36,9 @@
 
     --mock-font: ui-monospace, Consolas, monospace; --mock-size: 12px; --mock-ink: #1e293b; --mock-line: #94a3b8;
   }
-  /* Вход для администраторов — меняется только фон слева: зелёный, светлый фон админки (_backlog/_shared/design/admin.md, «Палитра») */
-  .page[data-group="admins"] { --color-ground: #f0fdfa; }
+  /* Фон слева — по выбранному: «Для пользователей» белый, «Для партнёров» синеватый, «Вход для администраторов» зеленоватый */
+  .page[data-group="partners"] { --color-ground: var(--color-ground-partner); }
+  .page[data-group="admins"] { --color-ground: var(--color-ground-admin); }
   :root { --motion-switch: 250ms; --motion-shift: 6px; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -49,7 +51,9 @@
 
   /* Слева — вход; внизу колонки — переход ко входу другой категории */
   .main { display: flex; flex-direction: column; align-items: center; background: var(--color-ground); padding: var(--space-2xl) var(--space-lg) 80px; transition: background-color var(--motion-switch) ease-out; }
-  .column { width: min(var(--column-width), 100%); margin: auto 0; }
+  /* Верх блока входа стоит на месте: блок не центрируется по высоте, а начинается на одной высоте при любой вкладке, режиме
+     и числе кнопок заглушки — то, что ниже, растёт вниз */
+  .column { width: min(var(--column-width), 100%); margin: clamp(var(--space-2xl), calc(50vh - 280px), 40vh) 0 var(--space-xl); }
   .brand-small { display: none; margin-bottom: var(--space-xl); font-weight: var(--font-weight-bold); }
   h1 { margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-height-heading); }
   /* Заголовок: «Вход» уходит вверх и гаснет, «Вход для администраторов» поднимается снизу; обратно — наоборот */
@@ -99,7 +103,7 @@
   .stub a, .stub button { display: flex; align-items: center; justify-content: center; width: 100%; height: var(--control-height); border: var(--border-width) dashed var(--color-muted-foreground); border-radius: var(--radius-control); background: transparent; color: var(--color-muted-foreground); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-decoration: none; cursor: pointer; }
 
   /* Серый незаметный переход: «Вход для администраторов» ⇄ «Вход для пользователей» */
-  .group-switch { width: min(var(--column-width), 100%); margin-top: var(--space-xl); }
+  .group-switch { width: min(var(--column-width), 100%); margin-top: auto; }
   .group-switch button { padding: 0; border: 0; background: none; color: var(--color-quiet); font-size: var(--font-size-xs); cursor: pointer; }
   .group-switch button:hover { color: var(--color-muted-foreground); text-decoration: underline; }
 
@@ -181,7 +185,7 @@
         </div>
       </div>
 
-      <p class="hint">Первый вход создаст вашу запись</p>
+      <p class="hint"><span data-only="users partners">Первый вход создаст вашу запись</span><span data-only="admins">Запись администратора заводит суперадминистратор</span></p>
 
       <div class="stub" data-object="login-stub">
         <a href="client-front-personal.html" data-only="users">Войти как пользователь</a>

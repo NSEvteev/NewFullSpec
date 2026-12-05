@@ -23,7 +23,8 @@
     --control-height: 40px; --header-height: 64px; --content-width: 720px; --avatar-size: 64px;
 
     --color-primary: #2563eb; --color-on-primary: #ffffff;
-    --color-background: #f8fafc; --color-foreground: #1e293b; --color-card: #ffffff;
+    --color-background: #ffffff; --color-foreground: #1e293b; --color-card: #ffffff;
+    --color-ground-partner: #eff6ff; --color-ground-admin: #f0fdfa;
     --color-muted: #e9eff8; --color-muted-foreground: #475569; --color-border: #e2e8f0;
     --color-linked: #15803d; --color-linked-fill: #e8f6ee;
     --color-also: #0f766e; --color-also-fill: #effaf8; --color-also-border: #99f6e4;
@@ -40,6 +41,9 @@
 
   .top { display: flex; align-items: center; justify-content: space-between; height: var(--header-height); padding: 0 var(--space-lg); background: var(--color-card); border-bottom: var(--border-width) solid var(--color-border); }
   .top__brand { font-weight: var(--font-weight-bold); }
+  /* Фон страницы — по роли вошедшего: пользователь белый, партнёр синеватый, администратор зеленоватый */
+  body[data-role="partner"] { --color-background: var(--color-ground-partner); }
+  body[data-role="admin"], body[data-role="superadmin"] { --color-background: var(--color-ground-admin); }
   .top__left { display: flex; align-items: center; gap: var(--space-xl); }
   /* Разделы администратора — только у роли «Администратор»; «Администраторы» и «Способы входа» — только у суперадминистратора */
   .top__nav { display: none; gap: var(--space-lg); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
