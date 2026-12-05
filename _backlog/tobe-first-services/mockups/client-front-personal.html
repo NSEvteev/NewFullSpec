@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Личная страница — клиентский фронт (макет)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Макет экрана «Личная страница» клиентского фронта: персональная информация и привязка других способов входа.
+     Значения — _backlog/_shared/design/client-front.md. Состояния — data-state на объектах; переключатель — панель макета.
+     Макет статичный: движения нет. */
+  :root {
+    --font-sans: "Inter", system-ui, sans-serif;
+    --font-size-xs: 12px; --font-size-sm: 14px; --font-size-md: 16px; --font-size-lg: 18px; --font-size-xl: 24px;
+    --font-weight-regular: 400; --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700;
+    --line-height: 1.5;
+    --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px;
+    --radius-control: 8px; --radius-card: 12px; --border-width: 1px;
+    --ring-width: 2px; --ring-offset: 2px; --icon-md: 20px;
+    --control-height: 40px; --header-height: 64px; --content-width: 720px; --avatar-size: 64px;
+
+    --color-primary: #2563eb; --color-on-primary: #ffffff;
+    --color-background: #f8fafc; --color-foreground: #1e293b; --color-card: #ffffff;
+    --color-muted: #e9eff8; --color-muted-foreground: #475569; --color-border: #e2e8f0;
+    --color-linked: #15803d; --color-linked-fill: #e8f6ee;
+
+    --brand-telegram: #229ed9; --brand-vk: #0077ff; --brand-github: #24292f;
+
+    --mock-font: ui-monospace, Consolas, monospace; --mock-size: 12px; --mock-ink: #1e293b; --mock-line: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { min-height: 100vh; background: var(--color-background); font-family: var(--font-sans); color: var(--color-foreground); line-height: var(--line-height); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; }
+  :focus-visible { outline: var(--ring-width) solid var(--color-primary); outline-offset: var(--ring-offset); }
+
+  .top { display: flex; align-items: center; justify-content: space-between; height: var(--header-height); padding: 0 var(--space-lg); background: var(--color-card); border-bottom: var(--border-width) solid var(--color-border); }
+  .top__brand { font-weight: var(--font-weight-bold); }
+  .top__who { display: flex; align-items: center; gap: var(--space-md); font-size: var(--font-size-sm); }
+  .btn-secondary { display: inline-flex; align-items: center; height: var(--control-height); padding: 0 var(--space-md); border: var(--border-width) solid var(--color-primary); border-radius: var(--radius-control); background: transparent; color: var(--color-primary); font-weight: var(--font-weight-semibold); text-decoration: none; cursor: pointer; }
+  .btn-secondary:hover { background: var(--color-muted); }
+
+  main { width: var(--content-width); max-width: calc(100% - 2 * var(--space-md)); margin: var(--space-2xl) auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+  h1 { margin: 0 0 var(--space-xs); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); }
+  .card { padding: var(--space-lg); background: var(--color-card); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); }
+  .card h2 { margin: 0 0 var(--space-xs); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+  .card__lead { margin: 0 0 var(--space-md); font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
+
+  .who { display: flex; align-items: center; gap: var(--space-lg); }
+  .avatar { flex: none; display: grid; place-items: center; width: var(--avatar-size); height: var(--avatar-size); border-radius: 50%; background: var(--color-muted); color: var(--color-primary); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); }
+  .who__nick { margin: 0; color: var(--color-muted-foreground); }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); margin: var(--space-lg) 0 0; padding-top: var(--space-lg); border-top: var(--border-width) solid var(--color-border); }
+  .facts dt { font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
+  .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+  .ways { display: grid; }
+  .way { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-md); min-height: 64px; border-top: var(--border-width) solid var(--color-border); }
+  .way:first-child { border-top: 0; }
+  .way > svg { width: 24px; height: 24px; }
+  .way__name { font-weight: var(--font-weight-medium); }
+  .way__id { display: block; overflow-wrap: anywhere; font-size: var(--font-size-sm); color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; gap: var(--space-xs); padding: 2px var(--space-sm); border-radius: 999px; background: var(--color-linked-fill); color: var(--color-linked); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+  .badge svg { width: 14px; height: 14px; }
+  .way__linking { display: none; font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
+  .way[data-state="linking"] .way__linking { display: inline-flex; align-items: center; gap: var(--space-xs); }
+  .way[data-state="linking"] .btn-secondary { display: none; }
+  .way__linking svg { width: 16px; height: 16px; }
+
+  .mock-note { display: inline-block; padding: 0 var(--space-xs); border: var(--border-width) dashed var(--mock-line); font-family: var(--mock-font); font-size: var(--mock-size); color: var(--mock-ink); }
+
+  @media (max-width: 600px) {
+    .facts { grid-template-columns: 1fr; }
+    .top__name { display: none; }
+  }
+
+  /* Панель макета: не часть продукта */
+  .mock-panel { position: fixed; left: var(--space-sm); bottom: var(--space-sm); z-index: 10; display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; padding: var(--space-xs) var(--space-sm); background: #fff; border: var(--border-width) dashed var(--mock-line); font-family: var(--mock-font); font-size: var(--mock-size); color: var(--mock-ink); }
+  .mock-panel button, .mock-panel a { font-family: var(--mock-font); font-size: var(--mock-size); padding: 2px 8px; border: var(--border-width) dashed var(--mock-line); background: #fff; color: var(--mock-ink); cursor: pointer; text-decoration: none; }
+  .mock-panel [aria-pressed="true"] { background: var(--mock-ink); color: #fff; border-style: solid; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-telegram" viewBox="0 0 24 24"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></symbol>
+  <symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></symbol>
+  <symbol id="i-vk" viewBox="0 0 24 24"><path fill="currentColor" d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.391 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1-1.49-1.135-1.744-1.135-.356 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4.03 8.57 4.03 8.096c0-.254.102-.491.593-.491h1.744c.44 0 .61.203.78.677.863 2.49 2.303 4.675 2.896 4.675.22 0 .322-.102.322-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.204.17-.407.44-.407h2.744c.373 0 .508.203.508.643v3.473c0 .372.17.508.271.508.22 0 .407-.136.813-.542 1.254-1.406 2.151-3.574 2.151-3.574.119-.254.322-.491.763-.491h1.744c.525 0 .644.27.525.643-.22 1.017-2.354 4.031-2.354 4.031-.186.305-.254.44 0 .78.186.254.796.779 1.203 1.253.745.847 1.32 1.558 1.473 2.05.17.49-.085.744-.576.744z"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+</svg>
+
+<header class="top">
+  <span class="top__brand">Название проекта</span>
+  <span class="top__who"><span class="top__name">Мария Соколова</span><a class="btn-secondary" href="client-front-login.html">Выйти</a></span>
+</header>
+
+<main data-object="user" data-state="registered">
+  <section class="card" aria-labelledby="me">
+    <div class="who">
+      <span class="avatar" role="img" aria-label="Фото из Telegram">МС</span>
+      <div>
+        <h1 id="me">Мария Соколова</h1>
+        <p class="who__nick">@maria_sokolova <span class="mock-note">пример</span></p>
+      </div>
+    </div>
+    <dl class="facts">
+      <div><dt>Дата регистрации</dt><dd>3 декабря 2026 <span class="mock-note">пример</span></dd></div>
+      <div><dt>Вошли через</dt><dd>Telegram</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="ways-title">
+    <h2 id="ways-title">Способы входа</h2>
+    <p class="card__lead">Привяжите другие аккаунты — и входите любым из них в эту же запись.</p>
+    <div class="ways">
+      <div class="way" data-provider="telegram" data-state="linked">
+        <svg style="color:var(--brand-telegram)" aria-hidden="true"><use href="#i-telegram"/></svg>
+        <span><span class="way__name">Telegram</span><span class="way__id">5829104736</span></span>
+        <span class="badge"><svg aria-hidden="true"><use href="#i-check"/></svg>Привязан</span>
+      </div>
+      <div class="way" data-provider="google" data-state="linked">
+        <svg aria-hidden="true"><use href="#i-google"/></svg>
+        <span><span class="way__name">Google</span><span class="way__id">maria.sokolova@gmail.com</span></span>
+        <span class="badge"><svg aria-hidden="true"><use href="#i-check"/></svg>Привязан</span>
+      </div>
+      <div class="way" data-provider="vk" data-state="free">
+        <svg style="color:var(--brand-vk)" aria-hidden="true"><use href="#i-vk"/></svg>
+        <span class="way__name">VK</span>
+        <span><button class="btn-secondary" type="button" data-link>Привязать</button><span class="way__linking"><svg aria-hidden="true"><use href="#i-loader"/></svg>Подтвердите в окне VK</span></span>
+      </div>
+      <div class="way" data-provider="github" data-state="free">
+        <svg style="color:var(--brand-github)" aria-hidden="true"><use href="#i-github"/></svg>
+        <span class="way__name">GitHub</span>
+        <span><button class="btn-secondary" type="button" data-link>Привязать</button><span class="way__linking"><svg aria-hidden="true"><use href="#i-loader"/></svg>Подтвердите в окне GitHub</span></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="mock-panel" aria-label="Панель макета">
+  Макет · состояние:
+  <button type="button" data-mock="free">VK и GitHub не привязаны</button>
+  <button type="button" data-mock="linking">привязка VK идёт</button>
+  <a href="client-front-login.html?session=expired">сеанс истёк →</a>
+</nav>
+<script>
+  const vk = document.querySelector('.way[data-provider="vk"]');
+  const gh = document.querySelector('.way[data-provider="github"]');
+  function mock(v) {
+    vk.dataset.state = v === 'linking' ? 'linking' : 'free';
+    gh.dataset.state = 'free';
+    document.querySelectorAll('[data-mock]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mock === v)));
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mock]');
+    if (b) return mock(b.dataset.mock);
+    const l = e.target.closest('[data-link]');
+    if (l) l.closest('.way').dataset.state = 'linking';
+  });
+  mock(new URLSearchParams(location.search).get('state') || 'free');
+</script>
+</body>
+</html>

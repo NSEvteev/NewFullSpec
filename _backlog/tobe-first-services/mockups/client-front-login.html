@@ -1,402 +1,200 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Вход — Название проекта</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вход — клиентский фронт (макет)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  /* Макет экрана «Вход» клиентского фронта. Значения — _backlog/_shared/design/client-front.md.
-     Состояния — data-state на объектах; переключатель — панель макета внизу слева.
-     Макет статичный: движение в этот раз пропущено по слову решающего. */
+  /* Макет экрана «Вход» клиентского фронта: слева вход, справа синяя панель продукта (вариант 3, зеркально).
+     Значения — _backlog/_shared/design/client-front.md. Состояния — data-state на объектах; переключатель — панель макета.
+     Макет статичный: движения нет. */
   :root {
-    /* Палитра */
-    --color-primary: #2563eb;
+    --font-sans: "Inter", system-ui, sans-serif;
+    --font-size-xs: 12px; --font-size-sm: 14px; --font-size-md: 16px; --font-size-lg: 18px;
+    --font-size-xl: 24px; --font-size-3xl: 40px;
+    --font-weight-regular: 400; --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700;
+    --line-height: 1.5; --line-height-heading: 1.15;
+    --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px; --space-3xl: 64px;
+    --radius-control: 8px; --radius-card: 12px; --border-width: 1px; --border-strong: 2px;
+    --ring-width: 2px; --ring-offset: 2px; --icon-md: 20px; --icon-sm: 14px;
+    --control-height: 48px; --column-width: 360px;
+
+    --color-primary: #2563eb; --color-primary-deep: #1e3a8a; --color-primary-light: #3b82f6;
     --color-on-primary: #ffffff;
-    --color-background: #f8fafc;
-    --color-foreground: #1e293b;
-    --color-card: #ffffff;
-    --color-muted-foreground: #475569;
-    --color-muted: #e9eff8;
-    --color-border: #e2e8f0;
+    --color-background: #f8fafc; --color-foreground: #1e293b; --color-card: #ffffff;
+    --color-muted: #e9eff8; --color-muted-foreground: #475569; --color-border: #e2e8f0;
     --color-destructive: #dc2626;
-    --color-on-destructive: #ffffff;
-    --color-ring: #2563eb;
+    --color-used-fill: #eff5ff; --color-used-border: #c7d7fe;
 
-    /* Шрифт и шкала: 12, 14, 16, 18, 24, 32 */
-    --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --font-size-sm: 14px;
-    --font-size-md: 16px;
-    --font-size-xl: 24px;
-    --line-height: 1.5;
-    --line-height-heading: 1.25;
-    --line-body: 24px; /* 16px × 1,5 — высота строки основного текста */
-    --font-weight-regular: 400;
-    --font-weight-medium: 500;
-    --font-weight-semibold: 600;
+    --brand-telegram: #229ed9; --brand-vk: #0077ff; --brand-github: #24292f;
 
-    /* Отступы: плотность 4 */
-    --space-xs: 4px;
-    --space-sm: 8px;
-    --space-md: 16px;
-    --space-lg: 24px;
-    --space-xl: 32px;
-    --space-2xl: 48px;
-    --space-3xl: 64px;
-
-    /* Радиусы, тень, линии */
-    --radius-control: 8px;
-    --radius-card: 12px;
-    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
-    --border-width: 1px;
-    --border-button: 2px;
-    --ring-width: 2px;
-    --ring-offset: 2px;
-    --icon-md: 20px;
-    --touch-target: 44px;
-
-    /* Карточка входа: матовое стекло над мягким голубым переливом */
-    --card-width: 400px;
-    --card-glass: color-mix(in srgb, var(--color-card) 80%, transparent);
-    --card-glass-edge: color-mix(in srgb, var(--color-card) 40%, transparent);
-    --card-blur: 16px;
-    --glow-primary: color-mix(in srgb, var(--color-primary) 14%, transparent);
-    --glow-muted: var(--color-muted);
-
-    /* Подобие кнопки Telegram: её вид задаёт Telegram, не дизайн-система */
-    --telegram-bg: #54a9eb;
-    --telegram-fg: #ffffff;
-    --telegram-radius: 22px;
-
-    /* Панель и пометки макета — не часть продукта */
-    --mock-font: ui-monospace, "Cascadia Mono", Consolas, monospace;
-    --mock-size: 12px;
-    --mock-ink: #3f3f46;
-    --mock-line: #71717a;
-    --mock-bg: #fafafa;
-    --mock-on: #18181b;
-    --mock-on-ink: #fafafa;
+    --mock-font: ui-monospace, Consolas, monospace; --mock-size: 12px; --mock-ink: #1e293b; --mock-line: #94a3b8;
   }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font-family: var(--font-sans); color: var(--color-foreground); line-height: var(--line-height); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; }
+  :focus-visible { outline: var(--ring-width) solid var(--color-primary); outline-offset: var(--ring-offset); }
 
-  *, *::before, *::after { box-sizing: border-box; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
 
-  html { color-scheme: light; }
+  /* Слева — вход */
+  .main { display: grid; place-items: center; background: var(--color-card); padding: var(--space-2xl) var(--space-lg); }
+  .column { width: min(var(--column-width), 100%); }
+  .brand-small { display: none; margin-bottom: var(--space-xl); font-weight: var(--font-weight-bold); }
+  h1 { margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-height-heading); }
+  .lead { margin: var(--space-xs) 0 var(--space-xl); font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
 
-  body {
-    margin: 0;
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: grid;
-    grid-template-rows: auto 1fr;
-    font-family: var(--font-sans);
-    font-size: var(--font-size-md);
-    line-height: var(--line-height);
-    color: var(--color-foreground);
-    background:
-      radial-gradient(60% 55% at 22% 18%, var(--glow-primary), transparent 70%),
-      radial-gradient(55% 50% at 82% 88%, var(--glow-muted), transparent 72%),
-      var(--color-background);
-  }
-
-  ::selection { background: var(--color-muted); color: var(--color-foreground); }
-
-  :focus-visible {
-    outline: var(--ring-width) solid var(--color-ring);
-    outline-offset: var(--ring-offset);
-  }
-
-  /* Шапка страницы: только название проекта */
-  .site {
-    padding: var(--space-md) var(--space-lg);
-  }
-  .site__name {
-    margin: 0;
-    font-weight: var(--font-weight-semibold);
-  }
-
-  main {
-    display: grid;
-    place-items: center;
-    padding: var(--space-lg) var(--space-md) var(--space-3xl);
-  }
-
-  .card {
-    width: 100%;
-    max-width: var(--card-width);
-    padding: var(--space-xl);
-    background: var(--card-glass);
-    -webkit-backdrop-filter: blur(var(--card-blur));
-    backdrop-filter: blur(var(--card-blur));
-    border: var(--border-width) solid var(--card-glass-edge);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-lg);
-  }
-
-  .card__title {
-    margin: 0;
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-semibold);
-    line-height: var(--line-height-heading);
-  }
-
-  /* Строка состояния: место под одну строку сообщения занято заранее — кнопка под ней не прыгает */
-  .status {
-    position: relative;
-    min-height: calc(var(--line-body) + 2 * var(--space-sm));
-    margin: var(--space-md) 0;
-  }
-
-  /* Неактивное сообщение — вне потока: уходящее сразу перестаёт занимать место и гаснет поверх нового */
-  .notice {
-    display: none;
-    position: absolute;
-    inset: 0 0 auto 0;
-    align-items: flex-start;
-    gap: var(--space-sm);
-    margin: 0;
-    padding: var(--space-sm) var(--space-md);
-    border-radius: var(--radius-control);
-    text-wrap: pretty;
-  }
-  .notice svg {
-    flex: none;
-    width: var(--icon-md);
-    height: var(--icon-md);
-    margin-top: calc((var(--line-body) - var(--icon-md)) / 2);
-  }
-
-  .notice--session {
-    background: var(--color-muted);
-    color: var(--color-foreground);
-  }
-  .notice--confirming {
-    background: var(--color-muted);
-    color: var(--color-muted-foreground);
-  }
-  /* Рамка — внутренней тенью: сообщение той же высоты, что остальные, карточка при смене не прыгает */
-  .notice--failed {
-    background: var(--color-card);
-    box-shadow: inset 0 0 0 var(--border-width) var(--color-destructive);
-    color: var(--color-foreground);
-  }
+  .notice { display: none; align-items: flex-start; gap: var(--space-sm); margin: 0 0 var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-control); font-size: var(--font-size-sm); }
+  .notice svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
+  .notice--session, .notice--confirming { background: var(--color-muted); color: var(--color-foreground); }
+  .notice--failed { background: var(--color-card); box-shadow: inset 0 0 0 var(--border-width) var(--color-destructive); }
   .notice--failed svg { color: var(--color-destructive); }
-
-  .login[data-state="waiting"] .notice--session:not([hidden]),
   .login[data-state="confirming"] .notice--confirming,
-  .login[data-state="failed"] .notice--failed {
-    display: flex;
-    position: static;
+  .login[data-state="failed"] .notice--failed,
+  .session[data-state="expired"] .notice--session { display: flex; }
+
+  /* «Вы ранее использовали» — свой блок над остальными способами */
+  .used { display: none; margin-bottom: var(--space-lg); padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-used-fill); border: var(--border-width) solid var(--color-used-border); }
+  .used__label { display: flex; align-items: center; gap: var(--space-xs); margin: 0 0 var(--space-sm); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-primary); }
+  .used__label svg { width: var(--icon-sm); height: var(--icon-sm); }
+  .used .provider { border: var(--border-strong) solid var(--color-primary); font-weight: var(--font-weight-semibold); }
+  .others-label { display: none; margin: 0 0 var(--space-sm); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-muted-foreground); }
+  .providers-box[data-state="returning"] .used,
+  .providers-box[data-state="returning"] .others-label { display: block; }
+  .providers-box[data-state="returning"] .others .provider[data-provider="telegram"] { display: none; }
+
+  .others { display: grid; gap: var(--space-sm); }
+  .provider { display: flex; align-items: center; gap: var(--space-md); width: 100%; height: var(--control-height); padding: 0 var(--space-md); background: var(--color-card); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-control); color: var(--color-foreground); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); text-align: left; cursor: pointer; }
+  .provider:hover { background: var(--color-background); }
+  .provider svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
+  .hint { margin: var(--space-md) 0 0; font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
+
+  .stub { display: grid; gap: var(--space-sm); margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--border-width) solid var(--color-border); }
+  .stub a { display: flex; align-items: center; justify-content: center; height: var(--control-height); border: var(--border-width) dashed var(--color-muted-foreground); border-radius: var(--radius-control); color: var(--color-muted-foreground); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-decoration: none; }
+
+  /* Справа — панель продукта */
+  .side { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: var(--space-3xl); background: linear-gradient(150deg, var(--color-primary-deep) 0%, var(--color-primary) 70%, var(--color-primary-light) 100%); color: var(--color-on-primary); }
+  .side__brand { font-weight: var(--font-weight-bold); }
+  .side h2 { margin: 0 0 var(--space-md); max-width: 520px; font-size: var(--font-size-3xl); line-height: var(--line-height-heading); font-weight: var(--font-weight-bold); }
+  .side p { margin: 0; max-width: 460px; font-size: var(--font-size-lg); opacity: 0.85; }
+  .side small { font-size: var(--font-size-sm); opacity: 0.7; }
+  .side .rings { position: absolute; right: -120px; bottom: -120px; width: 520px; opacity: 0.18; }
+
+  .mock-note { display: inline-block; padding: 0 var(--space-xs); border: var(--border-width) dashed var(--mock-line); font-family: var(--mock-font); font-size: var(--mock-size); color: var(--mock-ink); }
+  .side .mock-note { color: var(--color-on-primary); border-color: #ffffff99; }
+
+  @media (max-width: 900px) {
+    .page { grid-template-columns: minmax(0, 1fr); }
+    .side { display: none; }
+    .brand-small { display: block; }
+    .main { place-items: start center; padding-top: var(--space-2xl); }
   }
 
-  /* Строка действия: место занято под самое высокое — кнопку Telegram с подписью; действие сообщения
-     встаёт на её место сверху. Неактивное — вне потока, как сообщение. */
-  .actions {
-    position: relative;
-    min-height: calc(var(--touch-target) + var(--space-sm) + var(--mock-size) * var(--line-height) + 2 * var(--border-width));
-  }
-  .action {
-    display: none;
-    position: absolute;
-    top: 0;
-    left: 0;
-  }
-
-  .login[data-state="waiting"] .action--telegram,
-  .login[data-state="confirming"] .action--telegram {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-sm);
-    position: static;
-  }
-  .login[data-state="failed"] .action--retry {
-    display: inline-flex;
-    position: static;
-  }
-
-  .telegram-button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    min-height: var(--touch-target);
-    padding: 0 var(--space-lg);
-    border: 0;
-    border-radius: var(--telegram-radius);
-    background: var(--telegram-bg);
-    color: var(--telegram-fg);
-    font: inherit;
-    font-weight: var(--font-weight-medium);
-    cursor: pointer;
-  }
-  .telegram-button svg {
-    width: var(--icon-md);
-    height: var(--icon-md);
-  }
-
-  .button-secondary {
-    align-items: center;
-    justify-content: center;
-    min-height: var(--touch-target);
-    padding: 0 var(--space-lg);
-    border: var(--border-button) solid var(--color-primary);
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: var(--color-primary);
-    font: inherit;
-    font-weight: var(--font-weight-semibold);
-    cursor: pointer;
-  }
-  .button-secondary:hover { background: var(--color-muted); }
-
-  /* Подсказка под кнопкой Telegram: вход и есть регистрация */
-  .hint {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height);
-    color: var(--color-muted-foreground);
-  }
-
-
-  /* Заглушка входа: кнопки без Telegram, только при включённой настройке разработки */
-  .stub {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-sm);
-    margin-top: var(--space-md);
-    padding-top: var(--space-md);
-    border-top: var(--border-width) solid var(--color-border);
-  }
-  .stub .button-secondary { display: inline-flex; text-decoration: none; }
-  /* Пометка макета: не часть продукта */
-  .mock-note {
-    display: inline-block;
-    padding: 0 var(--space-xs);
-    border: var(--border-width) dashed var(--mock-line);
-    font-family: var(--mock-font);
-    font-size: var(--mock-size);
-    line-height: var(--line-height);
-    color: var(--mock-ink);
-  }
-
-  /* Панель макета: переключатель состояний */
-  .mock-panel {
-    position: fixed;
-    left: var(--space-sm);
-    bottom: var(--space-sm);
-    z-index: 10;
-    max-width: calc(100vw - 2 * var(--space-sm));
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-xs);
-    padding: var(--space-sm);
-    border: var(--border-width) dashed var(--mock-line);
-    background: var(--mock-bg);
-    font-family: var(--mock-font);
-    font-size: var(--mock-size);
-    line-height: var(--line-height);
-    color: var(--mock-ink);
-  }
-  .mock-panel__label { margin-right: var(--space-xs); }
-  .mock-panel button,
-  .mock-panel a {
-    padding: var(--space-xs) var(--space-sm);
-    border: var(--border-width) dashed var(--mock-line);
-    background: transparent;
-    font: inherit;
-    color: inherit;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .mock-panel [aria-pressed="true"] {
-    border-style: solid;
-    background: var(--mock-on);
-    color: var(--mock-on-ink);
-  }
-
-  @media (max-width: 480px) {
-    .site { padding: var(--space-md); }
-    main { padding: var(--space-md) var(--space-md) var(--space-3xl); }
-    .card { padding: var(--space-lg); }
-  }
+  /* Панель макета: не часть продукта */
+  .mock-panel { position: fixed; left: var(--space-sm); bottom: var(--space-sm); z-index: 10; display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; max-width: calc(100vw - 2 * var(--space-sm)); padding: var(--space-xs) var(--space-sm); background: #fff; border: var(--border-width) dashed var(--mock-line); font-family: var(--mock-font); font-size: var(--mock-size); color: var(--mock-ink); }
+  .mock-panel button, .mock-panel a { font-family: var(--mock-font); font-size: var(--mock-size); padding: 2px 8px; border: var(--border-width) dashed var(--mock-line); background: #fff; color: var(--mock-ink); cursor: pointer; text-decoration: none; }
+  .mock-panel [aria-pressed="true"] { background: var(--mock-ink); color: #fff; border-style: solid; }
 </style>
 </head>
 <body>
-  <header class="site">
-    <p class="site__name">Название проекта</p>
-  </header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-telegram" viewBox="0 0 24 24"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></symbol>
+  <symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></symbol>
+  <symbol id="i-vk" viewBox="0 0 24 24"><path fill="currentColor" d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.391 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1-1.49-1.135-1.744-1.135-.356 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4.03 8.57 4.03 8.096c0-.254.102-.491.593-.491h1.744c.44 0 .61.203.78.677.863 2.49 2.303 4.675 2.896 4.675.22 0 .322-.102.322-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.204.17-.407.44-.407h2.744c.373 0 .508.203.508.643v3.473c0 .372.17.508.271.508.22 0 .407-.136.813-.542 1.254-1.406 2.151-3.574 2.151-3.574.119-.254.322-.491.763-.491h1.744c.525 0 .644.27.525.643-.22 1.017-2.354 4.031-2.354 4.031-.186.305-.254.44 0 .78.186.254.796.779 1.203 1.253.745.847 1.32 1.558 1.473 2.05.17.49-.085.744-.576.744z"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></g></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></g></symbol>
+</svg>
 
-  <main>
-    <section class="card login" data-object="user-login" data-state="waiting" aria-labelledby="login-title">
-      <h1 class="card__title" id="login-title">Вход</h1>
+<div class="page">
+  <main class="main">
+    <div class="column">
+      <div class="brand-small">Название проекта</div>
+      <h1>Вход</h1>
+      <p class="lead">Выберите способ входа</p>
 
-      <div class="status" aria-live="polite">
-        <p class="notice notice--session" data-object="session" data-state="expired" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span>Сеанс истёк — войдите снова</span>
-        </p>
-        <p class="notice notice--confirming">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-          <span>Подтвердите вход в окне Telegram</span>
-        </p>
-        <p class="notice notice--failed">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
-          <span>Не вышло: Telegram не ответил</span>
-        </p>
+      <div class="session" data-object="session" data-state="active">
+        <p class="notice notice--session"><svg><use href="#i-clock"/></svg><span>Сеанс истёк — войдите снова</span></p>
+      </div>
+      <div class="login" data-object="user-login" data-state="waiting">
+        <p class="notice notice--confirming"><svg><use href="#i-loader"/></svg><span>Подтвердите вход в окне Telegram</span></p>
+        <p class="notice notice--failed"><svg><use href="#i-alert"/></svg><span>Не вышло: Telegram не ответил</span></p>
       </div>
 
-      <div class="actions">
-        <div class="action action--telegram">
-          <button class="telegram-button" type="button" data-go="confirming">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>
-            <span>Войти через Telegram</span>
-          </button>
-          <p class="hint">Первый вход создаёт вашу запись — пароль не нужен</p>
-          <span class="mock-note">вид кнопки задаёт Telegram</span>
-          <div class="stub" data-object="login-stub">
-            <a class="button-secondary" href="client-front-signed-in.html">Войти как пользователь</a>
-            <span class="mock-note">видны только при включённой заглушке</span>
-          </div>
+      <div class="providers-box" data-object="providers" data-state="first">
+        <div class="used">
+          <p class="used__label"><svg><use href="#i-history"/></svg>Вы ранее использовали</p>
+          <button class="provider" type="button" data-provider="telegram" data-go="confirming"><svg style="color:var(--brand-telegram)"><use href="#i-telegram"/></svg>Войти через Telegram</button>
         </div>
-        <button class="action action--retry button-secondary" type="button" data-go="confirming">Попробовать снова</button>
+        <p class="others-label">Другие способы</p>
+        <div class="others">
+          <button class="provider" type="button" data-provider="telegram" data-go="confirming"><svg style="color:var(--brand-telegram)"><use href="#i-telegram"/></svg>Войти через Telegram</button>
+          <button class="provider" type="button" data-provider="google" data-go="confirming"><svg><use href="#i-google"/></svg>Войти через Google</button>
+          <button class="provider" type="button" data-provider="vk" data-go="confirming"><svg style="color:var(--brand-vk)"><use href="#i-vk"/></svg>Войти через VK</button>
+          <button class="provider" type="button" data-provider="github" data-go="confirming"><svg style="color:var(--brand-github)"><use href="#i-github"/></svg>Войти через GitHub</button>
+        </div>
       </div>
-    </section>
+
+      <p class="hint">Первый вход создаст вашу запись</p>
+
+      <div class="stub" data-object="login-stub">
+        <a href="client-front-personal.html">Войти как пользователь</a>
+        <span class="mock-note">видна только при включённой заглушке</span>
+      </div>
+    </div>
   </main>
 
-  <aside class="mock-panel" aria-label="Панель макета">
-    <span class="mock-panel__label">Макет · состояние:</span>
-    <button type="button" data-mock-state="waiting" aria-pressed="true">ждёт</button>
-    <button type="button" data-mock-state="confirming" aria-pressed="false">подтверждение в Telegram</button>
-    <button type="button" data-mock-state="failed" aria-pressed="false">не вышло</button>
-    <button type="button" data-mock-state="expired" aria-pressed="false">сеанс истёк</button>
-    <a href="client-front-signed-in.html">вошёл →</a>
+  <aside class="side" aria-label="О продукте">
+    <div class="side__brand">Название проекта</div>
+    <div>
+      <h2>Короткий заголовок о продукте</h2>
+      <p>Одна-две строки: что человек получит, когда войдёт. <span class="mock-note">пример</span></p>
+    </div>
+    <small>© Название проекта</small>
+    <svg class="rings" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.5"><circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="45"/><circle cx="100" cy="100" r="20"/></g></svg>
   </aside>
+</div>
 
-  <script>
-    // Макет: состояние — data-state на объекте «вход пользователя»; «сеанс истёк» — тот же вход в «ждёт» и сообщение сеанса.
-    const login = document.querySelector('[data-object="user-login"]');
-    const session = document.querySelector('[data-object="session"]');
-    const panel = document.querySelectorAll('[data-mock-state]');
-    const states = ['waiting', 'confirming', 'failed', 'expired'];
-
-    function show(state) {
-      const expired = state === 'expired';
-      login.dataset.state = expired ? 'waiting' : state;
-      session.hidden = !expired;
-      panel.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mockState === state)));
-    }
-
-    document.addEventListener('click', (e) => {
-      const el = e.target.closest('[data-mock-state], [data-go]');
-      if (el) show(el.dataset.mockState || el.dataset.go);
+<nav class="mock-panel" aria-label="Панель макета">
+  Макет · состояние:
+  <button type="button" data-set="providers=first">первый вход</button>
+  <button type="button" data-set="providers=returning">ранее: Telegram</button>
+  <button type="button" data-set="login=confirming">подтверждение</button>
+  <button type="button" data-set="login=failed">не вышло</button>
+  <button type="button" data-set="session=expired">сеанс истёк</button>
+  <a href="client-front-personal.html">вошёл →</a>
+</nav>
+<script>
+  const el = {
+    providers: document.querySelector('[data-object="providers"]'),
+    login: document.querySelector('[data-object="user-login"]'),
+    session: document.querySelector('[data-object="session"]'),
+  };
+  function set(key, value) {
+    if (key === 'providers') { el.providers.dataset.state = value; el.login.dataset.state = 'waiting'; el.session.dataset.state = 'active'; }
+    if (key === 'login') { el.login.dataset.state = value; el.session.dataset.state = 'active'; }
+    if (key === 'session') { el.session.dataset.state = value; el.login.dataset.state = 'waiting'; }
+    document.querySelectorAll('[data-set]').forEach((b) => {
+      const [k, v] = b.dataset.set.split('=');
+      b.setAttribute('aria-pressed', String(el[k].dataset.state === v));
     });
-
-    const asked = new URLSearchParams(location.search).get('state');
-    show(states.includes(asked) ? asked : 'waiting');
-
-  </script>
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-set]');
+    if (b) { const [k, v] = b.dataset.set.split('='); set(k, v); return; }
+    const p = e.target.closest('[data-go]');
+    if (p) set('login', p.dataset.go);
+  });
+  const q = new URLSearchParams(location.search);
+  set('providers', q.get('providers') || 'first');
+  if (q.get('login')) set('login', q.get('login'));
+  if (q.get('session')) set('session', q.get('session'));
+</script>
 </body>
 </html>
