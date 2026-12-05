@@ -149,7 +149,10 @@
   .person__facts dt { font-size: var(--font-size-xs); color: var(--color-muted-foreground); }
   .person__facts dd { margin: 0; font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
   .person__ways { display: grid; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
-  .way { display: grid; grid-template-columns: auto 80px minmax(0, 1fr); align-items: center; gap: var(--space-md); font-size: var(--font-size-sm); }
+  .way { display: grid; grid-template-columns: auto 80px minmax(0, 1fr) auto; align-items: center; gap: var(--space-md); font-size: var(--font-size-sm); }
+  /* Строка, где совпал введённый идентификатор: заливка и слово «совпало» */
+  .way--match { margin: 0 calc(-1 * var(--space-md)); padding: var(--space-xs) var(--space-md); border-radius: var(--radius-control); background: var(--color-superadmin-fill); }
+  .way__match { color: var(--color-primary-text); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
   .way__name { font-weight: var(--font-weight-medium); }
   .way__id { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   .way--free { color: var(--color-muted-foreground); }
@@ -191,7 +194,7 @@
       <a href="admin-login-methods.html" data-super>Способы входа</a>
     </nav>
     <div class="me">
-      <button class="me__photo" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="me-menu" aria-label="Мария Соколова — меню" data-me>МС</button>
+      <button class="me__photo" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="me-menu" aria-label="Мария Соколова — меню" data-me>М</button>
       <div class="me__menu" id="me-menu" role="menu" aria-label="Мария Соколова" hidden>
         <div class="me__who"><strong>Мария Соколова</strong><span data-role-label>Суперадминистратор</span></div>
         <a class="me__item" role="menuitem" href="client-front-personal.html?role=superadmin" data-personal><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>Личная страница</a>
@@ -237,7 +240,7 @@
           </dl>
         </div>
         <ul class="person__ways" aria-label="Способы входа">
-          <li class="way"><svg class="ico ico--md" style="color:var(--brand-telegram)" aria-hidden="true"><use href="#i-telegram"/></svg><span class="way__name">Telegram</span><span class="way__id">5829104736</span></li>
+          <li class="way way--match"><svg class="ico ico--md" style="color:var(--brand-telegram)" aria-hidden="true"><use href="#i-telegram"/></svg><span class="way__name">Telegram</span><span class="way__id">5829104736</span><span class="way__match">совпало</span></li>
           <li class="way"><svg class="ico ico--md" aria-hidden="true"><use href="#i-google"/></svg><span class="way__name">Google</span><span class="way__id">maria.sokolova@gmail.com</span></li>
           <li class="way way--free"><svg class="ico ico--md" style="color:var(--brand-vk)" aria-hidden="true"><use href="#i-vk"/></svg><span class="way__name">VK</span><span class="way__id">не привязан</span></li>
           <li class="way way--free"><svg class="ico ico--md" style="color:var(--brand-github)" aria-hidden="true"><use href="#i-github"/></svg><span class="way__name">GitHub</span><span class="way__id">не привязан</span></li>
@@ -256,7 +259,7 @@
         <ul class="person__ways" aria-label="Способы входа">
           <li class="way way--free"><svg class="ico ico--md" style="color:var(--brand-telegram)" aria-hidden="true"><use href="#i-telegram"/></svg><span class="way__name">Telegram</span><span class="way__id">не привязан</span></li>
           <li class="way way--free"><svg class="ico ico--md" aria-hidden="true"><use href="#i-google"/></svg><span class="way__name">Google</span><span class="way__id">не привязан</span></li>
-          <li class="way"><svg class="ico ico--md" style="color:var(--brand-vk)" aria-hidden="true"><use href="#i-vk"/></svg><span class="way__name">VK</span><span class="way__id">5829104736</span></li>
+          <li class="way way--match"><svg class="ico ico--md" style="color:var(--brand-vk)" aria-hidden="true"><use href="#i-vk"/></svg><span class="way__name">VK</span><span class="way__id">5829104736</span><span class="way__match">совпало</span></li>
           <li class="way"><svg class="ico ico--md" style="color:var(--brand-github)" aria-hidden="true"><use href="#i-github"/></svg><span class="way__name">GitHub</span><span class="way__id">sasha-pv</span></li>
         </ul>
         <span class="tip-wrap person__block"><button class="btn btn--quiet" type="button" aria-disabled="true" aria-describedby="tip2">Заблокировать</button><span class="tip" role="tooltip" id="tip2">появится позже</span></span>

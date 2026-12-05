@@ -20,7 +20,8 @@
     --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px;
     --radius-control: 8px; --radius-card: 12px; --border-width: 1px;
     --ring-width: 2px; --ring-offset: 2px; --icon-md: 20px;
-    --control-height: 40px; --header-height: 64px; --content-width: 720px; --avatar-size: 64px;
+    --control-height: 40px; --header-height: 56px; --content-width: 720px; --avatar-size: 64px; --photo-size: 32px; --menu-width: 260px;
+    --shadow-menu: 0 8px 24px rgb(30 41 59 / 0.14);
 
     --color-primary: #2563eb; --color-on-primary: #ffffff;
     --color-background: #ffffff; --color-foreground: #1e293b; --color-card: #ffffff;
@@ -51,7 +52,22 @@
   .top__nav a:hover { color: var(--color-foreground); }
   body[data-role="admin"] .top__nav, body[data-role="superadmin"] .top__nav { display: flex; }
   body:not([data-role="superadmin"]) .top__nav [data-super] { display: none; }
-  .top__who { display: flex; align-items: center; gap: var(--space-md); font-size: var(--font-size-sm); }
+  /* Справа — фото вошедшего; нет фото — первая буква имени в кружке; нажатие открывает меню */
+  .me { position: relative; }
+  .me__photo { display: grid; place-items: center; width: var(--photo-size); height: var(--photo-size); padding: 0; border: 0; border-radius: 50%; background: var(--color-muted); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); cursor: pointer; }
+  .me__photo:hover, .me__photo[aria-expanded="true"] { box-shadow: 0 0 0 var(--ring-width) var(--color-border); }
+  .me__menu { position: absolute; right: 0; top: calc(100% + var(--space-sm)); z-index: 6; width: var(--menu-width); padding: var(--space-sm); background: var(--color-card); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-menu); }
+  .me__who { display: grid; padding: var(--space-sm) var(--space-md) var(--space-md); margin-bottom: var(--space-sm); border-bottom: var(--border-width) solid var(--color-border); }
+  .me__who strong { font-weight: var(--font-weight-semibold); }
+  .me__who span { font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
+  .me__item { display: flex; align-items: center; gap: var(--space-sm); width: 100%; min-height: var(--control-height); padding: 0 var(--space-md); border-radius: var(--radius-control); color: var(--color-foreground); font-size: var(--font-size-sm); text-decoration: none; }
+  .me__item:hover, .me__item:focus-visible { background: var(--color-muted); }
+  .me__item[aria-current="page"] { font-weight: var(--font-weight-semibold); }
+  .me__item svg { flex: none; width: 16px; height: 16px; }
+  .me__roles { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: var(--border-width) solid var(--color-border); }
+  .me__roles:not(:has(a)) { display: none; }
+  .me__caption { margin: 0; padding: var(--space-xs) var(--space-md); font-size: var(--font-size-xs); color: var(--color-muted-foreground); }
+  .me__out { margin-top: var(--space-sm); border-top: var(--border-width) solid var(--color-border); border-radius: 0 0 var(--radius-control) var(--radius-control); }
   .btn-secondary { display: inline-flex; align-items: center; height: var(--control-height); padding: 0 var(--space-md); border: var(--border-width) solid var(--color-primary); border-radius: var(--radius-control); background: transparent; color: var(--color-primary); font-weight: var(--font-weight-semibold); text-decoration: none; cursor: pointer; }
   .btn-secondary:hover { background: var(--color-muted); }
 
@@ -114,6 +130,9 @@
   <symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></symbol>
   <symbol id="i-vk" viewBox="0 0 24 24"><path fill="currentColor" d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.391 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1-1.49-1.135-1.744-1.135-.356 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4.03 8.57 4.03 8.096c0-.254.102-.491.593-.491h1.744c.44 0 .61.203.78.677.863 2.49 2.303 4.675 2.896 4.675.22 0 .322-.102.322-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.204.17-.407.44-.407h2.744c.373 0 .508.203.508.643v3.473c0 .372.17.508.271.508.22 0 .407-.136.813-.542 1.254-1.406 2.151-3.574 2.151-3.574.119-.254.322-.491.763-.491h1.744c.525 0 .644.27.525.643-.22 1.017-2.354 4.031-2.354 4.031-.186.305-.254.44 0 .78.186.254.796.779 1.203 1.253.745.847 1.32 1.558 1.473 2.05.17.49-.085.744-.576.744z"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></g></symbol>
+  <symbol id="i-switch" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></g></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></g></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-loader" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
@@ -129,7 +148,15 @@
       <a href="#" data-super>Способы входа</a>
     </nav>
   </span>
-  <span class="top__who"><span class="top__name">Мария Соколова</span><a class="btn-secondary" href="client-front-login.html">Выйти</a></span>
+  <div class="me">
+    <button class="me__photo" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="me-menu" aria-label="Мария Соколова — меню" data-me>М</button>
+    <div class="me__menu" id="me-menu" role="menu" aria-label="Мария Соколова" hidden>
+      <div class="me__who"><strong>Мария Соколова</strong><span data-menu-role>Пользователь</span></div>
+      <a class="me__item" role="menuitem" href="client-front-personal.html" aria-current="page"><svg aria-hidden="true"><use href="#i-user"/></svg>Личная страница</a>
+      <div class="me__roles" role="group" aria-label="Переключиться на роль" data-menu-roles></div>
+      <a class="me__item me__out" role="menuitem" href="client-front-login.html" data-logout><svg aria-hidden="true"><use href="#i-logout"/></svg>Выйти</a>
+    </div>
+  </div>
 </header>
 
 <main data-object="user" data-state="registered" data-also="no">
@@ -139,7 +166,7 @@
   </section>
   <section class="card" aria-labelledby="me">
     <div class="who">
-      <span class="avatar" role="img" aria-label="Фото из Telegram">МС</span>
+      <span class="avatar" role="img" aria-label="Фото из Telegram">М</span>
       <div>
         <h1 id="me">Мария Соколова<span class="role-badge" data-role-label>Пользователь</span></h1>
         <p class="who__nick">@maria_sokolova <span class="mock-note">пример</span></p>
@@ -215,6 +242,18 @@
     const base = role === 'superadmin' ? 'admin' : role;
     document.querySelector('[data-role-label]').textContent = LABEL[role];
     document.querySelector('[data-date-label]').textContent = base === 'admin' ? 'Администратор с' : 'Дата регистрации';
+    document.querySelector('[data-menu-role]').textContent = LABEL[role];
+    document.querySelector('.me__item[aria-current]').href = `client-front-personal.html?role=${role}&also=${mainEl.dataset.also}`;
+    document.querySelector('[data-logout]').href = 'client-front-login.html?group=' + (base === 'admin' ? 'admins' : base === 'partner' ? 'partners' : 'users');
+    const others = ROLES.filter((r) => r.key !== base).slice(0, { no: 0, one: 1, two: 2 }[mainEl.dataset.also]);
+    const menuRoles = document.querySelector('[data-menu-roles]');
+    menuRoles.replaceChildren(...(others.length ? [Object.assign(document.createElement('p'), { className: 'me__caption', textContent: 'Переключиться на роль:' })] : []),
+      ...others.map((r) => {
+        const a = document.createElement('a');
+        a.className = 'me__item'; a.setAttribute('role', 'menuitem'); a.href = r.href;
+        a.innerHTML = '<svg aria-hidden="true"><use href="#i-switch"/></svg>' + r.label;
+        return a;
+      }));
     const box = document.querySelector('[data-role-buttons]');
     box.replaceChildren(...ROLES.filter((r) => r.key !== base).slice(0, { no: 0, one: 1, two: 2 }[mainEl.dataset.also]).map((r) => {
       const a = document.createElement('a');
@@ -235,6 +274,25 @@
     if (b) return mock(b.dataset.mock);
     const l = e.target.closest('[data-link]');
     if (l) l.closest('.way').dataset.state = 'linking';
+  });
+  // Меню по фото: открыть нажатием, закрыть нажатием мимо или Esc; стрелки ходят по пунктам
+  const meBtn = document.querySelector('[data-me]');
+  const meMenu = document.getElementById('me-menu');
+  function menu(open) {
+    meMenu.hidden = !open; meBtn.setAttribute('aria-expanded', String(open));
+    if (open) meMenu.querySelector('[role="menuitem"]').focus();
+  }
+  meBtn.addEventListener('click', () => menu(meMenu.hidden));
+  document.addEventListener('click', (e) => { if (!e.target.closest('.me')) menu(false); });
+  document.addEventListener('keydown', (e) => {
+    if (meMenu.hidden) return;
+    if (e.key === 'Escape') { menu(false); meBtn.focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const items = [...meMenu.querySelectorAll('[role="menuitem"]')];
+      const k = items.indexOf(document.activeElement);
+      items[(k + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+      e.preventDefault();
+    }
   });
   const q = new URLSearchParams(location.search);
   mock(q.get('state') || 'free');
