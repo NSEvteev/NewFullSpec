@@ -258,6 +258,18 @@
     color: var(--color-muted-foreground);
   }
 
+
+  /* Заглушка входа: кнопки без Telegram, только при включённой настройке разработки */
+  .stub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: var(--border-width) solid var(--color-border);
+  }
+  .stub .button-secondary { display: inline-flex; text-decoration: none; }
   /* Пометка макета: не часть продукта */
   .mock-note {
     display: inline-block;
@@ -344,6 +356,10 @@
           </button>
           <p class="hint">Первый вход создаёт вашу запись — пароль не нужен</p>
           <span class="mock-note">вид кнопки задаёт Telegram</span>
+          <div class="stub" data-object="login-stub">
+            <a class="button-secondary" href="client-front-signed-in.html">Войти как пользователь</a>
+            <span class="mock-note">видны только при включённой заглушке</span>
+          </div>
         </div>
         <button class="action action--retry button-secondary" type="button" data-go="confirming">Попробовать снова</button>
       </div>

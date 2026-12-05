@@ -238,6 +238,18 @@
   .button-secondary:hover { background: var(--color-muted); }
 
   /* Пометка макета: не часть продукта */
+
+  /* Заглушка входа: кнопки без Telegram, только при включённой настройке разработки */
+  .stub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: var(--border-width) solid var(--color-border);
+  }
+  .stub .button-secondary { display: inline-flex; text-decoration: none; }
   .mock-note {
     display: inline-block;
     padding: 0 var(--space-sm);
@@ -320,6 +332,11 @@
           <span>Войти через Telegram</span>
         </button>
         <span class="mock-note">вид кнопки задаёт Telegram</span>
+        <div class="stub" data-object="login-stub">
+          <a class="button-secondary" href="admin-users.html">Войти как админ</a>
+          <button class="button-secondary" type="button" data-mock-state="denied">Войти как пользователь</button>
+          <span class="mock-note">видны только при включённой заглушке</span>
+        </div>
       </div>
       <button class="action action--switch button-secondary" type="button" data-go="confirming">Войти другим аккаунтом</button>
       <button class="action action--retry button-secondary" type="button" data-go="confirming">Попробовать снова</button>
