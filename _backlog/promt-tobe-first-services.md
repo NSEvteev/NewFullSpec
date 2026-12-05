@@ -165,6 +165,7 @@
 - Запуск заготовлен, но поднимать нечего (2026-12-03): `Makefile` зовёт `docker compose` с файлом `platform/docker/docker-compose.yml`, а этого файла нет; `.env.example` — одни комментарии.
 - Проект не настроен (2026-12-03): `python architecture/tools/kit.py status` — «осталось заполнить: 25»: имя, описание и решающий в `architecture/project/settings.yaml`, 21 место в `PROJECT.md`, `README.md`, `architecture/standards/code.md`, владелец в `.github/CODEOWNERS`.
 - Другого изменения нет (2026-12-03): `python architecture/tools/where.py` — «Изменения нет».
+- Бот Telegram для проверок — `@AuthSpecBot` (решающий, 2026-12-05: «t.me/AuthSpecBot»). Ключ бота решающий кладёт сам в `platform/docker/.env` строкой `TELEGRAM_BOT_TOKEN=…` — файл исключён из git (`.gitignore:46`); имя переменной окончательно называет описание изменения.
 - Репо на GitHub открытое и помечено шаблоном (2026-12-03): `gh repo view --json visibility,isTemplate` — `PUBLIC`, шаблон — да.
 - Указание для ненастроенного шаблона в `CLAUDE.md` уже есть (2026-12-04): первая строка после шапки — «**Проект из шаблона ещё не настроен** (`python architecture/tools/kit.py status` называет незаполненное) — сначала `/new-project`»; `/new-project`, шаг 6, её убирает.
 
