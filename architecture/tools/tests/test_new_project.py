@@ -47,6 +47,7 @@ REGISTRY = MAP / "project" / "services.yaml"
 READ_KEYS = {
     "name": "build.py, kit.py",
     "about": "build.py, kit.py",
+    "template": "kit.py",
     "decider": "build.py, where.py",
     "providers": "пишущий документ связи — шаблон link.md",
     "process_groups": "build.py",
@@ -291,3 +292,12 @@ def test_template_ships_the_built_empty_map() -> None:
     assert done.returncode == 0 and "собранное свежо" in done.stdout, said(done)
     assert kit.KIT_PATHS.count("architecture/templates/") == 1
     assert not any("_shared" in path for path in kit.KIT_PATHS)
+
+
+@fresh
+def test_template_itself_is_not_asked_to_set_up() -> None:
+    # сам шаблон узнаётся по origin: его места <заполнить: …> — заготовки для копий, status их не требует
+    if not kit.template_itself(MAP, kit.origin_url(REPO)):
+        pytest.skip("origin не ведёт на сам шаблон: это копия")
+    done = run("kit.py", "status")
+    assert done.returncode == 0 and "это сам шаблон" in done.stdout, said(done)

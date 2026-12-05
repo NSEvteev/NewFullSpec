@@ -6,7 +6,11 @@
 
 Кто зовёт. Скиллы /new-project и /dev, человек. Из корня репо:
   python architecture/tools/kit.py status
-      что ещё не заполнено: настройки проекта, места <заполнить: …>, владелец @OWNER
+      что ещё не заполнено: настройки проекта, места <заполнить: …>, владелец @OWNER. В самом шаблоне — адрес
+      origin совпадает с ключом template настроек — «это сам шаблон» и код 0: его заготовки для копий не заполняют
+  python architecture/tools/kit.py env
+      переменные настройки в .env пусты или не записаны: те, у которых в .env.example над строкой или в ней стоит
+      пометка «при настройке»; печатает только имена, значения — никогда. Файл .env — ключ compose.env настроек
   python architecture/tools/kit.py init --name "Склад" --about "Учёт товара на складе: приход, расход, остатки."
                                         --decider "Анна" --to "Анне" --owner anna [--names склад,накладн]
       записать настройки проекта и владельца: name — название системы, about — что она делает, одна-две фразы
@@ -25,15 +29,16 @@
 
 Общие файлы набора — список KIT_PATHS ниже: тот же, что в таблице «Общее» файла architecture/KIT.md.
 
-Что читает и пишет. status читает project/settings.yaml (ключи name и about), файлы из FILLED и
-.github/CODEOWNERS; check — ключ own_names и общие файлы; оба ничего не пишут. init пишет в project/settings.yaml
+Что читает и пишет. status читает project/settings.yaml (ключи name, about, template), адрес origin из git, файлы
+из FILLED и .github/CODEOWNERS; env — .env.example в корне репо и файл .env из ключа compose.env; check — ключ
+own_names и общие файлы; все трое ничего не пишут. init пишет в project/settings.yaml
 строки ключей name, about, decider, own_names — комментарии и остальные ключи не трогает — и логин владельца
 в .github/CODEOWNERS; если настройки после записи не читаются как задумано, возвращает файл как был. Сам kit.py
 в check не входит: в нём лежат шаблоны поиска. Сторонние файлы скиллов (.claude/skills/<скилл>/upstream/) в check
 не входят: они лежат как есть, их текст не правится.
 
-Коды выхода: 0 — настроен (status), записано (init), находок нет (check); 1 — есть что заполнить или что убрать;
-2 — ошибка вызова.
+Коды выхода: 0 — настроен или это сам шаблон (status), записано (init), всё заполнено (env), находок нет (check);
+1 — есть что заполнить или что убрать; 2 — ошибка вызова: нет ключа compose.env, нет .env.example.
 """
 
 from __future__ import annotations
@@ -42,6 +47,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from collections.abc import Iterator
@@ -92,12 +98,73 @@ ABS_PATH = re.compile(
     re.I,
 )
 OWNER_RE = re.compile(r"^[\w-]+(/[\w-]+)?$")
+# адрес репо на GitHub: https://github.com/<владелец>/<репо>(.git) или git@github.com:<владелец>/<репо>(.git)
+REPO_URL = re.compile(r"github\.com[/:]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", re.I)
+ENV_EXAMPLE = ".env.example"
+SETUP_MARK = "при настройке"
+ENV_LINE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
 
 
 def settings_of(root: Path) -> dict:
     path = root / "project" / "settings.yaml"
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     return data if isinstance(data, dict) else {}
+
+
+def repo_of(url: str | None) -> str | None:
+    """«владелец/репо» из адреса GitHub; не GitHub или адреса нет — None."""
+    found = REPO_URL.search((url or "").strip())
+    return found.group(1).lower() if found else None
+
+
+def origin_url(repo: Path) -> str | None:
+    """Адрес origin репо; нет git или origin — None."""
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(repo), "remote", "get-url", "origin"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+    except OSError:
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def template_itself(root: Path, origin: str | None) -> str | None:
+    """Это сам шаблон: origin ведёт на репо из ключа template настроек. Возвращает имя шаблона или None."""
+    wanted = str(settings_of(root).get("template") or "").strip().lower()
+    return wanted if wanted and repo_of(origin) == wanted else None
+
+
+def env_missing(root: Path) -> list[str]:
+    """Имена переменных настройки (пометка «при настройке» в .env.example), пустых или не записанных в .env.
+    Значения не возвращаются. Ошибка вызова — ValueError с причиной."""
+    repo = root.parent
+    example = repo / ENV_EXAMPLE
+    if not example.is_file():
+        raise ValueError(f"нет {ENV_EXAMPLE} в корне репо")
+    env_rel = ((settings_of(root).get("compose") or {}).get("env") or "").strip()
+    if not env_rel:
+        raise ValueError("в настройках нет ключа compose.env — где лежит .env")
+    wanted, note = [], False
+    for line in example.read_text(encoding="utf-8").splitlines():
+        text = line.strip()
+        if text.startswith("#"):
+            note = note or SETUP_MARK in text
+            continue
+        found = ENV_LINE.match(text)
+        if found and (note or SETUP_MARK in found.group(2)):
+            wanted.append(found.group(1))
+        note = False
+    env = repo / env_rel
+    have: dict[str, str] = {}
+    if env.is_file():
+        for line in env.read_text(encoding="utf-8").splitlines():
+            found = ENV_LINE.match(line.strip())
+            if found:
+                have[found.group(1)] = found.group(2).split(" #")[0].strip().strip('"')
+    return [name for name in wanted if not have.get(name)]
 
 
 def status(root: Path) -> list[str]:
@@ -321,6 +388,39 @@ def selftest() -> int:
                 bad.append(
                     f"проектный файл {rel}: без --all не смотрится, с --all смотрится"
                 )
+        # сам шаблон: origin ведёт на ключ template; копия и репо без origin — нет
+        path.write_text(settings + "template: Anna/Sklad-Template\n", encoding="utf-8")
+        for origin, want in (
+            ("https://github.com/anna/sklad-template.git", True),
+            ("git@github.com:ANNA/Sklad-Template.git", True),
+            ("https://github.com/anna/sklad-template", True),
+            ("https://github.com/anna/sklad.git", False),
+            ("https://gitlab.com/anna/sklad-template.git", False),
+            (None, False),
+        ):
+            if bool(template_itself(root, origin)) != want:
+                bad.append(f"сам шаблон по origin {origin!r}: ждали {want}")
+        # переменные настройки: пометка над строкой или в ней; значения не печатаются
+        path.write_text(settings + "compose:\n  env: docker/.env\n", encoding="utf-8")
+        (repo / ENV_EXAMPLE).write_text(
+            "# порт\nPORT=8000\n# при настройке: ключ бота\nBOT_TOKEN=\n"
+            "ADMIN_ID=  # при настройке\nOTHER=x\n",
+            encoding="utf-8",
+        )
+        if env_missing(root) != ["BOT_TOKEN", "ADMIN_ID"]:
+            bad.append(f"env без .env: {env_missing(root)}")
+        (repo / "docker").mkdir()
+        (repo / "docker" / ".env").write_text(
+            "BOT_TOKEN=секрет-123\nADMIN_ID=\n", encoding="utf-8"
+        )
+        if env_missing(root) != ["ADMIN_ID"]:
+            bad.append(f"env с одной пустой: {env_missing(root)}")
+        path.write_text(settings, encoding="utf-8")
+        try:
+            env_missing(root)
+            bad.append("env без ключа compose.env: нужен отказ")
+        except ValueError:
+            pass
     for x in bad:
         print(f"ошибка самопроверки: {x}")
     if bad:
@@ -340,6 +440,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--root", default=str(MAP), help="корень карты")
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("status")
+    sub.add_parser("env")
     p_init = sub.add_parser("init")
     for flag in ("--name", "--about", "--decider", "--to", "--owner"):
         p_init.add_argument(flag, required=True)
@@ -352,6 +453,13 @@ def main(argv: list[str] | None = None) -> int:
         return selftest()
     root = Path(a.root).resolve()
     if a.cmd == "status":
+        itself = template_itself(root, origin_url(root.parent))
+        if itself:
+            print(
+                f"это сам шаблон {itself}: места <заполнить: …> — заготовки для копий, их не заполняют;"
+                " /new-project — только в копии"
+            )
+            return 0
         todo = status(root)
         for line in todo:
             print(line)
@@ -368,6 +476,23 @@ def main(argv: list[str] | None = None) -> int:
             f" дальше — {TOOL} status"
         )
         return 0
+    if a.cmd == "env":
+        try:
+            empty = env_missing(root)
+        except ValueError as err:
+            print(f"ошибка: {err}", file=sys.stderr)
+            return 2
+        env_rel = ((settings_of(root).get("compose") or {}).get("env") or "").strip()
+        if not (root.parent / env_rel).is_file():
+            print(f"нет файла {env_rel}: скопировать в него {ENV_EXAMPLE} из корня репо")
+        for name in empty:
+            print(f"пусто: {name}")
+        print(
+            f"переменных настройки не заполнено: {len(empty)}"
+            if empty
+            else "переменные настройки заполнены"
+        )
+        return 1 if empty else 0
     if a.cmd == "check":
         extra = [x.strip() for x in a.names.split(",") if x.strip()]
         found = check(root, extra, a.all)
