@@ -69,12 +69,17 @@
   .way[data-state="linking"] .btn-secondary { display: none; }
   .way__linking svg { width: 16px; height: 16px; }
 
-  /* «Вы также являетесь админом»: виден, только когда тот же аккаунт есть в таблице админов */
-  .also { display: none; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-card); background: var(--color-also-fill); border: var(--border-width) solid var(--color-also-border); }
+  /* Другие роли: блок виден, когда тот же аккаунт способа входа нашёлся в таблицах других групп; по кнопке на каждую роль */
+  .also { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-card); background: var(--color-also-fill); border: var(--border-width) solid var(--color-also-border); }
   .also__text { display: flex; align-items: center; gap: var(--space-sm); font-weight: var(--font-weight-medium); }
-  .also__text svg { width: var(--icon-md); height: var(--icon-md); color: var(--color-also); }
+  .also__text svg { flex: none; width: var(--icon-md); height: var(--icon-md); color: var(--color-also); }
+  .also__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
   .btn-primary { display: inline-flex; align-items: center; height: var(--control-height); padding: 0 var(--space-md); border: 0; border-radius: var(--radius-control); background: var(--color-primary); color: var(--color-on-primary); font-weight: var(--font-weight-semibold); text-decoration: none; cursor: pointer; white-space: nowrap; }
-  main[data-also="yes"] .also { display: flex; }
+  main[data-also="admin"] .also, main[data-also="admin-partner"] .also { display: flex; }
+  main[data-also="admin-partner"] .also { flex-direction: column; align-items: flex-start; }
+  main[data-also="admin-partner"] .also__actions { display: inline-grid; }
+  main:not([data-also="admin-partner"]) [data-role="partner"], main:not([data-also="admin-partner"]) .also__many,
+  main[data-also="admin-partner"] .also__one { display: none; }
   .mock-note { display: inline-block; padding: 0 var(--space-xs); border: var(--border-width) dashed var(--mock-line); font-family: var(--mock-font); font-size: var(--mock-size); color: var(--mock-ink); }
 
   @media (max-width: 600px) {
@@ -107,9 +112,12 @@
 </header>
 
 <main data-object="user" data-state="registered" data-also="no">
-  <section class="also" data-object="also-admin" aria-label="Другая роль">
-    <span class="also__text"><svg aria-hidden="true"><use href="#i-shield"/></svg>Вы также являетесь админом</span>
-    <a class="btn-primary" href="admin-users.html">Переключиться на роль «Администратор»</a>
+  <section class="also" data-object="other-roles" aria-label="Другие роли">
+    <span class="also__text"><svg aria-hidden="true"><use href="#i-shield"/></svg><span class="also__one">Вы также являетесь админом</span><span class="also__many">Вы также являетесь админом и партнёром</span></span>
+    <span class="also__actions">
+      <a class="btn-primary" data-role="admin" href="admin-users.html">Переключиться на роль «Администратор»</a>
+      <a class="btn-primary" data-role="partner" href="client-front-personal.html?also=admin">Переключиться на роль «Партнёр»</a>
+    </span>
   </section>
   <section class="card" aria-labelledby="me">
     <div class="who">
@@ -157,7 +165,10 @@
   Макет · состояние:
   <button type="button" data-mock="free">VK и GitHub не привязаны</button>
   <button type="button" data-mock="linking">привязка VK идёт</button>
-  <button type="button" data-also-toggle>также админ</button>
+  · другие роли:
+  <button type="button" data-also-set="no">нет</button>
+  <button type="button" data-also-set="admin">админ</button>
+  <button type="button" data-also-set="admin-partner">админ и партнёр</button>
   <a href="client-front-login.html?session=expired">сеанс истёк →</a>
 </nav>
 <script>
@@ -169,16 +180,20 @@
     document.querySelectorAll('[data-mock]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mock === v)));
   }
   const mainEl = document.querySelector('main');
-  function also(on) { mainEl.dataset.also = on ? 'yes' : 'no'; document.querySelector('[data-also-toggle]').setAttribute('aria-pressed', String(on)); }
+  function also(v) {
+    mainEl.dataset.also = ['admin', 'admin-partner'].includes(v) ? v : 'no';
+    document.querySelectorAll('[data-also-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.alsoSet === mainEl.dataset.also)));
+  }
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-also-toggle]')) return also(mainEl.dataset.also !== 'yes');
+    const a = e.target.closest('[data-also-set]');
+    if (a) return also(a.dataset.alsoSet);
     const b = e.target.closest('[data-mock]');
     if (b) return mock(b.dataset.mock);
     const l = e.target.closest('[data-link]');
     if (l) l.closest('.way').dataset.state = 'linking';
   });
   mock(new URLSearchParams(location.search).get('state') || 'free');
-  also(new URLSearchParams(location.search).get('also') === 'yes');
+  also(new URLSearchParams(location.search).get('also'));
 </script>
 </body>
 </html>

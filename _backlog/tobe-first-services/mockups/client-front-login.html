@@ -8,9 +8,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  /* Макет экрана «Вход» клиентского фронта: слева вход, справа синяя панель продукта (вариант 3, зеркально).
-     Значения — _backlog/_shared/design/client-front.md. Состояния — data-state на объектах; переключатель — панель макета.
-     Макет статичный: движения нет. */
+  /* Макет экрана «Вход» клиентского фронта — один на все группы: вкладки «Для пользователей» и «Для партнёров»,
+     внизу — серый «Вход для администраторов», он переводит страницу на зелёную подложку. Слева вход, справа панель продукта.
+     Значения — _backlog/_shared/design/client-front.md. Состояния — data-state на объектах, группа — data-group на странице;
+     переключатель — панель макета. Макет статичный: движения нет. */
   :root {
     --font-sans: "Inter", system-ui, sans-serif;
     --font-size-xs: 12px; --font-size-sm: 14px; --font-size-md: 16px; --font-size-lg: 18px;
@@ -18,14 +19,14 @@
     --font-weight-regular: 400; --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700;
     --line-height: 1.5; --line-height-heading: 1.15;
     --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px; --space-3xl: 64px;
-    --radius-control: 8px; --radius-card: 12px; --border-width: 1px; --border-strong: 2px;
+    --radius-control: 8px; --radius-tab: 6px; --radius-card: 12px; --border-width: 1px; --border-strong: 2px;
     --ring-width: 2px; --ring-offset: 2px; --icon-md: 20px; --icon-sm: 14px;
-    --control-height: 48px; --column-width: 360px;
+    --control-height: 48px; --tab-height: 36px; --column-width: 360px;
 
     --color-primary: #2563eb; --color-primary-deep: #1e3a8a; --color-primary-light: #3b82f6;
     --color-on-primary: #ffffff;
-    --color-background: #f8fafc; --color-foreground: #1e293b; --color-card: #ffffff;
-    --color-muted: #e9eff8; --color-muted-foreground: #475569; --color-border: #e2e8f0;
+    --color-background: #f8fafc; --color-foreground: #1e293b; --color-card: #ffffff; --color-ground: #ffffff;
+    --color-muted: #e9eff8; --color-muted-foreground: #475569; --color-quiet: #64748b; --color-border: #e2e8f0;
     --color-destructive: #dc2626;
     --color-used-fill: #eff5ff; --color-used-border: #c7d7fe;
 
@@ -33,7 +34,14 @@
 
     --mock-font: ui-monospace, Consolas, monospace; --mock-size: 12px; --mock-ink: #1e293b; --mock-line: #94a3b8;
   }
+  /* Вход для администраторов — зелёная подложка: бирюзовые цвета админки (_backlog/_shared/design/admin.md, «Палитра») */
+  .page[data-group="admins"] {
+    --color-primary: #0f766e; --color-primary-deep: #134e4a; --color-primary-light: #0d9488;
+    --color-ground: #f0fdfa; --color-muted: #e3f2ef; --color-border: #cbe9e3;
+    --color-used-fill: #effaf8; --color-used-border: #99f6e4;
+  }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; min-height: 100%; }
   body { font-family: var(--font-sans); color: var(--color-foreground); line-height: var(--line-height); -webkit-font-smoothing: antialiased; }
   button { font: inherit; }
@@ -41,20 +49,28 @@
 
   .page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
 
-  /* Слева — вход */
-  .main { display: grid; place-items: center; background: var(--color-card); padding: var(--space-2xl) var(--space-lg); }
-  .column { width: min(var(--column-width), 100%); }
+  /* Слева — вход; внизу колонки — переход ко входу другой категории */
+  .main { display: flex; flex-direction: column; align-items: center; background: var(--color-ground); padding: var(--space-2xl) var(--space-lg) 80px; }
+  .column { width: min(var(--column-width), 100%); margin: auto 0; }
   .brand-small { display: none; margin-bottom: var(--space-xl); font-weight: var(--font-weight-bold); }
   h1 { margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-height-heading); }
-  .lead { margin: var(--space-xs) 0 var(--space-xl); font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
+  .lead { margin: var(--space-xs) 0 var(--space-lg); font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
+
+  /* Вкладки групп: «Для пользователей», «Для партнёров» */
+  .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); margin: 0 0 var(--space-lg); padding: var(--space-xs); border-radius: var(--radius-control); background: var(--color-muted); }
+  .tab { height: var(--tab-height); padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-tab); background: transparent; color: var(--color-muted-foreground); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); cursor: pointer; }
+  .tab:hover { color: var(--color-foreground); }
+  .tab[aria-selected="true"] { background: var(--color-card); color: var(--color-foreground); font-weight: var(--font-weight-semibold); box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 0 0 var(--border-width) var(--color-border); }
 
   .notice { display: none; align-items: flex-start; gap: var(--space-sm); margin: 0 0 var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-control); font-size: var(--font-size-sm); }
   .notice svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
   .notice--session, .notice--confirming { background: var(--color-muted); color: var(--color-foreground); }
+  .notice--denied { background: var(--color-muted); color: var(--color-primary); font-weight: var(--font-weight-medium); }
   .notice--failed { background: var(--color-card); box-shadow: inset 0 0 0 var(--border-width) var(--color-destructive); }
   .notice--failed svg { color: var(--color-destructive); }
   .login[data-state="confirming"] .notice--confirming,
   .login[data-state="failed"] .notice--failed,
+  .login[data-state="denied"] .notice--denied,
   .session[data-state="expired"] .notice--session { display: flex; }
 
   /* «Вы ранее использовали» — свой блок над остальными способами */
@@ -74,7 +90,12 @@
   .hint { margin: var(--space-md) 0 0; font-size: var(--font-size-sm); color: var(--color-muted-foreground); }
 
   .stub { display: grid; gap: var(--space-sm); margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--border-width) solid var(--color-border); }
-  .stub a { display: flex; align-items: center; justify-content: center; height: var(--control-height); border: var(--border-width) dashed var(--color-muted-foreground); border-radius: var(--radius-control); color: var(--color-muted-foreground); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-decoration: none; }
+  .stub a, .stub button { display: flex; align-items: center; justify-content: center; width: 100%; height: var(--control-height); border: var(--border-width) dashed var(--color-muted-foreground); border-radius: var(--radius-control); background: transparent; color: var(--color-muted-foreground); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-decoration: none; cursor: pointer; }
+
+  /* Серый незаметный переход: «Вход для администраторов» ⇄ «Вход для пользователей» */
+  .group-switch { width: min(var(--column-width), 100%); margin-top: var(--space-xl); }
+  .group-switch button { padding: 0; border: 0; background: none; color: var(--color-quiet); font-size: var(--font-size-xs); cursor: pointer; }
+  .group-switch button:hover { color: var(--color-muted-foreground); text-decoration: underline; }
 
   /* Справа — панель продукта */
   .side { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: var(--space-3xl); background: linear-gradient(150deg, var(--color-primary-deep) 0%, var(--color-primary) 70%, var(--color-primary-light) 100%); color: var(--color-on-primary); }
@@ -91,7 +112,8 @@
     .page { grid-template-columns: minmax(0, 1fr); }
     .side { display: none; }
     .brand-small { display: block; }
-    .main { place-items: start center; padding-top: var(--space-2xl); }
+    .main { padding-top: var(--space-2xl); padding-bottom: 160px; }
+    .column { margin: 0; }
   }
 
   /* Панель макета: не часть продукта */
@@ -110,21 +132,28 @@
   <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></g></symbol>
   <symbol id="i-loader" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
   <symbol id="i-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></g></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g></symbol>
 </svg>
 
-<div class="page">
+<div class="page" data-group="users">
   <main class="main">
     <div class="column">
       <div class="brand-small">Название проекта</div>
-      <h1>Вход</h1>
-      <p class="lead">Выберите способ входа</p>
+      <h1><span data-only="users partners">Вход</span><span data-only="admins">Вход для администраторов</span></h1>
+      <p class="lead"><span data-only="users partners">Выберите способ входа</span><span data-only="admins">Только для админов: вход аккаунтом из списка админов</span></p>
+
+      <div class="tabs" role="tablist" aria-label="Кто входит" data-only="users partners">
+        <button class="tab" type="button" role="tab" data-tab="users">Для пользователей</button>
+        <button class="tab" type="button" role="tab" data-tab="partners">Для партнёров</button>
+      </div>
 
       <div class="session" data-object="session" data-state="active">
         <p class="notice notice--session"><svg><use href="#i-clock"/></svg><span>Сеанс истёк — войдите снова</span></p>
       </div>
-      <div class="login" data-object="user-login" data-state="waiting">
+      <div class="login" data-object="login" data-state="waiting">
         <p class="notice notice--confirming"><svg><use href="#i-loader"/></svg><span>Подтвердите вход в окне Telegram</span></p>
         <p class="notice notice--failed"><svg><use href="#i-alert"/></svg><span>Не вышло: Telegram не ответил</span></p>
+        <p class="notice notice--denied"><svg><use href="#i-lock"/></svg><span>Нет доступа: вы не админ</span></p>
       </div>
 
       <div class="providers-box" data-object="providers" data-state="first">
@@ -141,12 +170,20 @@
         </div>
       </div>
 
-      <p class="hint">Первый вход создаст вашу запись</p>
+      <p class="hint" data-only="users">Первый вход создаст вашу запись</p>
+      <p class="hint" data-only="partners">Первый вход создаст вашу запись <span class="mock-note">если первый вход заводит партнёра — вопрос решающему</span></p>
 
       <div class="stub" data-object="login-stub">
-        <a href="client-front-personal.html">Войти как пользователь</a>
-        <span class="mock-note">видна только при включённой заглушке</span>
+        <a href="client-front-personal.html" data-only="users">Войти как пользователь</a>
+        <a href="client-front-personal.html" data-only="partners">Войти как партнёр</a>
+        <a href="admin-users.html" data-only="admins">Войти как админ</a>
+        <button type="button" data-only="admins" data-go="denied">Войти как пользователь</button>
+        <span class="mock-note">видны только при включённой заглушке</span>
       </div>
+    </div>
+
+    <div class="group-switch">
+      <button type="button" data-switch><span data-only="users partners">Вход для администраторов</span><span data-only="admins">Вход для пользователей</span></button>
     </div>
   </main>
 
@@ -162,36 +199,56 @@
 </div>
 
 <nav class="mock-panel" aria-label="Панель макета">
-  Макет · состояние:
+  Макет · кто входит:
+  <button type="button" data-set="group=users">пользователи</button>
+  <button type="button" data-set="group=partners">партнёры</button>
+  <button type="button" data-set="group=admins">админы</button>
+  · состояние:
   <button type="button" data-set="providers=first">первый вход</button>
   <button type="button" data-set="providers=returning">ранее: Telegram</button>
   <button type="button" data-set="login=confirming">подтверждение</button>
   <button type="button" data-set="login=failed">не вышло</button>
+  <button type="button" data-set="login=denied" data-only="admins">нет доступа</button>
   <button type="button" data-set="session=expired">сеанс истёк</button>
-  <a href="client-front-personal.html">вошёл →</a>
+  <a href="client-front-personal.html" data-only="users partners">вошёл →</a>
+  <a href="admin-users.html" data-only="admins">вошёл →</a>
 </nav>
 <script>
+  const page = document.querySelector('.page');
   const el = {
     providers: document.querySelector('[data-object="providers"]'),
-    login: document.querySelector('[data-object="user-login"]'),
+    login: document.querySelector('[data-object="login"]'),
     session: document.querySelector('[data-object="session"]'),
   };
+  function mark() {
+    document.querySelectorAll('[data-set]').forEach((b) => {
+      const [k, v] = b.dataset.set.split('=');
+      b.setAttribute('aria-pressed', String((k === 'group' ? page.dataset.group : el[k].dataset.state) === v));
+    });
+    document.querySelectorAll('[data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === page.dataset.group)));
+  }
   function set(key, value) {
+    if (key === 'group') {
+      page.dataset.group = value;
+      document.querySelectorAll('[data-only]').forEach((e) => { e.hidden = !e.dataset.only.split(' ').includes(value); });
+      el.login.dataset.state = 'waiting'; el.session.dataset.state = 'active';
+    }
     if (key === 'providers') { el.providers.dataset.state = value; el.login.dataset.state = 'waiting'; el.session.dataset.state = 'active'; }
     if (key === 'login') { el.login.dataset.state = value; el.session.dataset.state = 'active'; }
     if (key === 'session') { el.session.dataset.state = value; el.login.dataset.state = 'waiting'; }
-    document.querySelectorAll('[data-set]').forEach((b) => {
-      const [k, v] = b.dataset.set.split('=');
-      b.setAttribute('aria-pressed', String(el[k].dataset.state === v));
-    });
+    mark();
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-set]');
     if (b) { const [k, v] = b.dataset.set.split('='); set(k, v); return; }
+    const t = e.target.closest('[data-tab]');
+    if (t) { set('group', t.dataset.tab); return; }
+    if (e.target.closest('[data-switch]')) { set('group', page.dataset.group === 'admins' ? 'users' : 'admins'); return; }
     const p = e.target.closest('[data-go]');
     if (p) set('login', p.dataset.go);
   });
   const q = new URLSearchParams(location.search);
+  set('group', q.get('group') || 'users');
   set('providers', q.get('providers') || 'first');
   if (q.get('login')) set('login', q.get('login'));
   if (q.get('session')) set('session', q.get('session'));
