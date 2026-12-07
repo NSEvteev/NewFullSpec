@@ -1,7 +1,7 @@
 """Самопроверка монитора контекста на подставленных журналах — до включения и после каждой правки скриптов монитора.
 
 Всё — во временной папке (CTXMON_HOME): настоящие состояния сессий и передачи не трогаются. Журналы разговора —
-придуманные: ответы с usage, сообщения Никиты (и из очереди), вызовы скиллов и правки файлов, сводка сжатия.
+придуманные: ответы с usage, сообщения пользователя Claude (и из очереди), вызовы скиллов и правки файлов, сводка сжатия.
 
 Проверяет: пороги срабатывают по одному разу, перескок — один сигнал; ход держится до вопроса о сжатии и отпускается
 после трёх раз; с 85 % скилл не начинается без вопроса; передача — копия шаблона с машинной частью, незаполненная
@@ -28,7 +28,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TMP = Path(tempfile.mkdtemp(prefix='ctxmon-selftest-'))
 os.environ['CTXMON_HOME'] = str(TMP / 'home')
-os.environ['CTXMON_NO_OPEN'] = '1'                     # передачи в самопроверке у Никиты не открывать
+os.environ['CTXMON_NO_OPEN'] = '1'                     # передачи в самопроверке у пользователя Claude не открывать
 os.environ.pop('CTXMON_AUTONOMOUS', None)
 (TMP / 'home').mkdir()
 shutil.copy(HERE / 'handoff-template.md', TMP / 'home' / 'handoff-template.md')
@@ -139,7 +139,7 @@ def main():
     check(not out, '40 % — сигнала нет')
     s.at(51)
     out, _ = s.hook('post', tool_name='Bash', tool_input={})
-    check('50 %' in out.get('systemMessage', '') or '51 %' in out.get('systemMessage', ''), '51 % — Никите сообщение в чат', out.get('systemMessage', ''))
+    check('50 %' in out.get('systemMessage', '') or '51 %' in out.get('systemMessage', ''), '51 % — пользователю Claude сообщение в чат', out.get('systemMessage', ''))
     check(not ctx(out), '51 % — сессии никаких указаний')
     s.at(52)
     out, _ = s.hook('post', tool_name='Bash', tool_input={})
@@ -148,7 +148,7 @@ def main():
     check('decision' not in out, '50 % — ход не держится')
     s.at(76, 'Edit', {'file_path': str(a_md)})
     out, _ = s.hook('post', tool_name='Edit', tool_input={'file_path': str(a_md)})
-    check('Можно сжать' in out.get('systemMessage', ''), '76 % — Никите в чат предложение сжать', out.get('systemMessage', ''))
+    check('Можно сжать' in out.get('systemMessage', ''), '76 % — пользователю Claude в чат предложение сжать', out.get('systemMessage', ''))
     check(not ctx(out), '76 % — сессии никаких указаний')
     out, _ = s.hook('stop', stop_hook_active=False)
     check('decision' not in out, '76 %, никто не спрашивал — ход кончается')
@@ -214,7 +214,7 @@ def main():
     path = s.st.get('handoff')
     text = Path(path).read_text(encoding='utf-8') if path else ''
     check(rc == 0 and path and Path(path).parent == s.scratch, 'передача — копия шаблона в папке сессии', path or '')
-    check('Начинаем шаг 2' in text and '[в очереди] и проверь отрезок' in text, 'машинная часть: слова Никиты дословно, и из очереди')
+    check('Начинаем шаг 2' in text and '[в очереди] и проверь отрезок' in text, 'машинная часть: слова пользователя Claude дословно, и из очереди')
     check('/research-proof 0001 02' in text and str(a_md) in text, 'машинная часть: вызванные скиллы и правленые файлы')
     check('отклонён' not in text, 'скилл, который монитор не пустил, в «Вызванные скиллы» не попадает')
     bad = H.check(text, s.cwd)
@@ -246,7 +246,7 @@ def main():
     check(not out, 'после сводки сжатия прежнее число не берётся — сигналов нет')
     out, _ = s.hook('start', source='compact')
     check('текст: Где мы' in ctx(out), 'после сжатия передача подложена сессии')
-    check(str(C.HANDOFFS.name) in out.get('systemMessage', ''), 'Никите — путь к передаче')
+    check(str(C.HANDOFFS.name) in out.get('systemMessage', ''), 'Пользователю Claude — путь к передаче')
     check(s.st['fired'] == [] and s.st['must_read'] == {}, 'пороги снова взведены, требований прочитать нет', str(s.st['must_read']))
     text, code = K.wake({'session_id': 's1', 'source': 'compact'})
     check(code == 2 and 'вручную' in text and s.st['restored'].split('/')[-1] in text and '«Прочитать целиком»' in text,
@@ -266,7 +266,7 @@ def main():
     pend = t.st.get('pending')
     text = Path(pend).read_text(encoding='utf-8') if pend else ''
     check(code == 0 and 'собрана машиной' in text and 'считаем 5 лет' in text,
-          'автосжатие без передачи — машинная передача: слова Никиты, правленые файлы')
+          'автосжатие без передачи — машинная передача: слова пользователя Claude, правленые файлы')
     u = Session('s3-new', cwd=t.cwd)
     out, _ = u.hook('start', source='compact')
     check('считаем 5 лет' in ctx(out), 'у сессии после сжатия новый номер — передача найдена по папке')

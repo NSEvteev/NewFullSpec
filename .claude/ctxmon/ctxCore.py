@@ -1,6 +1,6 @@
 """Монитор контекста — общее для строки состояния (ctxStatus.py), хуков (ctxHooks.py) и передачи (ctxHandoff.py).
 
-Зачем: сессия не видит, сколько контекста занято, и сама не предлагает сжатие (Никита, 2026-10-23: «он должен включаться
+Зачем: сессия не видит, сколько контекста занято, и сама не предлагает сжатие (Пользователь Claude, 2026-10-23: «он должен включаться
 при старте любой сессии CLAUDE и отправлять в чат сообщения сколько контекста использовано»). Числа знает строка
 состояния (context_window_size, used_percentage), а хукам они не приходят — хук берёт usage последнего ответа из журнала
 разговора (input + cache_read + cache_creation, так же считает used_percentage), а размер окна — из файла строки состояния.
@@ -20,7 +20,7 @@ STATE = HOME / 'state'
 HANDOFFS = HOME / 'handoffs'                       # копии передач: их подкладывает SessionStart после сжатия
 TEMPLATE = HOME / 'handoff-template.md'
 LOG = HOME / 'ctxmon.log'
-MARKS = (50, 75, 85, 90)                           # пороги, % окна (решение Никиты, 2026-10-23)
+MARKS = (50, 75, 85, 90)                           # пороги, % окна (решение пользователя Claude, 2026-10-23)
 DEFAULT_WINDOW = 1_000_000                         # окно, пока строка состояния не сказала своё
 TAIL = 1 << 20                                     # хвост журнала, где ищется последний ответ; не нашёлся — больше
 TAIL_MAX = 16 << 20
@@ -180,7 +180,7 @@ def _tail(path: str, size: int) -> tuple[list, bool]:
 
 
 def entries(path: str) -> list:
-    """Весь журнал — для передачи (редко): сообщения Никиты, скиллы, правленые файлы."""
+    """Весь журнал — для передачи (редко): сообщения пользователя Claude, скиллы, правленые файлы."""
     return _tail(path, 1 << 40)[0]
 
 
@@ -290,7 +290,7 @@ def _text(content) -> str:
 
 
 def human_messages(es: list) -> list[tuple[str, str]]:
-    """Сообщения Никиты по порядку: (время, текст) — реплики и сообщения из очереди (queued_command, их он пишет, пока
+    """Сообщения пользователя Claude по порядку: (время, текст) — реплики и сообщения из очереди (queued_command, их он пишет, пока
     сессия работает); служебные вставки, результаты инструментов и прерывания — мимо."""
     out = []
     for e in es:
@@ -368,7 +368,7 @@ def norm(p: str, cwd: str | None = None) -> str:
 
 
 def long_path(p: str) -> str:
-    """Путь, как его читает Никита: короткое имя Windows (843E~1) → полное (Никита), прямые слэши → обратные."""
+    """Путь, как его читает пользователь Claude: короткое имя Windows (843E~1) → полное имя папки пользователя, прямые слэши → обратные."""
     s = str(p).replace('/', '\\') if os.name == 'nt' else str(p)
     if os.name == 'nt':
         try:
@@ -382,7 +382,7 @@ def long_path(p: str) -> str:
 
 
 def show(p: str) -> str:
-    """Открыть файл Никите — в VS Code (окно, где он работает: code -r), нет его — программой по умолчанию; ответ —
+    """Открыть файл пользователю Claude — в VS Code (окно, где он работает: code -r), нет его — программой по умолчанию; ответ —
     что сделано. CTXMON_NO_OPEN=1 — не открывать (самопроверка)."""
     path = long_path(p)
     if os.environ.get('CTXMON_NO_OPEN'):
@@ -393,9 +393,9 @@ def show(p: str) -> str:
     try:
         if code:
             subprocess.Popen([code, '-r', path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            return f'открыт у Никиты в VS Code: {path}'
+            return f'открыт у пользователя Claude в VS Code: {path}'
         os.startfile(path)                                 # noqa: S606 — только Windows
-        return f'открыт у Никиты: {path}'
+        return f'открыт у пользователя Claude: {path}'
     except (OSError, AttributeError) as e:
         return f'НЕ открыт ({type(e).__name__}) — открыть самому: {path}'
 
