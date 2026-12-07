@@ -39,8 +39,30 @@ def handoff_cmd(sid: str) -> str:
     return f'PYTHONIOENCODING=utf-8 python ~/.claude/ctxmon/ctxHandoff.py --session {sid}'
 
 
+def check_cmd(path: str) -> str:
+    return f'CTXMON_NO_OPEN=1 PYTHONIOENCODING=utf-8 python ~/.claude/ctxmon/ctxHandoff.py --check {path}'
+
+
+def handoff_ask(data: dict, st: dict) -> str:
+    """Указание сессии на пороге: создать передачу или обновить свою, не останавливая работу и ничего не спрашивая. Тогда при
+    сжатии монитор берёт передачу, которую сессия вела всё окно, а не собирает машинную (пользователь Claude, 2026-12-07:
+    «Можем на каждом из отметок 50, 75, 85, 90 % просить Claude сформировать и автоматическит подготовить передачу»)."""
+    sid = data.get('session_id') or ''
+    head = (f'Монитор контекста: занято {st.get("pct", 0):.0f} %. Работу не останавливай, ничего не спрашивай и пользователю '
+            'Claude о передаче не пиши. ')
+    tail = ' Потом продолжай с того места, где был.'
+    path = st.get('handoff')
+    if path and os.path.isfile(path):
+        return head + (f'Обнови свою передачу {C.long_path(path)}: через Edit поправь разделы, где что-то изменилось с прошлого раза '
+                       f'(скилл /handoff, шаги 2–5; нет скилла — по подсказкам в самой передаче), и проверь: `{check_cmd(path)}`.' + tail)
+    return head + (f'Подготовь передачу: `CTXMON_NO_OPEN=1 {handoff_cmd(sid)}` создаст её и напечатает путь; заполни разделы через Edit '
+                   '(скилл /handoff, шаги 2–5; нет скилла — по подсказкам в самой передаче) и проверь `--check <путь>` '
+                   'с `CTXMON_NO_OPEN=1` впереди.' + tail)
+
+
 def texts(level: int, pct: float, tok: int, win: int, sid: str, marks: tuple) -> tuple[str, str]:
-    """Сигнал порога: только сообщение пользователю Claude в чат. Сессии монитор ничего не указывает (Пользователь Claude, 2026-11-05)."""
+    """Сигнал порога пользователю Claude — сообщение в чат (Пользователь Claude, 2026-11-05). Сессии — только указание о передаче:
+    handoff_ask."""
     return (f'Контекст занят на {pct:.0f} % ({C.fmt_tokens(tok)} из {C.fmt_tokens(win)}). Можно сжать разговор: /compact.', '')
 
 
@@ -85,20 +107,28 @@ def unread(st: dict) -> list[str]:
 
 # ── события ──
 
-def notice(data, st, marks):
-    """Порог пройден — сообщение пользователю Claude в чат. Ход не держит, скиллы не запрещает, вопросов не требует."""
+def notice(data, st, marks, event_name=None):
+    """Порог пройден — сообщение пользователю Claude в чат и указание сессии о передаче. Ход не держит, скиллы не запрещает,
+    вопросов не требует. Указание идёт в контекст сессии только с событием, которое его принимает (event_name); пройденный
+    на остановке порог ждёт следующего шага: вставить указание в Stop можно, только удержав ход."""
     st['stop_blocks'] = 0
     st.pop('note', None)
     fired = check_marks(data, st, marks)
-    return ({'systemMessage': fired[1]} if fired else {}), 0
+    out = {'systemMessage': fired[1]} if fired else {}
+    if fired:
+        st['owe_handoff'] = True
+    if st.get('owe_handoff') and event_name:
+        out['hookSpecificOutput'] = {'hookEventName': event_name, 'additionalContext': handoff_ask(data, st)}
+        st['owe_handoff'] = False
+    return out, 0
 
 
 def on_prompt(data, st, marks):
-    return notice(data, st, marks)
+    return notice(data, st, marks, 'UserPromptSubmit')
 
 
 def on_post(data, st, marks):
-    return notice(data, st, marks)
+    return notice(data, st, marks, 'PostToolUse')
 
 
 def on_skill(data, st, marks):
@@ -125,7 +155,7 @@ def on_start(data, st, marks):
     if src == 'startup':
         C.prune()
     if src == 'clear':                                 # /clear — окно с нуля: пороги снова взведены, передачи нет
-        st.update(fired=[], asked=0, stop_blocks=0, must_read={}, note=None, handoff=None, handoff_mark=0)
+        st.update(fired=[], asked=0, stop_blocks=0, must_read={}, note=None, handoff=None, handoff_mark=0, owe_handoff=False)
     if src != 'compact':
         return {}, 0
     pend = st.get('pending')
@@ -134,7 +164,7 @@ def on_start(data, st, marks):
         if rec and time.time() - rec.get('time', 0) < 6 * 3600:
             pend = rec.get('path')
             st['last_trigger'] = rec.get('trigger') or st.get('last_trigger')   # для текста пробуждения
-    st.update(fired=[], asked=0, stop_blocks=0, handoff=None, handoff_mark=0, pending=None,
+    st.update(fired=[], asked=0, stop_blocks=0, handoff=None, handoff_mark=0, owe_handoff=False, pending=None,
               compactions=st.get('compactions', 0) + 1)
     if not pend or not os.path.isfile(pend):
         st.update(must_read={}, restored=None, restored_at=time.time())
