@@ -10,10 +10,13 @@
 
   python architecture/tools/change.py start payment-retry "Оплата с повтором" payment-retry [--small] [--no-git]
       начать изменение: ветка change/<имя> от текущей (без --no-git), md/TOBE/change.md из шаблона — название,
-      «Ветка:», «Требования:» (_backlog/promt-<тема>.md от корня репо), «Размер: маленькое» при --small, пустые
-      разделы — и папка md/TOBE/blocks/; задача бэклога получает в списке строку «в работе: ветка …»
-      (backlog.py; списка или задачи в нём нет — строка-предупреждение, не отказ). Отказ: изменение уже идёт;
-      закрыты ворота start (where.py); файла требований нет; ветка не создалась
+      «Ветка:», «Требования:» (<папка бэклога>/<тема>/README.md от корня репо; папка — как у backlog.py),
+      «Размер: маленькое» при --small, пустые разделы — и папка md/TOBE/blocks/; задача бэклога получает
+      в списке строку «в работе: ветка …» (backlog.py; списка или задачи в нём нет — строка-предупреждение,
+      не отказ). Отказ: изменение уже идёт; закрыты ворота start (where.py --gate start --task <тема>) — и когда
+      задача бэклога не готова к /dev (backlog.py ready <тема>: нет README.md, короткая задача, пустые разделы,
+      вопросы, объекты не по формату, **TODO:** без задачи): причины — строками под отказом; ветка
+      не создалась
   python architecture/tools/change.py tobe md/ASIS/orders/storage/orders.md
       копия документа «как есть» в md/TOBE/ по тому же пути — её правят целиком; копия уже есть — говорит
       об этом и ничего не меняет (код 0)
@@ -58,7 +61,8 @@
 Путь документа в командах — от корня карты (md/ASIS/…), от папки md (ASIS/…) или внутри мира (orders/…).
 
 Что читает. Карту через mapdoc.py, состояние изменения и ворота — через where.py, шаблоны типов (папку даёт
-mapdoc.templates_dir; скелет — ограда ``` раздела «## Скелет»), файлы требований; block-done — код по ссылкам
+mapdoc.templates_dir; скелет — ограда ``` раздела «## Скелет»), файлы требований; start — задачу бэклога
+через backlog.py (папка бэклога, готовность к /dev); block-done — код по ссылкам
 «Код:» через symbols.py; git — только start (ворота и создание ветки) и land (имя текущей ветки), оба —
 через where.git.
 Что пишет. start, new, block — новые файлы в md/TOBE/, start ещё и строку «в работе» в список бэклога
@@ -93,7 +97,6 @@ TOOLS = Path(__file__).resolve().parent
 TOOL = where.TOOL  # команды в подсказках — полным путём от корня репо
 # Проверка карты: land зовёт её после переноса, если файл есть.
 CHECK = TOOLS / "check.py"
-BACKLOG = "_backlog"  # папка требований от корня репо
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 SERVICE_RE = re.compile(r"[a-z0-9][a-z0-9_-]*")
 HASH_RE = re.compile(r"[0-9a-f]{7,40}")
@@ -209,10 +212,9 @@ def after_yes(state: where.State) -> list[str]:
 # ─── start, tobe, new, block ───────────────────────────────────────────────────────────────────────
 
 
-def change_lines(title: str, name: str, theme: str, small: bool) -> list[str]:
-    """change.md нового изменения из скелета шаблона: название, ветка, требования, размер; разделы пустые,
-    «Описание утверждено:» и «Ревью:» появятся на своих шагах."""
-    requirements = f"{BACKLOG}/promt-{theme}.md"
+def change_lines(title: str, name: str, requirements: str, small: bool) -> list[str]:
+    """change.md нового изменения из скелета шаблона: название, ветка, требования — README.md задачи путём
+    от корня репо, размер; разделы пустые, «Описание утверждено:» и «Ревью:» появятся на своих шагах."""
     filled = {
         "Ветка": f"Ветка: `change/{name}`",
         # md/TOBE/change.md → корень репо: три папки вверх — TOBE, md, корень карты
@@ -258,16 +260,13 @@ def cmd_start(
         raise Fail(
             f"изменение уже идёт: «{state.title}» (md/TOBE/change.md) — одно за раз"
         )
-    ok, why = where.gate(state, "start", use_git)
+    # та же проверка, что where.py --gate start --task: не готовую к /dev задачу в работу не берут
+    ok, why = where.gate(state, "start", use_git, task=theme)
     if not ok:
         raise Fail(f"ворота start закрыты: {why}")
-    requirements = state.model.repo / BACKLOG / f"promt-{theme}.md"
-    if not requirements.is_file():
-        raise Fail(
-            f"файла требований нет: {BACKLOG}/promt-{theme}.md — сначала записать"
-            " задачу (/backlog), потом start"
-        )
-    lines = change_lines(title, name, theme, small)
+    task = backlog.backlog_dir(state.model.root) / theme / backlog.README
+    requirements = task.relative_to(state.model.repo).as_posix()
+    lines = change_lines(title, name, requirements, small)
     branch = f"change/{name}"
     out = []
     if use_git:
@@ -894,7 +893,7 @@ def arguments() -> argparse.ArgumentParser:
     one = sub.add_parser("start", parents=[common, no_git], help="начать изменение")
     one.add_argument("name", help="имя ветки латиницей: change/<имя>")
     one.add_argument("title", help="название изменения словами решающего")
-    one.add_argument("theme", help="тема требований: _backlog/promt-<тема>.md")
+    one.add_argument("theme", help="тема задачи бэклога: _backlog/<тема>/README.md")
     one.add_argument("--small", action="store_true", help="«Размер: маленькое»")
 
     one = sub.add_parser("tobe", parents=[common], help="копия документа в md/TOBE")

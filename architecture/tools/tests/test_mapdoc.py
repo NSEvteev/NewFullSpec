@@ -1269,17 +1269,18 @@ def put(base: Path, files: dict[str, str]) -> None:
 
 
 TASK = {
-    "_backlog/promt-pay.md": "# Оплата\n\n- (открыто) Сколько попыток {#d-tries}\n",
+    "_backlog/pay/README.md": "# Оплата\n\n- (открыто) Сколько попыток {#d-tries}\n",
     "_backlog/pay/notes.md": "# Заметки\n\n- (не согласовано) Ждать минуту\n",
     "_backlog/pay/deep/more.md": "# Ещё\n\n- решено {#d-deep}\n",
+    "_backlog/pay/objects/attempts.md": "# attempts\n\n- (открыто) удалить — `DELETE /attempts/{id}`\n",
     "_backlog/pay/mockups/screen.html": "<p>(открыто)</p>\n",
-    "_backlog/promt-other.md": "# Другая\n\n- (открыто) Чужой вопрос\n",
+    "_backlog/other/README.md": "# Другая\n\n- (открыто) Чужой вопрос\n",
     "_backlog/other/x.md": "# Чужое\n",
     "_backlog/CLAUDE.md": "# Бэклог\n",
 }
 
 
-def test_requirement_files_are_promt_and_its_folder(tmp_path):
+def test_requirement_files_are_task_readme_and_its_folder(tmp_path):
     put(tmp_path, TASK)
     backlog = tmp_path / "_backlog"
 
@@ -1287,44 +1288,50 @@ def test_requirement_files_are_promt_and_its_folder(tmp_path):
         found = mapdoc.requirement_files(target)
         return [path.relative_to(backlog).as_posix() for path in found]
 
-    # файл задачи — он сам и все md её папки с подпапками; не md и чужая задача не входят
-    mine = ["promt-pay.md", "pay/deep/more.md", "pay/notes.md"]
-    assert names(backlog / "promt-pay.md") == mine
-    # папка или её README.md — все md папки
-    assert names(backlog / "pay") == ["pay/deep/more.md", "pay/notes.md"]
-    assert names(backlog / "pay" / "README.md") == ["pay/deep/more.md", "pay/notes.md"]
+    # README.md задачи — первым, за ним все md её папки с подпапками, объекты тоже; не md и чужая задача
+    # не входят
+    mine = [
+        "pay/README.md",
+        "pay/deep/more.md",
+        "pay/notes.md",
+        "pay/objects/attempts.md",
+    ]
+    assert names(backlog / "pay" / "README.md") == mine
+    assert names(backlog / "pay") == mine
     # другой md — он один; чего нет, того нет
     assert names(backlog / "pay" / "notes.md") == ["pay/notes.md"]
-    assert names(backlog / "promt-gone.md") == []
-    (backlog / "promt-pay.md").unlink()  # промта нет, папка есть — её md
-    assert names(backlog / "promt-pay.md") == ["pay/deep/more.md", "pay/notes.md"]
+    assert names(backlog / "gone" / "README.md") == []
+    (backlog / "pay" / "README.md").unlink()  # README.md нет, папка есть — её md
+    assert names(backlog / "pay" / "README.md") == mine[1:]
 
 
 def change_to(target: str) -> dict[str, str]:
     text = (
         "# Оплата\n\nЧто меняем.\n\nВетка: `change/pay`\n"
         f"Требования: [{target}](../../../{target})\n\n"
-        "## Решения\n\n- [попытки](../../../_backlog/promt-pay.md#d-tries)\n"
+        "## Решения\n\n- [попытки](../../../_backlog/pay/README.md#d-tries)\n"
         "- [глубже](../../../_backlog/pay/deep/more.md#d-deep)\n"
     )
     return {"map/md/TOBE/change.md": text}
 
 
 def test_change_requirements_and_marks_over_the_set(tmp_path):
-    root = make_map(tmp_path, {**SHOP, **change_to("_backlog/promt-pay.md")})
+    root = make_map(tmp_path, {**SHOP, **change_to("_backlog/pay/README.md")})
     put(root.parent, TASK)
     model = mapdoc.load(root)
     files, lost = mapdoc.change_requirements(model)
     assert lost == []
     assert [path.relative_to(model.repo).as_posix() for path in files] == [
-        "_backlog/promt-pay.md",
+        "_backlog/pay/README.md",
         "_backlog/pay/deep/more.md",
         "_backlog/pay/notes.md",
+        "_backlog/pay/objects/attempts.md",
     ]
     marks = mapdoc.requirement_marks(files, model.repo)
     assert [(mark.file, mark.line, mark.mark) for mark in marks] == [
-        ("_backlog/promt-pay.md", 3, "открыто"),
+        ("_backlog/pay/README.md", 3, "открыто"),
         ("_backlog/pay/notes.md", 3, "не согласовано"),
+        ("_backlog/pay/objects/attempts.md", 3, "открыто"),
     ]
     # якорь решения стоит в любом файле набора: ссылка «Решения» ведёт на тот файл, где он записан
     change = model.docs["TOBE/change.md"]
@@ -1332,11 +1339,21 @@ def test_change_requirements_and_marks_over_the_set(tmp_path):
 
 
 def test_change_requirements_say_what_is_lost(tmp_path):
-    root = make_map(tmp_path, {**SHOP, **change_to("_backlog/promt-none.md")})
+    root = make_map(tmp_path, {**SHOP, **change_to("_backlog/none/README.md")})
     model = mapdoc.load(root)
     assert mapdoc.change_requirements(model) == (
         [],
-        ["файла требований нет: _backlog/promt-none.md"],
+        ["файла требований нет: _backlog/none/README.md"],
+    )
+    # старый вид задачи — файл promt-<тема>.md — больше не читается, даже если он есть
+    root = make_map(tmp_path / "old", {**SHOP, **change_to("_backlog/promt-pay.md")})
+    put(root.parent, {"_backlog/promt-pay.md": "# Оплата\n\n- (открыто) Вопрос\n"})
+    assert mapdoc.change_requirements(mapdoc.load(root)) == (
+        [],
+        [
+            "«Требования:» ведёт на старый вид задачи _backlog/promt-pay.md: задача —"
+            " папка <тема>/ с README.md (backlog.py migrate)"
+        ],
     )
     text = change_to("x")["map/md/TOBE/change.md"]
     text = text.replace("Требования: [x](../../../x)\n", "")

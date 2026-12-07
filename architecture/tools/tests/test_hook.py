@@ -74,7 +74,7 @@ EDIT_ALLOW = {
     "шаблон типа": "architecture/templates/method.md",
     "инструмент": "architecture/tools/check.py",
     "код сервиса": "src/orders/orders/api.py",
-    "требования": "_backlog/promt-payment-retry.md",
+    "требования": "_backlog/payment-retry/README.md",
 }
 
 
@@ -202,7 +202,7 @@ EOF""",
     "rm md рядом с картой": "rm architecture/PROCESS.md",
     "sed -i в шаблоне": "sed -i 's/a/b/' architecture/templates/method.md",
     "запись md в tools/": "echo x > architecture/tools/notes.md",
-    "md вне карты": "echo x >> _backlog/promt-payment-retry.md",
+    "md вне карты": "echo x >> _backlog/payment-retry/README.md",
     "скрипт build.py": "python architecture/tools/build.py",
     "скрипт change.py rm": f"python architecture/tools/change.py rm {CART}",
     "скрипт change.py land": "python architecture/tools/change.py land --yes",
@@ -327,7 +327,7 @@ def test_project_settings_remind_to_build(repo: Path, capsys) -> None:
 def test_not_map_files_are_not_checked(repo: Path, capsys) -> None:
     for rel in (
         "src/orders/orders/api.py",
-        "_backlog/promt-payment-retry.md",
+        "_backlog/payment-retry/README.md",
         "architecture/PROCESS.md",
         "architecture/templates/method.md",
         f"{MD}/notes.txt",

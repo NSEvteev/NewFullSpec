@@ -30,6 +30,11 @@ import devBrief  # noqa: E402
 import mapdoc  # noqa: E402
 
 SAMPLE = TOOLS / "samples" / "good"
+# Требования изменения образца в брифе: README.md задачи первым, за ним объект задачи.
+REQUIREMENTS = [
+    f"- _backlog/payment-retry/{name} — требования изменения: решения решающего"
+    for name in ("README.md", "objects/orders.md")
+]
 TEMPLATE = """<!-- Шаблон брифа для тестов: комментарий в бриф не попадает. -->
 Ты — агент блока **{{блок}} «{{название блока}}»** изменения «{{изменение}}». Репо <путь>, ветка `{{ветка}}`.
 
@@ -140,7 +145,7 @@ def test_brief_of_block_b2(repo, run, tmp_path):
         f"- {card}/TOBE/_processes/order-create.md — процесс «Создание заказа» —"
         f" как будет; было: {card}/ASIS/_processes/order-create.md",
         f"- {card}/TOBE/change.md — изменение: что меняем и зачем, решения",
-        "- _backlog/promt-payment-retry.md — требования изменения: решения решающего",
+        *REQUIREMENTS,
         f"- {card}/TOBE/blocks/b1.md — блок b1 «orders: повтор оплаты, ответ 202"
         " и доводка фоном» — идёт раньше, сделан",
         f"- {card}/TOBE/orders/methods/orders-create.md — метод «POST /api/v1/orders» —"
@@ -151,7 +156,7 @@ def test_brief_of_block_b2(repo, run, tmp_path):
 
 
 def test_brief_names_leaving_documents_and_task_folder(repo, run, tmp_path):
-    # требования — файл и md папки задачи рядом с ним: в бриф идут все
+    # требования — README.md задачи и все md её папки: в бриф идут все
     notes = repo / "_backlog" / "payment-retry" / "notes.md"
     notes.parent.mkdir(exist_ok=True)
     notes.write_text("# Заметки\n", encoding="utf-8", newline="\n")
@@ -173,9 +178,10 @@ def test_brief_names_leaving_documents_and_task_folder(repo, run, tmp_path):
     at = lines.index(
         f"- {card}/TOBE/change.md — изменение: что меняем и зачем, решения"
     )
-    assert lines[at + 1 : at + 3] == [
-        "- _backlog/promt-payment-retry.md — требования изменения: решения решающего",
+    assert lines[at + 1 : at + 4] == [
+        REQUIREMENTS[0],
         "- _backlog/payment-retry/notes.md — требования изменения: решения решающего",
+        REQUIREMENTS[1],
     ]
     assert not any("шаблон типа" in line or "стандарт письма" in line for line in lines)
     assert not any("блок b2" in line for line in lines)  # «После:» у b1 нет
@@ -192,7 +198,7 @@ def test_brief_of_block_without_documents(repo, run, tmp_path):
     assert reading(out.read_text(encoding="utf-8")) == [
         f"- {card}/TOBE/blocks/b3.md — документ блока: что в коде, тесты, «Готово, когда»",
         f"- {card}/TOBE/change.md — изменение: что меняем и зачем, решения",
-        "- _backlog/promt-payment-retry.md — требования изменения: решения решающего",
+        *REQUIREMENTS,
     ]
 
 

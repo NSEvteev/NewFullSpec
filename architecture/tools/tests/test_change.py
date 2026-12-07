@@ -12,8 +12,8 @@
   скрипте; refs — кто ссылается и какие шаги и процессы проходят через документ;
   block-done и ссылки «Код:» документов блока: отказ со списком на образце (код блока b2 в образце не написан,
   поэтому остальные тесты отмечают его с --no-code), успех, когда имена в коде есть, блок без «Документы:»;
-  start и бэклог: строка «в работе» в списке, а без списка — предупреждение; rm — что удаляет и когда
-  отказывает.
+  start и бэклог: задача, не готовая к /dev (backlog.py ready), — отказ с причинами и ничего не записано;
+  строка «в работе» в списке, а без списка — предупреждение; rm — что удаляет и когда отказывает.
 Настоящие git и check.py тесты не зовут: git подменён, change.CHECK ведёт на файл во временной папке.
 
 Кто пишет: вместе с правкой change.py. Образец тесты не меняют.
@@ -38,7 +38,7 @@ import mapdoc  # noqa: E402
 import where  # noqa: E402
 
 SAMPLE = TOOLS / "samples" / "good"
-REQUIREMENTS = "_backlog/promt-payment-retry.md"
+REQUIREMENTS = "_backlog/payment-retry/README.md"
 APPROVED = "Описание утверждено: 2026-10-20 · `7c1e4d2` · «да, делаем так»\n"
 TODAY = date.today().isoformat()
 NO_RETRY = "orders/problems/no-retry.md"
@@ -333,12 +333,53 @@ def test_start_refuses(repo, run):
     clean(repo)
     before = snapshot(md(repo))
     code, text = run("start", "pay", "Оплата", "no-such-theme", "--no-git")
-    assert code == 1 and "файла требований нет: _backlog/promt-no-such-theme.md" in text
+    assert code == 1
+    assert "_backlog/no-such-theme/README.md нет — задачу сначала записать" in text
     code, text = run("start", "Pay_1", "Оплата", "payment-retry", "--no-git")
     assert code == 2 and "латиницей" in text
     code, text = run("start", "pay", "  ", "payment-retry", "--no-git")
     assert code == 2 and "название изменения" in text
     assert snapshot(md(repo)) == before
+
+
+def test_start_refuses_task_not_ready_for_dev(repo, run):
+    """Та же проверка, что backlog.py ready: не готовую задачу в работу не берут, ничего не пишут."""
+    clean(repo)
+    before = snapshot(repo)
+    code, text = run("start", "cancel", "Отмена заказа", "order-cancel", "--no-git")
+    assert (code, text.splitlines()) == (
+        1,
+        [
+            "нельзя: ворота start закрыты: изменения нет; задача order-cancel не готова"
+            " к /dev — причин 1; довести: /backlog (python architecture/tools/backlog.py"
+            " ready order-cancel)",
+            "  _backlog/order-cancel/README.md — короткая задача («Вид: короткая»):"
+            " дополнить до полной — /backlog",
+        ],
+    )
+    # у объекта задачи пропало действие, а в требованиях — вопрос: обе причины названы
+    obj = repo / "_backlog" / "payment-retry" / "objects" / "orders.md"
+    edit(obj, "- изменить — `PATCH", "- поправить — `PATCH")
+    append(repo / REQUIREMENTS, "\n- (открыто) **Сколько ждать**\n")
+    code, text = run("start", "pay", "Оплата с повтором", "payment-retry", "--no-git")
+    assert code == 1
+    assert "задача payment-retry не готова к /dev — причин 2" in text
+    assert (
+        "  _backlog/payment-retry/objects/orders.md:21 — нет действия «изменить»"
+        in text
+    )
+    assert f"  {REQUIREMENTS}:54 — (открыто) Сколько ждать" in text
+    assert snapshot(md(repo)) == before_map(before)
+
+
+def before_map(files: dict[str, bytes]) -> dict[str, bytes]:
+    """Снимок папки карты md/ из снимка всего репо."""
+    prefix = "architecture/md/"
+    return {
+        rel[len(prefix) :]: data
+        for rel, data in files.items()
+        if rel.startswith(prefix)
+    }
 
 
 def test_start_makes_branch_with_git(repo, run, monkeypatch):
@@ -968,7 +1009,7 @@ BACKLOG_LIST = """# Бэклог — задачи и требования
 
 ## Задачи
 
-### Оплата с повтором → [`promt-payment-retry.md`](promt-payment-retry.md), материалы — [`payment-retry/`](payment-retry/)
+### Оплата с повтором → [`payment-retry/README.md`](payment-retry/README.md)
 
 - **Сейчас.** Шлюз может списать деньги и не ответить.
 - **С чего начать.** `/backlog` или `/dev` с этой задачей.

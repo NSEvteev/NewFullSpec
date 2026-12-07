@@ -5,8 +5,9 @@
 
 Что проверяет. На копии образца ../samples/good во временной папке pytest, всегда с --no-git: шаг «блоки»
 на образце, «сдача» после «Сделано:» у последнего блока и её поле «Ревью:», «старт», «описание», «Изменения
-нет»; строка «Дальше:» — скилл шага и команда полным путём; ворота start, ready, approved, blocks-done; вопросы
-к решающему по пометкам в требованиях — в файле требований и в md папки задачи — и что пометкой не считается;
+нет»; строка «Дальше:» — скилл шага и команда полным путём; ворота start, ready, approved, blocks-done; ворота
+start с --task — готовность задачи бэклога к /dev, причины строками; вопросы к решающему по пометкам
+в требованиях — в README.md задачи и в md её папки — и что пометкой не считается;
 волны блоков; предупреждения; коды выхода. Работа с git — на подставном git: настоящий не зовётся.
 
 Кто пишет: вместе с правкой where.py. Образец тесты не меняют.
@@ -29,7 +30,7 @@ import mapdoc  # noqa: E402
 import where  # noqa: E402
 
 SAMPLE = TOOLS / "samples" / "good"
-REQUIREMENTS = "_backlog/promt-payment-retry.md"
+REQUIREMENTS = "_backlog/payment-retry/README.md"
 APPROVED = "Описание утверждено: 2026-10-20 · `7c1e4d2` · «да, делаем так»\n"
 DONE = "\nСделано: 2026-10-22 · `1a2b3c4` · вживую три пути со снимками\n"
 MARKS = """
@@ -205,10 +206,44 @@ def test_no_change(repo, ask):
     assert code == 0
     assert text.startswith("Изменения нет")
     assert "Дальше: /dev <задача словами>" in text
-    assert ask("--gate", "start") == (0, "ворота start: открыты — изменения нет\n")
+    assert ask("--gate", "start") == (
+        0,
+        "ворота start: открыты — изменения нет; готовность задачи к /dev не проверена:"
+        " задача не названа (--task <тема>)\n",
+    )
     for gate in ("ready", "approved", "blocks-done"):
         code, text = ask("--gate", gate)
         assert code == 1 and "изменения нет" in text
+
+
+def test_start_gate_checks_that_the_task_is_ready(repo, ask):
+    """--gate start --task — та же проверка, что backlog.py ready: не готовую задачу в работу не берут."""
+    # на шаге «старт» готовность уже проверил change.py start: без --task её не смотрят
+    only_change(repo)
+    code, text = ask("--gate", "start")
+    assert code == 0 and "старт уже идёт" in text and "готовность" not in text
+    code, text = ask("--gate", "ready", "--task", "payment-retry")
+    assert code == 2 and "--task — только с --gate start" in text
+    shutil.rmtree(tobe(repo))
+    tobe(repo).mkdir()
+    assert ask("--gate", "start", "--task", "payment-retry") == (
+        0,
+        "ворота start: открыты — изменения нет; задача payment-retry готова к /dev\n",
+    )
+    code, text = ask("--gate", "start", "--task", "order-cancel")
+    assert code == 1
+    assert text.splitlines() == [
+        "ворота start: закрыты — изменения нет; задача order-cancel не готова к /dev —"
+        " причин 1; довести: /backlog (python architecture/tools/backlog.py ready"
+        " order-cancel)",
+        "  _backlog/order-cancel/README.md — короткая задача («Вид: короткая»):"
+        " дополнить до полной — /backlog",
+    ]
+    append(repo / REQUIREMENTS, MARKS)
+    code, text = ask("--gate", "start", "--task", "payment-retry")
+    assert code == 1
+    assert "задача payment-retry не готова к /dev — причин 2" in text
+    assert f"\n  {REQUIREMENTS}:56 — (открыто) Сколько ждать на экране" in text
 
 
 def test_start_until_something_is_described(repo, ask):
@@ -231,9 +266,9 @@ def test_start_lists_questions(repo, ask):
     assert "Шаг: старт" in text
     assert "Вопросы к владельцу: 2" in text
     assert (
-        f"  (открыто) {REQUIREMENTS}:47 #d-wait — **Сколько ждать на экране**" in text
+        f"  (открыто) {REQUIREMENTS}:56 #d-wait — **Сколько ждать на экране**" in text
     )
-    assert f"  (не согласовано) {REQUIREMENTS}:48 — Показывать таймер ожидания." in text
+    assert f"  (не согласовано) {REQUIREMENTS}:57 — Показывать таймер ожидания." in text
     assert "Дальше: /dev-start — открытые вопросы к владельцу: ждём ответа" in text
 
 
@@ -283,11 +318,11 @@ def test_no_map_is_an_error(tmp_path, capsys):
 
 def test_marks_and_words_about_marks():
     # пометки читает mapdoc — одна функция на все инструменты; здесь — что из неё делает вопрос
-    marks = mapdoc.text_marks("# Задача\n" + MARKS, "promt.md")
+    marks = mapdoc.text_marks("# Задача\n" + MARKS, "README.md")
     found = [where.question(mark) for mark in marks]
     assert [(q.file, q.line, q.mark, q.anchor) for q in found] == [
-        ("promt.md", 5, "открыто", "d-wait"),
-        ("promt.md", 6, "не согласовано", ""),
+        ("README.md", 5, "открыто", "d-wait"),
+        ("README.md", 6, "не согласовано", ""),
     ]
     assert found[0].text == "**Сколько ждать на экране**: 60 с или 120 с."
     assert found[1].text == "Показывать таймер ожидания."
@@ -476,11 +511,11 @@ def test_landed_but_not_merged_branch(repo, ask, monkeypatch):
     assert "стою на ветке change/payment-retry" in text
     assert "незакоммичено файлов: 2: a.py, b" in text
     monkeypatch.setattr(where, "git", FakeGit("main"))
-    code, text = ask("--gate", "start", git=True)
+    code, text = ask("--gate", "start", "--task", "payment-retry", git=True)
     assert code == 0
-    assert (
-        text
-        == "ворота start: открыты — изменения нет; ветка main; незакоммичено файлов: 0\n"
+    assert text == (
+        "ворота start: открыты — изменения нет; ветка main; незакоммичено файлов: 0;"
+        " задача payment-retry готова к /dev\n"
     )
 
 
