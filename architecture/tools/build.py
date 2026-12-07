@@ -3,7 +3,8 @@
 Зачем. Документы карты пишутся по одному объекту на файл — так их читает сессия. Человеку нужны страницы: система,
 сервис, процесс, изменение. Сборщик рисует главный документ страницы и блоками — документы, которые к нему относятся;
 у каждого типа документа своя вёрстка блока. То, чего в документах нарочно нет («кто зовёт», «как работает», «пишут и
-читают», «в процессах», «где видна»), он собирает по связям модели mapdoc и ставит в блоке серой полосой. Ссылка md
+читают», «в процессах», «где видна»), он собирает по связям модели mapdoc и ставит в блоке серой полосой; у объекта
+«в процессах» — по методам его действий, а список объектов стоит на странице системы и в оглавлениях. Ссылка md
 на md становится ссылкой на страницу, где документ нарисован. Вид страниц — pages/page.css и pages/page.js.
 
 Кто зовёт. Основная сессия после правки md и проверка при коммите — из корня репо:
@@ -55,6 +56,7 @@ import posixpath
 import re
 import sys
 import textwrap
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -97,6 +99,7 @@ ICONS = {
     "slice": '<path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h1M2.5 8h1M2.5 12h1"/>',
     "block": '<rect x="3" y="2.5" width="10" height="11.5" rx="1.5"/><path d="M6 2.5v1.5h4V2.5M5.8 9.2l1.6 1.6 3-3.3"/>',
     "box": '<rect x="3" y="3" width="10" height="10" rx="2"/>',
+    "object": '<rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3"/>',
     "boxed": '<rect x="3" y="3" width="10" height="10" rx="2"/><path d="m5.6 8.2 1.8 1.8 3.1-3.6"/>',
 }
 
@@ -129,6 +132,13 @@ SEVERITY = {"высокая": "high", "средняя": "mid", "низкая": "
 CHG = {"new": "новое", "changes": "меняется", "gone": "уходит"}
 # Папка документа внутри сервиса → (тип, заголовок раздела страницы сервиса, пояснение, раздел оглавления md).
 FOLDERS = (
+    (
+        "объект",
+        "objects",
+        "Объекты",
+        "данные {svc}: свойства, переходы и действия над ними",
+        "Объекты",
+    ),
     (
         "связь",
         "links",
@@ -193,9 +203,10 @@ REF_TYPES = (
     "фоновая работа",
 )
 # Ссылка на документ такого типа рисуется ключом — моноширинной плашкой.
-KEY_TYPES = ("метод", "экран", "хранилище", "функция пакета")
+KEY_TYPES = ("метод", "экран", "хранилище", "функция пакета", "объект")
 TYPE_ICON = {
     "сервис": "service",
+    "объект": "object",
     "связь": "link",
     "метод": "method",
     "функция пакета": "method",
@@ -220,6 +231,7 @@ WORDS = {
     "функция": ("функция", "функции", "функций"),
     "процесс": ("процесс", "процесса", "процессов"),
     "сервис": ("сервис", "сервиса", "сервисов"),
+    "объект": ("объект", "объекта", "объектов"),
     "пакет": ("пакет", "пакета", "пакетов"),
     "проблема": ("проблема", "проблемы", "проблем"),
     "блок": ("блок", "блока", "блоков"),
@@ -1108,6 +1120,7 @@ class Site:
     def block(self, ctx: Ctx, doc: Doc, fr: Frame | None = None) -> str:
         """Блок документа в вёрстке его типа. Внутри блока «свой» сервис — сервис документа."""
         render = {
+            "объект": self.b_object,
             "метод": self.b_method,
             "функция пакета": self.b_export,
             "экран": self.b_screen,
@@ -1148,6 +1161,139 @@ class Site:
         when = self.inline(ctx, src, found.group(3)) + self.was(ctx, mark)
         name = esc(found.group(2) or "—")
         return f'<tr{state}>{first}<td class="c">{found.group(1)}</td><td class="c">{name}</td><td{cls}>{when}</td></tr>'
+
+    def choices(self, ctx: Ctx, src: Doc, values: str) -> str:
+        """Значения свойства: перечень «A» / «B» — плашками, остальное — текстом."""
+        if re.fullmatch(r"«[^«»]*»(?: / «[^«»]*»)*", values.strip()):
+            return " ".join(
+                f'<span class="chip">{esc(one)}</span>'
+                for one in mapdoc.CHOICE_RE.findall(values)
+            )
+        return self.inline(ctx, src, values)
+
+    def obj_part(
+        self,
+        ctx: Ctx,
+        doc: Doc,
+        sec: Section,
+        head: tuple[str, ...],
+        cells: Callable[[Doc, str], list[tuple[str, str]] | None] | None,
+    ) -> str:
+        """Раздел объекта таблицей: пункт — строка, ячейки даёт cells(документ строки, текст пункта) — None,
+        если пункт не разобран (тогда строка — текстом во всю ширину). У документа «как будет» — отметки и
+        строка «было». Раздел из одного слова «нет» — это слово; без колонок (head пуст) — списком."""
+        lines = ctx.cmp.lines(sec)
+        if all(text == mapdoc.NOTHING and not m.state for text, m in lines):
+            return f'<p class="none">{mapdoc.NOTHING}</p>'
+        if not head:
+            return self.paras(ctx, doc, sec)
+        diff = ctx.cmp.old is not None
+        rows = []
+        for text, mark in lines:
+            src = ctx.cmp.old if mark.state == "gone" else doc
+            found = mapdoc.ITEM_RE.match(text)
+            tds = cells(src, found.group(1)) if found and cells else None
+            state = f' data-state="{mark.state}"' if mark.state else ""
+            gone = " gone-t" if mark.state == "gone" else ""
+            first = f'<td class="m">{chg(mark.state)}</td>' if diff else ""
+            if tds is None:
+                tds = [("", self.inline(ctx, src, text))]
+            before = mapdoc.ITEM_RE.match(mark.was)
+            if before:  # «было» — пункт целиком, без «- »
+                mark = replace(mark, was=before.group(1))
+            tds[-1] = (tds[-1][0], tds[-1][1] + self.was(ctx, mark))
+            span = f' colspan="{len(head)}"' if len(tds) < len(head) else ""
+            body = "".join(
+                f'<td class="{(cls + gone).strip()}"{span}>{inner}</td>'
+                if cls or gone
+                else f"<td{span}>{inner}</td>"
+                for cls, inner in tds
+            )
+            rows.append(f"<tr{state}>{first}{body}</tr>")
+        top = (
+            '<th class="m"><span class="sr">Что изменилось</span></th>' if diff else ""
+        )
+        top += "".join(f"<th>{esc(name)}</th>" for name in head)
+        return f"<table><thead><tr>{top}</tr></thead><tbody>{''.join(rows)}</tbody></table>"
+
+    def b_object(self, ctx: Ctx, doc: Doc, fr: Frame) -> str:
+        """Объект: хранилище, свойства, переходы, действия со ссылками на методы, где видно; серой полосой —
+        в каких процессах участвует: по методам его действий."""
+        top = doc.top
+
+        def prop(src: Doc, text: str) -> list[tuple[str, str]] | None:
+            one = mapdoc.parse_prop(text)
+            if one is None:
+                return None
+            return [
+                ("c", esc(one.name)),
+                ("", self.inline(ctx, src, one.about)),
+                ("", self.inline(ctx, src, one.sets)),
+                ("", self.choices(ctx, src, one.values)),
+            ]
+
+        def move(src: Doc, text: str) -> list[tuple[str, str]] | None:
+            one = mapdoc.parse_move(text)
+            if one is None:
+                return None
+            pair = f'<span class="chip">{esc(one.src)}</span> → <span class="chip">{esc(one.dst)}</span>'
+            return [
+                ("c", esc(one.prop)),
+                ("", pair),
+                ("", self.inline(ctx, src, one.action)),
+                ("", self.inline(ctx, src, one.who)),
+            ]
+
+        def action(src: Doc, text: str) -> list[tuple[str, str]] | None:
+            one = mapdoc.parse_action(text)
+            if one is None:
+                return None
+            request = f'<span class="verb">{esc(one.method)}</span><span class="mono">{esc(one.path)}</span>'
+            result = (
+                f'<span class="lbl">{mapdoc.NOTHING}</span>'
+                if one.result == mapdoc.NOTHING
+                else self.inline(ctx, src, one.result)
+            )
+            return [
+                ("", plain(one.verb)),
+                ("req", request),
+                ("", self.inline(ctx, src, one.who)),
+                ("", result),
+            ]
+
+        parts = {sec.kind: sec for sec in doc.sections}
+        tables = {
+            "Свойства": (("Свойство", "Что это", "Задаёт", "Значения"), prop),
+            "Переходы": (("Свойство", "Из → в", "Действие", "Кто может"), move),
+            "Действия": (("Действие", "Запрос", "Кто может", "Итог"), action),
+            "Где видно": ((), None),
+        }
+        body = self.paras(ctx, doc, top)
+        storage = top.get("Хранилище")
+        if storage:
+            mark = ctx.cmp.value(top, "Хранилище")
+            value = self.inline(ctx, doc, storage.value) + self.was(ctx, mark)
+            body += f'<dl class="dl"><dt class="lbl">Хранилище{chg(mark.state)}</dt><dd>{value}</dd></dl>'
+        for title in mapdoc.OBJECT_PARTS:
+            sec = parts.get(title)
+            if sec is None:
+                continue
+            head, cells = tables[title]
+            inner = self.obj_part(ctx, doc, sec, head, cells)
+            body += f"<h4>{chg(self.sec_state(ctx, sec, ()))}{esc(title)}</h4>{inner}"
+        autos = auto(self.in_procs(ctx, doc))
+        return self.frame(
+            ctx,
+            doc,
+            replace(fr, wide=True),
+            kind="object",
+            icon=ic("object"),
+            title=esc(doc.title),
+            meta=["объект"],
+            body=body,
+            autos=autos,
+            mono=True,
+        )
 
     def b_method(self, ctx: Ctx, doc: Doc, fr: Frame) -> str:
         top, diff = doc.top, ctx.cmp.old is not None
@@ -2666,6 +2812,14 @@ class Site:
 
     # ── страница системы ──
 
+    def objects(self) -> list[Doc]:
+        """Объекты «как есть» всех сервисов: сервисы — в порядке реестра, объекты сервиса — по имени файла."""
+        return [
+            doc
+            for name in self.services
+            for doc in self.docs_of(name).get("объект", [])
+        ]
+
     def svc_procs(self, name: str) -> list[Process]:
         """Процессы «как есть», в которых сервис — участник."""
         found = mapdoc.processes(self.model, "ASIS")
@@ -3097,6 +3251,32 @@ class Site:
             '<div class="auto"><div class="row2"><span class="lbl">собрано само</span>'
             "<span>имя и фраза — из документа сервиса, числа — по списку его документов</span></div></div></article></section>"
         )
+        # объекты: данные сервисов, над которыми есть действия
+        objs = []
+        for doc in self.objects():
+            procs = mapdoc.doc_processes(self.model, doc.rel)
+            names = ", ".join(
+                self.a_tag(ctx, self.model.docs[p.doc], "", esc(p.title), keys=False)
+                for p in (mapdoc.process(self.model, one.process) for one in procs)
+                if p is not None
+            )
+            names = names or f'<span class="lbl">{mapdoc.NOTHING}</span>'
+            objs.append(
+                f'<tr><td class="c">{self.a_tag(ctx, doc, "", esc(doc.title), keys=False)}</td>'
+                f'<td>{plain(doc.phrase)}</td><td><a class="mono" href="{page(doc.service)}">{esc(doc.service)}</a></td>'
+                f"<td>{names}</td></tr>"
+            )
+        if objs:
+            table += (
+                '<section class="list-sec" id="objects" aria-label="Объекты"><div class="ref-h">'
+                f"<h2>Объекты</h2><span>{count(len(objs), 'объект')}: данные сервисов, над которыми есть действия</span>"
+                '</div><article class="blk list" data-type="objects"><div class="bd"><table class="obj-table">'
+                "<thead><tr><th>Объект</th><th>Что это</th><th>Сервис</th><th>В процессах</th></tr></thead>"
+                f"<tbody>{''.join(objs)}</tbody></table></div>"
+                '<div class="auto"><div class="row2"><span class="lbl">собрано само</span>'
+                "<span>фраза — из документа объекта, процессы — по методам его действий</span></div></div>"
+                "</article></section>"
+            )
         # процессы
         groups = self.proc_groups()
         plist = []
@@ -3729,6 +3909,17 @@ class Site:
                 f"- [{name}]({name}/service.md) — {bare_links(doc.phrase)} · функций {len(docs.get('функция пакета', []))}"
                 f" · подключают: {users}"
             )
+        found = self.objects()
+        if found:
+            out += ["", "## Объекты", ""]
+        for doc in found:
+            line = (
+                f"- [{doc.title}]({doc.rel}) — {bare_links(doc.phrase)} · {doc.service}"
+            )
+            procs = [p.title for p in mapdoc.doc_processes(self.model, doc.rel)]
+            if procs:
+                line += f" · в процессах: {', '.join(procs)}"
+            out.append(line)
         groups = self.proc_groups()
         if groups:
             out += ["", "## Процессы"]

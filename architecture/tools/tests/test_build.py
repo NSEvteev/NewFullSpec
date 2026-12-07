@@ -8,7 +8,9 @@
   страницы ведёт на существующую страницу и место на ней (сверка — своим разбором html, не функцией сборщика);
   --check после сборки даёт код 0, после правки md, лишнего файла и правки страницы руками — код 1; каждый документ
   образца стоит хотя бы на одной странице; оглавления md помечены «собрано» и не дают ошибок разбора; на страницах
-  стоит собранное по связям, номера стрелок, «продолжает шаг», отметки «было → станет» и состояние описания.
+  стоит собранное по связям, номера стрелок, «продолжает шаг», отметки «было → станет» и состояние описания;
+  у объекта — блок с разделами, ключами методов и «в процессах» по методам, место в оглавлениях и на странице
+  системы, а в «как будет» — строки «новое», «уходит» и «было».
   На правленых копиях: таблица длиннее двенадцати колонок — блок во всю ширину с поиском; пометки в требованиях —
   «Код начинать нельзя»; ссылка на документ без дома — ошибка сборки, ничего не пишется.
   Без карты: сравнение списков строк для «было → станет», формы слов при числе, сверка ссылок.
@@ -279,6 +281,106 @@ def test_service_page_blocks_and_collected(pages):
     )  # пакет по сети никого не зовёт: схемы связей нет
     web = pages["ASIS/web/service.html"]
     assert 'data-type="screen"' in web and 'id="proxy"' in web
+
+
+def test_object_block_and_lists(built, pages):
+    page = pages["ASIS/stock/service.html"]
+    sections = re.findall(r'<section class="sec" id="([a-z]+)"', page)
+    assert sections[0] == "objects"
+    block = re.search(
+        r'<article class="blk wide" id="d-stock-objects-picks" data-type="object".*?</article>',
+        page,
+    ).group(0)
+    assert re.findall(r"<h4>(?:<span[^>]*>[^<]*</span>)?([^<]+)</h4>", block) == [
+        "Свойства",
+        "Переходы",
+        "Действия",
+        "Где видно",
+    ]
+    assert '<span class="chip">new</span> <span class="chip">picked</span>' in block
+    # итог действия — ключ метода на блок этой же страницы; действия, которого нет, — «нет»
+    assert (
+        'href="#d-stock-methods-picks-done" data-ref="d-stock-methods-picks-done"'
+        in block
+    )
+    assert '<td class="req"><span class="verb">DELETE</span>' in block
+    assert block.count(f'<span class="lbl">{mapdoc.NOTHING}</span>') == 3
+    assert 'href="#d-stock-storage-picks"' in block
+    assert 'href="../web/service.html#d-web-pages-picking"' in block
+    # в процессах — по методам действий: стрелки в порядке процесса
+    procs = re.search(r'<span class="lbl">в процессах</span>(.*?)</div>', block).group(
+        1
+    )
+    assert "Доставка оплаченного заказа" in procs
+    assert re.findall(r">(\d\.\d)</a>", procs) == ["1.3", "2.1", "2.4", "3.1"]
+    catalog = pages["ASIS/catalog/service.html"]
+    products = re.search(
+        r'id="d-catalog-objects-products".*?</article>', catalog
+    ).group(0)
+    assert products.count('<p class="none">нет</p>') == 2
+    # оглавления md и страница системы
+    system = (
+        (built / "md" / "ASIS" / "index.md").read_text(encoding="utf-8").split("\n")
+    )
+    at = system.index("## Объекты")
+    assert system[at - 4] == "## Пакеты" and system[at + 5] == "## Процессы"
+    assert system[at + 3] == (
+        "- [picks](stock/objects/picks.md) — Задание на сборку оплаченного заказа: что"
+        " собрать, сколько это весит и собран ли заказ. · stock · в процессах: Доставка"
+        " оплаченного заказа"
+    )
+    stock = (built / "md" / "ASIS" / "stock" / "index.md").read_text(encoding="utf-8")
+    heads = [line for line in stock.split("\n") if line.startswith("## ")]
+    assert heads[0] == "## Объекты"
+    assert "- [picks](objects/picks.md) — Задание на сборку" in stock
+    index = pages["ASIS/index.html"]
+    table = re.search(
+        r'<section class="list-sec" id="objects".*?</section>', index
+    ).group(0)
+    assert "2 объекта" in table and table.count("<tr>") == 3
+    assert 'href="stock/service.html#d-stock-objects-picks"' in table
+
+
+def test_object_on_change_page_shows_was(tmp_path):
+    root = copy_sample(tmp_path / "good")
+    asis = root / "md" / "ASIS" / "stock" / "objects" / "picks.md"
+    text = asis.read_text(encoding="utf-8")
+    text = text.replace("«new» / «picked».", "«new» / «picked» / «lost».")
+    text = text.replace(
+        "— собрать — кладовщик\n",
+        "— собрать — кладовщик\n- `status`: «new» → «lost» — потерять — кладовщик\n",
+    )
+    text = text.replace(
+        "`DELETE /api/v1/picks/{pick_id}` — никто",
+        "`DELETE /api/v1/picks/{pick_id}` — кладовщик",
+    )
+    gone = next(line for line in text.split("\n") if line.startswith("- `picked_at`"))
+    text = text.replace(gone + "\n", "")
+    tobe = root / "md" / "TOBE" / "stock" / "objects" / "picks.md"
+    tobe.parent.mkdir(parents=True)
+    tobe.write_text(text, encoding="utf-8")
+    block = root / "md" / "TOBE" / "blocks" / "b2.md"
+    block.write_text(
+        block.read_text(encoding="utf-8").replace(
+            "Документы: ", "Документы: [picks](../stock/objects/picks.md) · ", 1
+        ),
+        encoding="utf-8",
+    )
+    assert build.main(["--root", str(root)]) == 0
+    page = (root / "html" / "TOBE" / "change.html").read_text(encoding="utf-8")
+    found = re.search(
+        r'id="d-stock-objects-picks" data-type="object" data-state="changes".*?</article>',
+        page,
+    ).group(0)
+    assert '<tr data-state="gone"><td class="m">' in found
+    assert '<td class="c gone-t">picked_at</td>' in found
+    assert (
+        '<tr data-state="new"><td class="m"><span class="chg" data-state="new">'
+        in found
+    )
+    # «было» — пункт без «- » в начале
+    assert '<span class="lbl">было:</span>удалить — <code>DELETE' in found
+    assert '<span class="lbl">было:</span>- ' not in found
 
 
 def test_process_page_lanes_arrows_and_steps(pages):

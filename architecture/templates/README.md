@@ -8,6 +8,7 @@
 |---|---|---|
 | система | `md/ASIS/index.md` — собирается сам | [system.md](system.md) |
 | сервис, общий пакет | `md/ASIS/<сервис>/service.md` | [service.md](service.md) |
+| объект | `md/ASIS/<сервис>/objects/<ресурс>.md` | [object.md](object.md) |
 | связь | `md/ASIS/<сервис>/links/<кого>.md` | [link.md](link.md) |
 | метод | `md/ASIS/<сервис>/methods/<имя>.md` | [method.md](method.md) |
 | функция пакета | `md/ASIS/<пакет>/exports/<имя>.md` | [export.md](export.md) |

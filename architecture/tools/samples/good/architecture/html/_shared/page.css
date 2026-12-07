@@ -791,3 +791,11 @@ p > .chg, li > .chg, h4 > .chg, dd > .chg { margin-right: var(--s-3); }
 .blk tr.note td { padding-top: 0; font-size: 13px; color: var(--ink-2); }
 .blk td .how { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-2); white-space: normal; }
 .blk[data-type="doc"] h4 { margin: var(--s-4) 0 var(--s-2); font-size: 1rem; }
+/* объект: заголовок раздела над его таблицей; значения перечня — плашками */
+.blk[data-type="object"] h4 { margin: var(--s-5) 0 0; font-size: 13.5px; font-weight: 600; }
+.blk[data-type="object"] .bd > h4 + * { margin-top: var(--s-2); }
+.blk[data-type="object"] td .chip { padding: 0 var(--s-2); font-family: var(--mono); font-size: 12px; }
+.blk[data-type="object"] td.req { white-space: nowrap; }
+.blk[data-type="object"] td.req .mono { font-size: 12.5px; }
+.blk[data-type="object"] .none { color: var(--ink-3); }
+.obj-table td.c { font-size: 13.5px; font-weight: 600; white-space: nowrap; }

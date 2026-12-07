@@ -1,0 +1,8 @@
+# Испорченный образец: проверка 2 «ссылка» — итог действия объекта ведёт на документ метода, которого нет.
+# Правка копии чистого образца samples/good/ (пути — от good/): copy — скопировать файл; remove — удалить
+# файлы; replace — заменить old на new (old встречается в файле ровно один раз); add — новый файл целиком.
+# Какую ошибку обязана назвать проверка — expect.txt рядом.
+replace:
+- file: architecture/md/ASIS/stock/objects/picks.md
+  old: (../methods/picks-done.md)
+  new: (../methods/picks-finish.md)

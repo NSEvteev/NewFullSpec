@@ -16,6 +16,7 @@
   Суммы: изменившийся текст функции, приём одной записи и всех, суммы документов изменения.
   Пока идёт изменение: документ «как есть» с новой версией в md/TOBE с кодом не сверяется.
   Полнота по фактам: таблицы, колонки, единицы — на маленькой карте.
+  Объект: каждое правило шаблона object.md — на маленькой карте, по порче на случай; объект без хранилища.
   Командная строка: вид строки ошибки, коды выхода, --accept, --staged (на своём репо git во временной папке).
   Предупреждения «слово»: ключи words и qualifiers настроек проекта — на маленькой карте: что ловится и что нет,
   место в выводе после ошибок, код выхода, --doc и --staged; без ключей проверка молчит.
@@ -400,6 +401,144 @@ def test_template_conditions_from_words(tmp_path):
     )
     # у проблемы с «Смотри:» текста нет — это не ошибка
     assert "slow.md" not in got
+
+
+OBJECT_MAP = {
+    "map/project/services.yaml": (
+        "shop:\n  kind: service\n  code: false\nweb:\n  kind: frontend\n  code: false\n"
+    ),
+    "map/md/ASIS/shop/methods/items-list.md": (
+        "# GET /items\n\nОтдаёт товары.\n\nГруппа: Товары\nДоступ: всем\n"
+    ),
+    "map/md/ASIS/shop/storage/items.md": "# items\n\nТовары.\n\nВид: таблица\n",
+    "map/md/ASIS/web/service.md": "# web\n\nВитрина.\n",
+    "map/md/ASIS/web/storage/cart.md": (
+        "# cart\n\nКорзина.\n\nВид: память браузера\nГде: постоянно\n"
+    ),
+    "map/md/ASIS/web/pages/items.md": (
+        "# /items\n\nТовары.\n\nКому виден: всем\nВидит: товары\nМожет: смотреть\n"
+    ),
+}
+ITEM_OBJECT = (
+    "# items\n\nТовар лавки.\n\nХранилище: [items](../storage/items.md)\n\n"
+    "## Свойства\n\n- `state` — есть ли товар. Задаёт: человек. Значения: «on» / «off».\n\n"
+    "## Переходы\n\n- `state`: «on» → «off» — изменить — продавец\n\n"
+    "## Действия\n\n"
+    "- создать — `POST /items` — никто — нет\n"
+    "- список — `GET /items` — все — [GET /items](../methods/items-list.md)\n"
+    "- один — `GET /items/{id}` — никто — нет\n"
+    "- изменить — `PATCH /items/{id}` — никто — нет\n"
+    "- удалить — `DELETE /items/{id}` — никто — нет\n\n"
+    "## Где видно\n\n- [/items](../../web/pages/items.md) — список товаров\n"
+)
+LIST = "- список — `GET /items` — все — [GET /items](../methods/items-list.md)\n"
+# Порча документа объекта: (что заменить, на что) → куски строк, которые обязана сказать проверка 3.
+OBJECT_SPOILS = {
+    "чужое хранилище": (
+        ("](../storage/items.md)", "](../../web/storage/cart.md)"),
+        ["items.md · шаблон · «Хранилище:» ведёт на хранилище сервиса web"],
+    ),
+    "хранилище — метод": (
+        ("](../storage/items.md)", "](../methods/items-list.md)"),
+        [
+            "«Хранилище:» ведёт на метод «GET /items»: нужна ссылка на документ хранилища"
+        ],
+    ),
+    "хранилище словами": (
+        ("[items](../storage/items.md)", "таблица items"),
+        ["«Хранилище:» — «таблица items»: нужна одна ссылка"],
+    ),
+    "свойство без значений": (
+        (" Значения: «on» / «off».", ""),
+        [
+            "items.md:Свойства · шаблон · у свойства `state` нет «Значения:»",
+            "items.md:Переходы · шаблон · переход по свойству `state`, а его значения"
+            " — не перечень",
+        ],
+    ),
+    "переход по чужому свойству": (
+        ("- `state`: «on»", "- `stat`: «on»"),
+        ["переход по свойству `stat`, а в «Свойства» его нет"],
+    ),
+    "действия не по порядку": (
+        (
+            "- создать — `POST /items` — никто — нет\n" + LIST,
+            LIST + "- создать — `POST /items` — никто — нет\n",
+        ),
+        [
+            "действия идут не по шаблону: сейчас список, создать, один, изменить, удалить"
+        ],
+    ),
+    "действие дважды": (
+        (
+            "никто — нет\n\n## Где",
+            "никто — нет\n- один — `GET /items/x` — все — нет\n\n## Где",
+        ),
+        ["items.md:Действия · шаблон · действие «один» стоит 2 раза"],
+    ),
+    "итог словами": (
+        (
+            "- один — `GET /items/{id}` — никто — нет",
+            "- один — `GET /items/{id}` — все — потом",
+        ),
+        ["действие «один»: итог «потом» — нужна ссылка на документ метода"],
+    ),
+    "итог — хранилище": (
+        ("[GET /items](../methods/items-list.md)", "[items](../storage/items.md)"),
+        ["действие «список»: итог ведёт на хранилище «items»"],
+    ),
+    "экран — метод": (
+        ("[/items](../../web/pages/items.md)", "[/items](../methods/items-list.md)"),
+        ["items.md:Где видно · шаблон · «/items» ведёт на метод «GET /items»"],
+    ),
+    "нет в свойствах": (
+        ("- `state` — есть ли товар. Задаёт: человек. Значения: «on» / «off».", "нет"),
+        [
+            "в разделе «Свойства» слово «нет» не пишется",
+            "переход по свойству `state`, а в «Свойства» его нет",
+        ],
+    ),
+    "пустые переходы": (
+        ("- `state`: «on» → «off» — изменить — продавец\n", ""),
+        ["items.md:Переходы · шаблон · раздел «Переходы» пустой: допиши пункты или"],
+    ),
+    "пометка в карте": (
+        ("- создать — `POST", "- (открыто) создать — `POST"),
+        [
+            "items.md:Действия · шаблон · строка 17: пометка (открыто) в карте не пишется"
+        ],
+    ),
+}
+
+
+def test_object_rules_on_small_map(tmp_path):
+    files = {**OBJECT_MAP, "map/md/ASIS/shop/objects/items.md": ITEM_OBJECT}
+    root = make_map(tmp_path, files)
+    assert [str(item) for item in check.run(mapdoc.load(root))] == []
+    # объект, который не хранится, — «Хранилище: нет»
+    edit(
+        root.parent,
+        "map/md/ASIS/shop/objects/items.md",
+        "[items](../storage/items.md)",
+        "нет",
+    )
+    assert [str(item) for item in check.run(mapdoc.load(root))] == []
+
+
+@pytest.mark.parametrize("name", OBJECT_SPOILS)
+def test_object_rules_fire(tmp_path, name):
+    (old, new), wanted = OBJECT_SPOILS[name]
+    assert ITEM_OBJECT.count(old) == 1, name
+    files = {
+        **OBJECT_MAP,
+        "map/md/ASIS/shop/objects/items.md": ITEM_OBJECT.replace(old, new),
+    }
+    found = check.run(mapdoc.load(make_map(tmp_path, files)))
+    got = texts(found, check.TEMPLATE)
+    assert codes(found) == {check.TEMPLATE}, "\n".join(str(item) for item in found)
+    for piece in wanted:
+        assert any(piece in line for line in got), f"{piece}\n" + "\n".join(got)
+    assert len(got) == len(wanted), "\n".join(got)
 
 
 def test_home_code_and_tobe_world_on_small_map(tmp_path):

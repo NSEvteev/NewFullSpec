@@ -5,10 +5,12 @@ md — только здесь, своего разбора у них нет. М
 разделы с якорями, таблицы, каждую ссылку md и каждую ссылку на код из поля «Код:». Из этого она собирает то, чего
 в документах нарочно нет: кто ссылается на документ или раздел, кто пишет и кто читает хранилище, какие шаги
 обрабатывают метод и кто его зовёт, в каких процессах участвует документ, участников и стрелки процесса с номерами,
-а для «как будет» — новые, изменённые и уходящие документы, блоки работ и их волны.
+у объекта — свойства, переходы, действия с методами и экраны, а в процессах он участвует через методы своих действий;
+для «как будет» — новые, изменённые и уходящие документы, блоки работ и их волны.
 
 Кто зовёт. Сборщик страниц, проверка и команды — как библиотеку: load(<корень карты>) и функции запросов (view, refs,
-users, handlers, callers, process, doc_processes, service_docs, code_refs, tobe_kind, gone, blocks). Правила типов —
+users, handlers, callers, process, doc_processes, objects, object_methods, service_docs, code_refs, tobe_kind, gone,
+blocks); пункты объекта по одному — parse_prop, parse_move, parse_action, parse_seen. Правила типов —
 таблица TYPES: проверка сверяет по ней документы. Здесь же то, что у всех инструментов должно быть одним:
 templates_dir и standard_path — где лежат шаблоны типов и стандарт письма; requirement_files, change_requirements
 и requirement_marks — из каких файлов состоят требования изменения и какие их строки ждут решающего: пометки
@@ -17,7 +19,8 @@ templates_dir и standard_path — где лежат шаблоны типов �
   python architecture/tools/mapdoc.py --root <корень карты> --list
       документы по мирам и типам с числом и ошибки разбора
   python architecture/tools/mapdoc.py --root <корень карты> --dump md/ASIS/orders/methods/orders-create.md
-      разобранный документ в JSON: поля, разделы, таблицы, ссылки; у процесса — участники, этапы, стрелки
+      разобранный документ в JSON: поля, разделы, таблицы, ссылки; у процесса — участники, этапы, стрелки;
+      у объекта — свойства, переходы, действия, где видно
   python architecture/tools/mapdoc.py --root <корень карты> --refs md/ASIS/orders/storage/orders.md#status
       кто ссылается на документ или раздел и как: вид связи, откуда, в каком поле; у раздела — ещё ссылки
       на документ целиком; у метода — кто зовёт его через связи; в каких процессах участвует
@@ -86,7 +89,8 @@ PROXY_COLUMNS = ("префикс", "куда", "путь срезается", "W
 # Одно место, где записано, какие бывают документы: путь, поля, разделы. Совпадает с шаблонами templates/*.md —
 # это сверяет тест. «Обязательное» — то, что в шаблоне выделено жирным. Условия, которые шаблон ставит словами,
 # остаются проверке: «Код:» не пишется у сервиса без кода (code: false в реестре) и у проблемы с полем «Смотри:»;
-# «События:» обязательны у потока; «Единицы:» — у таблицы с числовыми колонками; «Кто подключает» — у общего пакета.
+# «События:» обязательны у потока; «Единицы:» — у таблицы с числовыми колонками; «Кто подключает» — у общего пакета;
+# у объекта — пять действий по порядку, итог и «Хранилище:» — ссылка или «нет», переход — по значениям из перечня.
 
 
 @dataclass(frozen=True)
@@ -167,6 +171,19 @@ TYPES: tuple[TypeSpec, ...] = (
                 table=PROXY_COLUMNS,
             ),
             SectionSpec("Тесты", "Тесты"),
+        ),
+    ),
+    TypeSpec(
+        "объект",
+        "object.md",
+        "<сервис>/objects/<ресурс>.md",
+        fields=("Хранилище",),
+        required=("Хранилище",),
+        sections=(
+            SectionSpec("Свойства", "Свойства", must=True),
+            SectionSpec("Переходы", "Переходы", must=True),
+            SectionSpec("Действия", "Действия", must=True),
+            SectionSpec("Где видно", "Где видно", must=True),
         ),
     ),
     TypeSpec(
@@ -580,14 +597,88 @@ class Process:
 
 
 @dataclass
+class Prop:
+    """Свойство объекта — пункт раздела «Свойства»: «`имя` — что это. Задаёт: … Значения: …»."""
+
+    name: str  # имя свойства, как в обратных кавычках
+    about: str  # что это — до «Задаёт:» и «Значения:»
+    sets: str  # кто задаёт — значение «Задаёт:» как написано; "" — нет
+    values: str  # значение «Значения:» как написано; "" — нет
+    choices: list[
+        str
+    ]  # перечень значений в кавычках «…» из «Значения:»; [] — не перечень
+    mark: str = ""  # пометка перед пунктом: OPEN | UNAGREED; "" — нет
+    line: int = 0
+
+
+@dataclass
+class Move:
+    """Переход — пункт раздела «Переходы»: «`свойство`: «из» → «в» — действие — кто может»."""
+
+    prop: str
+    src: str  # значение «из» без кавычек
+    dst: str  # значение «в» без кавычек
+    action: str
+    who: str
+    mark: str = ""
+    line: int = 0
+
+
+@dataclass
+class Action:
+    """Действие — пункт раздела «Действия»: «глагол — `МЕТОД путь` — кто может — итог»."""
+
+    verb: str  # глагол: создать, список, один, изменить, удалить или вложенное
+    method: str  # МЕТОД запроса: «POST»
+    path: str  # путь запроса: «/api/v1/picks»
+    who: str
+    result: str  # итог как написан: ссылка md или слово «нет»
+    result_raw: str  # итог — одна ссылка md целиком: её цель как написана; иначе ""
+    mark: str = ""
+    line: int = 0
+    link: Link | None = None  # ставит build_object: ссылка итога из Doc.links
+
+
+@dataclass
+class Seen:
+    """Где видно — пункт раздела «Где видно»: «[экран](путь) — что видно»."""
+
+    text: str  # текст ссылки
+    raw: str  # цель ссылки как написана
+    what: str  # что видно
+    mark: str = ""
+    line: int = 0
+    link: Link | None = None  # ставит build_object: ссылка из Doc.links
+
+
+@dataclass
+class Obj:
+    """Объект: данные сервиса и действия над ними — из документа <сервис>/objects/<ресурс>.md."""
+
+    key: str  # имя ресурса — имя файла
+    doc: str  # документ объекта: путь от md/
+    title: str
+    # ссылка поля «Хранилище:», если значение — одна ссылка целиком; None — «нет» или не ссылка
+    storage: Link | None
+    props: list[Prop]
+    moves: list[Move]
+    actions: list[Action]
+    seen: list[Seen]
+    none: list[str]  # разделы из одного слова «нет»
+    # разделы, где есть строки, которые разбор не понял: их набор пунктов проверка не сверяет
+    broken: list[str]
+
+
+@dataclass
 class Model:
     root: Path  # корень карты: в нём project/ и md/
     repo: Path  # корень репо — папка над корнем карты: от неё пути «Код:»
     services: dict = field(default_factory=dict)  # реестр project/services.yaml
     settings: dict = field(default_factory=dict)  # настройки project/settings.yaml
-    # документы и процессы: путь от md/ («ASIS/orders/service.md») → объект
+    # документы, процессы и объекты: путь от md/ («ASIS/orders/service.md») → объект
     docs: dict[str, Doc] = field(default_factory=dict)
     processes: dict[str, Process] = field(default_factory=dict)
+    objects: dict[str, Obj] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)  # «путь · что не так»
     _views: dict[str, dict[str, Doc]] = field(default_factory=dict, repr=False)
     _refs: dict[str, dict[str, list[Link]]] = field(default_factory=dict, repr=False)
@@ -920,6 +1011,200 @@ def build_process(doc: Doc) -> tuple[Process, list[str]]:
     return Process(doc.name, doc.path, doc.title, participants, stages), errors
 
 
+# ─── объект ────────────────────────────────────────────────────────────────────────────────────────
+# Разбор пунктов документа объекта. Функции parse_* берут текст одного пункта без «- » и не знают, где он
+# стоит: так их зовёт и сборщик — для строк «было → станет». Что пункт значит для карты (итог — документ
+# метода, переход — по перечню), сверяет проверка.
+
+# Пять стандартных действий: всегда есть, первыми и в этом порядке; дальше — вложенные.
+ACTIONS = ("создать", "список", "один", "изменить", "удалить")
+# Разделы объекта по порядку шаблона и слово, которым пишется «этого нет».
+OBJECT_PARTS = ("Свойства", "Переходы", "Действия", "Где видно")
+NOTHING = "нет"
+# Запрос действия: `МЕТОД /путь`; место заготовки `<МЕТОД>` тоже разбирается — его называет проверка заготовок.
+REQUEST_RE = re.compile(
+    r"^`(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|<[^<>`]+>) (/[^`\s]*)`$"
+)
+PROP_RE = re.compile(r"^`([^`]+)` — (.+)$")
+MOVE_RE = re.compile(r"^`([^`]+)`: «([^«»]*)» → «([^«»]*)» — (.+)$")
+CHOICE_RE = re.compile(r"«([^«»]*)»")
+PROP_SETS, PROP_VALUES = "Задаёт:", "Значения:"
+
+
+def _lead_mark(text: str) -> tuple[str, str]:
+    """Пометка в начале пункта — «(открыто) …», «(не согласовано) …»: (пометка, пункт без неё)."""
+    found = re.match(rf"\(({OPEN}|{UNAGREED})\)\s+", text)
+    return (found.group(1), text[found.end() :]) if found else ("", text)
+
+
+def _dashes(text: str) -> list[tuple[int, int]]:
+    """Границы частей текста через « — »; разделитель внутри `кода` и внутри ссылки не режет."""
+    masked = LINK_RE.sub(lambda m: FILL * len(m.group(0)), _mask(text))
+    spans, start = [], 0
+    for found in re.finditer(" — ", masked):
+        spans.append((start, found.start()))
+        start = found.end()
+    spans.append((start, len(text)))
+    return spans
+
+
+def _whole_link(text: str) -> tuple[str, str] | None:
+    """Текст — одна ссылка md целиком: (текст ссылки, цель); иначе None."""
+    found = LINK_RE.fullmatch(_mask(text.strip()))
+    if not found:
+        return None
+    text = text.strip()
+    return text[found.start(1) : found.end(1)], text[found.start(2) : found.end(2)]
+
+
+def parse_prop(text: str) -> Prop | None:
+    """Пункт свойства → Prop; None — пункт не по шаблону. «Задаёт:» и «Значения:» — до следующего из них
+    или до конца пункта; точка в конце значения отбрасывается."""
+    mark, body = _lead_mark(text)
+    found = PROP_RE.match(body)
+    if not found:
+        return None
+    name, rest = found.group(1), found.group(2)
+    masked = _mask(rest)
+    at = {word: masked.find(word) for word in (PROP_SETS, PROP_VALUES)}
+    starts = sorted(pos for pos in at.values() if pos >= 0)
+    about_end = starts[0] if starts else len(rest)
+
+    def value(word: str) -> str:
+        pos = at[word]
+        if pos < 0:
+            return ""
+        end = next((s for s in starts if s > pos), len(rest))
+        return rest[pos + len(word) : end].strip().removesuffix(".").strip()
+
+    values = value(PROP_VALUES)
+    return Prop(
+        name=name,
+        about=rest[:about_end].strip(),
+        sets=value(PROP_SETS),
+        values=values,
+        choices=CHOICE_RE.findall(values),
+        mark=mark,
+    )
+
+
+def parse_move(text: str) -> Move | None:
+    """Пункт перехода → Move; None — пункт не по шаблону: нет действия или того, кто может."""
+    mark, body = _lead_mark(text)
+    found = MOVE_RE.match(body)
+    if not found:
+        return None
+    tail = found.group(4)
+    spans = _dashes(tail)
+    if len(spans) < 2:
+        return None
+    action = tail[spans[0][0] : spans[0][1]].strip()
+    who = tail[spans[1][0] :].strip()
+    if not action or not who:
+        return None
+    return Move(found.group(1), found.group(2), found.group(3), action, who, mark)
+
+
+def parse_action(text: str) -> Action | None:
+    """Пункт действия → Action; None — пункт не по шаблону. Части — через « — »: глагол, запрос в обратных
+    кавычках, кто может; итог — всё, что дальше: в нём « — » может встречаться."""
+    mark, body = _lead_mark(text)
+    spans = _dashes(body)
+    if len(spans) < 4:
+        return None
+    verb, request, who = (body[a:b].strip() for a, b in spans[:3])
+    found = REQUEST_RE.match(request)
+    result = body[spans[3][0] :].strip()
+    if not verb or not found or not who or not result:
+        return None
+    whole = _whole_link(result)
+    return Action(
+        verb=verb,
+        method=found.group(1),
+        path=found.group(2),
+        who=who,
+        result=result,
+        result_raw=whole[1] if whole else "",
+        mark=mark,
+    )
+
+
+def parse_seen(text: str) -> Seen | None:
+    """Пункт «Где видно» → Seen; None — пункт не начинается ссылкой или после неё нет « — что видно»."""
+    mark, body = _lead_mark(text)
+    found = LINK_RE.match(_mask(body))
+    if not found or not body[found.end() :].startswith(" — "):
+        return None
+    what = body[found.end() + 3 :].strip()
+    if not what:
+        return None
+    link_text = body[found.start(1) : found.end(1)]
+    return Seen(link_text, body[found.start(2) : found.end(2)], what, mark)
+
+
+# Раздел объекта → разбор его пункта и как пункт должен выглядеть — для строки ошибки разбора.
+OBJECT_ITEMS = {
+    "Свойства": (parse_prop, "«- `имя` — что это. Задаёт: … Значения: …»"),
+    "Переходы": (parse_move, "«- `свойство`: «из» → «в» — действие — кто может»"),
+    "Действия": (parse_action, "«- глагол — `МЕТОД /путь` — кто может — итог»"),
+    "Где видно": (parse_seen, "«- [экран](../pages/<экран>.md) — что видно»"),
+}
+
+
+def build_object(doc: Doc) -> tuple[Obj, list[str]]:
+    """Объект из разобранного документа объекта: хранилище, свойства, переходы, действия, где видно. Ссылки
+    итогов и экранов — из Doc.links той же строки. Возвращает объект и ошибки разбора без пути: строка
+    раздела, которая не пункт, и пункт, который не по шаблону. Смысл пунктов — дело проверки."""
+    errors: list[str] = []
+    value = doc.top.value("Хранилище")
+    storage = None
+    if _whole_link(value):
+        storage = next(
+            (ln for ln in doc.links if ln.sec < 0 and ln.field == "Хранилище"), None
+        )
+    item = Obj(doc.name, doc.path, doc.title, storage, [], [], [], [], [], [])
+    lists = {
+        "Свойства": item.props,
+        "Переходы": item.moves,
+        "Действия": item.actions,
+        "Где видно": item.seen,
+    }
+    for index, part in enumerate(doc.sections):
+        if part.kind not in OBJECT_ITEMS:
+            continue
+        if part.text == [NOTHING]:
+            item.none.append(part.kind)
+            continue
+        parse, shape = OBJECT_ITEMS[part.kind]
+        for text, n in zip(part.text, part.text_at):
+            found = ITEM_RE.match(text)
+            one = parse(found.group(1)) if found else None
+            if one is None:
+                if not found:
+                    errors.append(
+                        f"строка {n}: в разделе «{part.kind}» — только пункты «- …»"
+                        f" или одно слово «{NOTHING}»"
+                    )
+                else:
+                    errors.append(f"строка {n}: пункт не разобран — нужно {shape}")
+                if part.kind not in item.broken:
+                    item.broken.append(part.kind)
+                continue
+            one.line = n
+            raw = getattr(one, "result_raw", None) or getattr(one, "raw", "")
+            if raw:
+                one.link = next(
+                    (
+                        ln
+                        for ln in reversed(doc.links)
+                        if ln.sec == index and ln.line == n and ln.raw == raw
+                    ),
+                    None,
+                )
+            lists[part.kind].append(one)
+    return item, errors
+
+
 # ─── загрузка ──────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -972,6 +1257,9 @@ def load(root: str | Path) -> Model:
             model.docs[doc.path] = doc
             if doc.type == "процесс":
                 model.processes[doc.path], more = build_process(doc)
+                errors += more
+            elif doc.type == "объект":
+                model.objects[doc.path], more = build_object(doc)
                 errors += more
             model.errors += [f"{where} · {error}" for error in errors]
     texts: dict[Path, str] = {}
@@ -1156,15 +1444,17 @@ def doc_processes(
     """В каких процессах участвует документ (с anchor — его раздел): стрелки, в чьих «как» или «внутри» он
     или его разделы стоят, и шаги процесса, которые на него ссылаются. Шаги процесса — разделы его срезов
     (срез назван ключом процесса) и то, что стоит во «внутри» его стрелок. Срез участвует в своём процессе
-    и без стрелок."""
+    и без стрелок. Объект участвует через методы своих действий (object_processes)."""
 
     def hit(link: Link) -> bool:
         if link.scope != IN_MAP or link.to_path != rel:
             return False
         return anchor is None or link.to_anchor == anchor
 
-    incoming = refs(model, rel, anchor, world)
     own = view(model, world).get(rel)
+    if own is not None and own.type == "объект":
+        return object_processes(model, own, world)
+    incoming = refs(model, rel, anchor, world)
     out: list[Participation] = []
     for proc in processes(model, world):
         arrows = []
@@ -1182,6 +1472,48 @@ def doc_processes(
         is_slice = own is not None and own.type == "срез" and own.name == proc.key
         if arrows or steps or (is_slice and anchor is None):
             out.append(Participation(proc.key, proc.title, arrows, steps))
+    return out
+
+
+def objects(model: Model, world: str = "ASIS") -> list[Obj]:
+    """Объекты мира по порядку путей."""
+    found = view(model, world).values()
+    return [model.objects[doc.path] for doc in found if doc.path in model.objects]
+
+
+def object_methods(model: Model, doc: Doc, world: str = "ASIS") -> list[Doc]:
+    """Документы методов, на которые ведут итоги действий объекта, — по порядку действий, без повторов.
+    Итог «нет», битая ссылка и ссылка не на метод не дают ничего."""
+    item = model.objects.get(doc.path)
+    out: dict[str, Doc] = {}
+    for action in item.actions if item else []:
+        aim = target(model, action.link, world) if action.link else None
+        if aim is not None and aim.type == "метод":
+            out.setdefault(aim.path, aim)
+    return list(out.values())
+
+
+def object_processes(
+    model: Model, doc: Doc, world: str = "ASIS"
+) -> list[Participation]:
+    """В каких процессах участвует объект — по методам его действий: участие каждого метода (стрелки, в чьих
+    «как» он стоит, и шаги, которые его обрабатывают), сведённое по процессам. Процессы — в порядке
+    processes(), стрелки — в порядке процесса."""
+    merged: dict[str, Participation] = {}
+    for method in object_methods(model, doc, world):
+        for one in doc_processes(model, method.rel, None, world):
+            have = merged.setdefault(
+                one.process, Participation(one.process, one.title, [], [])
+            )
+            have.arrows += [a for a in one.arrows if a not in have.arrows]
+            have.steps += [s for s in one.steps if s not in have.steps]
+    out = []
+    for proc in processes(model, world):
+        one = merged.get(proc.key)
+        if one is not None:
+            order = [arrow.id for arrow in proc.arrows]
+            one.arrows.sort(key=lambda arrow: order.index(arrow.id))
+            out.append(one)
     return out
 
 
@@ -1443,11 +1775,13 @@ def find_doc(model: Model, spec: str) -> tuple[Doc | None, str]:
 
 
 def dump(model: Model, doc: Doc) -> dict:
-    """Разобранный документ словарём для JSON; у процесса — ещё участники, этапы и стрелки, у документа
-    «как будет» — новый он или меняет «как есть»."""
+    """Разобранный документ словарём для JSON; у процесса — ещё участники, этапы и стрелки, у объекта —
+    свойства, переходы, действия и где видно, у документа «как будет» — новый он или меняет «как есть»."""
     out = {"path": doc.path, **asdict(doc)}
     if doc.path in model.processes:
         out["process"] = asdict(model.processes[doc.path])
+    if doc.path in model.objects:
+        out["object"] = asdict(model.objects[doc.path])
     if doc.world == "TOBE":
         out["tobe"] = tobe_kind(model, doc)
     return out

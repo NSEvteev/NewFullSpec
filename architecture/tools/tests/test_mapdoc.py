@@ -11,6 +11,8 @@
   на документ не из FIRST, которого ещё нет, пропускается.
   На шаблонах (папку даёт mapdoc.templates_dir): таблица типов TYPES совпадает с шаблонами — пути, поля,
   обязательное, разделы.
+  Объект: разбор документа образца (свойства, переходы, действия со ссылками на методы, где видно, разделы «нет»),
+  участие в процессах через методы его действий, разбор пунктов по одному и строки, которые разбор не понял.
   На маленьких картах во временной папке pytest: «как будет» (новые, изменённые, уходящие, блоки и волны, блок
   без «Документы:»), битые документы, сверка ссылок, командная строка.
   Требования изменения: каждое правило пометок (открыто) и (не согласовано) — номер строки и текст, обе в строке,
@@ -389,6 +391,164 @@ def test_first_half_links_resolve(model):
     assert checked >= 50
 
 
+# ─── объект ────────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_object_of_the_sample(model):
+    doc = model.docs["ASIS/stock/objects/picks.md"]
+    assert (doc.type, doc.service, doc.name) == ("объект", "stock", "picks")
+    item = model.objects[doc.path]
+    assert item.storage.found == "ASIS/stock/storage/picks.md"
+    assert [p.name for p in item.props] == [
+        "order_id",
+        "items",
+        "qty",
+        "weight",
+        "status",
+        "picked_at",
+    ]
+    status = item.props[4]
+    assert status.choices == ["new", "picked"]
+    assert status.sets == "система — при заведении, человек — когда собрал"
+    assert item.props[0].choices == [] and item.props[0].about.startswith("номер")
+    move = item.moves[0]
+    assert (move.prop, move.src, move.dst, move.action, move.who) == (
+        "status",
+        "new",
+        "picked",
+        "собрать",
+        "кладовщик",
+    )
+    assert [a.verb for a in item.actions] == [*mapdoc.ACTIONS, "собрать"]
+    done = item.actions[-1]
+    assert (done.method, done.path) == ("POST", "/api/v1/picks/{pick_id}/done")
+    assert done.link.found == "ASIS/stock/methods/picks-done.md"
+    assert [a.link for a in item.actions[2:5]] == [None, None, None]
+    assert item.seen[0].link.found == "ASIS/web/pages/picking.md"
+    assert item.none == [] and item.broken == []
+    # ссылки объекта — обычные связи модели: на метод ссылается объект
+    found = mapdoc.refs(model, "stock/methods/picks-done.md")
+    assert ("ASIS/stock/objects/picks.md", "текст") in [
+        (ln.doc, ln.place) for ln in found
+    ]
+    products = model.objects["ASIS/catalog/objects/products.md"]
+    assert products.none == ["Переходы", "Где видно"]
+    assert [m.rel for m in mapdoc.object_methods(model, model.docs[products.doc])] == [
+        "catalog/methods/products-size.md"
+    ]
+    assert [o.key for o in mapdoc.objects(model)] == ["products", "picks"]
+
+
+def test_object_takes_part_through_its_methods(model):
+    picks = mapdoc.doc_processes(model, "stock/objects/picks.md")
+    assert [p.process for p in picks] == ["order-delivery"]
+    # стрелки методов его действий — в порядке процесса, без повторов
+    assert [a.id for a in picks[0].arrows] == ["pick", "list", "done", "ready"]
+    # шаги, которые обрабатывают эти методы
+    assert [(ln.doc, ln.anchor, ln.kind) for ln in picks[0].steps] == [
+        ("ASIS/stock/processes/order-delivery.md", anchor, "обрабатывает")
+        for anchor in ("weigh", "task", "done")
+    ]
+    products = mapdoc.doc_processes(model, "catalog/objects/products.md")
+    assert [(p.process, [a.id for a in p.arrows]) for p in products] == [
+        ("order-delivery", ["weight"])
+    ]
+
+
+def test_object_items_one_by_one():
+    prop = mapdoc.parse_prop(
+        "`status` — где заказ. Задаёт: система. Значения: «new» / «paid»."
+    )
+    assert (prop.name, prop.about, prop.sets, prop.values, prop.choices) == (
+        "status",
+        "где заказ.",
+        "система",
+        "«new» / «paid»",
+        ["new", "paid"],
+    )
+    # «Значения:» раньше «Задаёт:» и без «Задаёт:» — тоже разбирается; чего нет — пусто
+    prop = mapdoc.parse_prop("`paid` — оплачен ли. Значения: есть / нет.")
+    assert (prop.sets, prop.values, prop.choices) == ("", "есть / нет", [])
+    assert mapdoc.parse_prop("status — без кавычек. Задаёт: система.") is None
+    # пометка требований перед пунктом
+    prop = mapdoc.parse_prop(
+        "(не согласовано) `x` — что-то. Задаёт: человек. Значения: «a»."
+    )
+    assert (prop.mark, prop.name) == (mapdoc.UNAGREED, "x")
+
+    move = mapdoc.parse_move("`status`: «new» → «paid» — оплатить — шлюз — по ответу")
+    assert (move.src, move.dst, move.action, move.who) == (
+        "new",
+        "paid",
+        "оплатить",
+        "шлюз — по ответу",
+    )
+    assert mapdoc.parse_move("`status`: «new» → «paid» — оплатить") is None
+    assert mapdoc.parse_move("`status`: new → paid — оплатить — шлюз") is None
+
+    action = mapdoc.parse_action(
+        "создать — `POST /orders` — человек — [POST /orders](../methods/a.md)"
+    )
+    assert (action.verb, action.method, action.path, action.who) == (
+        "создать",
+        "POST",
+        "/orders",
+        "человек",
+    )
+    assert action.result_raw == "../methods/a.md"
+    # итог — всё, что после третьего « — »: в нём « — » может встречаться
+    action = mapdoc.parse_action(
+        "удалить — `DELETE /orders/{id}` — админ — **TODO:** потом — [x](../../x/README.md)"
+    )
+    assert action.result == "**TODO:** потом — [x](../../x/README.md)"
+    assert action.result_raw == ""
+    assert (
+        mapdoc.parse_action("один — `GET /orders/{id}` — никто — нет").result == "нет"
+    )
+    # место заготовки разбирается: незаполненное называет проверка
+    assert mapdoc.parse_action("<д> — `<МЕТОД> /<р>` — <кто> — <итог>") is not None
+    for bad in (
+        "создать — POST /orders — человек — нет",
+        "создать — `FETCH /orders` — человек — нет",
+        "создать — `POST /orders` — человек",
+    ):
+        assert mapdoc.parse_action(bad) is None, bad
+
+    seen = mapdoc.parse_seen("[/orders](../../web/pages/orders.md) — список заказов")
+    assert (seen.text, seen.raw, seen.what) == (
+        "/orders",
+        "../../web/pages/orders.md",
+        "список заказов",
+    )
+    assert mapdoc.parse_seen("экран [/orders](x.md) — список") is None
+    assert mapdoc.parse_seen("[/orders](x.md)") is None
+
+
+def test_object_document_with_broken_items():
+    text = (
+        "# orders\n\nЗаказ.\n\nХранилище: нет\n\n"
+        "## Свойства\n\nТекст вместо пункта.\n- `status` — где. Задаёт: система."
+        " Значения: «a» / «b».\n\n"
+        "## Переходы\n\nнет\n\n"
+        "## Действия\n\n- создать — POST /orders — все — нет\n"
+        "- список — `GET /orders` — все — [GET /orders](../methods/list.md)\n\n"
+        "## Где видно\n\n- экран /orders\n"
+    )
+    doc, errors = mapdoc.parse_doc(text, "ASIS", "shop/objects/orders.md")
+    assert errors == [] and doc.type == "объект"
+    item, errors = mapdoc.build_object(doc)
+    assert errors == [
+        "строка 9: в разделе «Свойства» — только пункты «- …» или одно слово «нет»",
+        "строка 18: пункт не разобран — нужно «- глагол — `МЕТОД /путь` — кто может — итог»",
+        "строка 23: пункт не разобран — нужно «- [экран](../pages/<экран>.md) — что видно»",
+    ]
+    assert item.storage is None and item.none == ["Переходы"]
+    assert item.broken == ["Свойства", "Действия", "Где видно"]
+    assert [p.name for p in item.props] == ["status"]
+    assert [a.verb for a in item.actions] == ["список"]
+    assert item.actions[0].link.raw == "../methods/list.md"
+
+
 # ─── таблица типов и шаблоны ───────────────────────────────────────────────────────────────────────
 
 
@@ -399,7 +559,7 @@ def test_type_paths_match_templates_readme():
         readme,
         flags=re.M,
     )
-    assert len(rows) == 14
+    assert len(rows) == 15
     by_template = {
         spec.template: spec for spec in mapdoc.TYPES if spec.name != "оглавление"
     }
@@ -427,8 +587,9 @@ def template_parts(template: str) -> tuple[list[str], str]:
     return skeleton.strip("\n").split("\n"), rules
 
 
-# В шаблоне названы в обратных кавычках с двоеточием, но это не поля: «Удаляется:» — начало пункта списка.
-NOT_FIELDS = {"block.md": {"Удаляется"}}
+# В шаблоне названы в обратных кавычках с двоеточием, но это не поля: «Удаляется:» — начало пункта списка,
+# «Задаёт:» и «Значения:» — части пункта свойства объекта.
+NOT_FIELDS = {"block.md": {"Удаляется"}, "object.md": {"Задаёт", "Значения"}}
 # Обязательные по словам шаблона, а не по выделению: «все четыре поля» ограничителя.
 REQUIRED_BY_WORDS = {
     "settings.md": {"Сколько", "Где действует", "Где хранится", "При превышении"}

@@ -28,13 +28,18 @@ change.py после переноса «как будет» в «как есть
 якоря нет — заголовок. У ошибки не о документе на месте пути стоит файл или папка, о которых речь.
 
 Проверки и их коды (номер — как в tests/test_check.py и в папках samples/bad/<номер>-<имя>/):
-   1 разбор     ошибки разбора, которые накопила модель mapdoc: нет заголовка, битая таблица, «Код:» не разобран
+   1 разбор     ошибки разбора, которые накопила модель mapdoc: нет заголовка, битая таблица, «Код:» не разобран,
+                пункт объекта не по шаблону или строка раздела объекта — не пункт
    2 ссылка     ссылка md ведёт на существующий файл и якорь; у документа «как будет» цель ищется сначала
                 в md/TOBE, потом в md/ASIS; после изменения ссылка не должна вести на уходящий документ
                 и на якорь, которого нет в новой версии цели
    3 шаблон     документ соответствует шаблону типа по таблице mapdoc.TYPES: первый абзац, обязательные поля
                 и разделы, поля и разделы не из шаблона, порядок, якоря разделов, колонки таблиц, виды и id
                 стрелок; «События:» у потока, «Кто подключает» у пакета, единицы из списка настроек проекта;
+                у объекта — «Хранилище:» на хранилище своего сервиса или «нет», у свойства «Задаёт:» и
+                «Значения:», переход — по свойству с перечнем «…» и значениями из него, пять действий (создать,
+                список, один, изменить, удалить) первыми и по порядку, итог — документ метода или «нет», «Где
+                видно» — документы экранов, «нет» — только в «Переходы» и «Где видно», пометок требований нет;
                 место «<…>» из скелета шаблона, оставшееся незаполненным; имя поля с опечаткой («Вручнуюю:») —
                 разбор принял бы такую строку за текст
    4 потолок    первый абзац метода — не длиннее двух фраз, процесса — четырёх
@@ -538,6 +543,184 @@ def _by_type(ctx: Ctx, doc: mapdoc.Doc) -> list[Finding]:
                 text = f"у стрелки {what}: id стрелки постоянный и один на процесс"
                 out.append(_at(doc, stage, TEMPLATE, text, arrow.line))
             seen.add(arrow.id)
+    if doc.type == "объект" and doc.path in model.objects:
+        out += _object(ctx, doc, model.objects[doc.path])
+    return out
+
+
+def _aim(
+    ctx: Ctx, link: mapdoc.Link | None, kind: str
+) -> tuple[bool, mapdoc.Doc | None]:
+    """Ведёт ли ссылка объекта на документ типа kind: (годится, цель). Битую ссылку называет проверка ссылок —
+    здесь она годится, чтобы не сказать дважды."""
+    if link is None:
+        return False, None
+    if link.problem:
+        return True, None
+    aim = mapdoc.target(ctx.model, link) if link.scope == mapdoc.IN_MAP else None
+    return aim is not None and aim.type == kind, aim
+
+
+def _object(ctx: Ctx, doc: mapdoc.Doc, item: mapdoc.Obj) -> list[Finding]:
+    """Объект по шаблону object.md: «Хранилище:» — хранилище своего сервиса или «нет»; у свойства — «Задаёт:»
+    и «Значения:»; переход — по свойству с перечнем «…» и значениями из него; пять стандартных действий
+    первыми и по порядку, итог — документ метода или «нет»; «Где видно» — документы экранов; «нет» — только
+    в «Переходы» и «Где видно»; пометок требований в карте нет. Как пункт выглядит, сверил разбор."""
+    out = []
+    parts = {part.kind: part for part in doc.sections if part.kind}
+
+    def say(where: str, text: str, line: int = 0) -> None:
+        out.append(_at(doc, parts.get(where), TEMPLATE, text, line))
+
+    storage = doc.top.get("Хранилище")
+    if storage is not None and storage.value != mapdoc.NOTHING:
+        fits, aim = _aim(ctx, item.storage, "хранилище")
+        text = ""
+        if item.storage is None:
+            text = (
+                f"«Хранилище:» — «{storage.value}»: нужна одна ссылка на документ"
+                " хранилища `[<таблица>](../storage/<таблица>.md)` или слово «нет»"
+            )
+        elif not fits:
+            what = _name(aim) if aim else f"`{item.storage.raw}`"
+            text = (
+                f"«Хранилище:» ведёт на {what}: нужна ссылка на документ хранилища"
+                " — `../storage/<таблица>.md`"
+            )
+        elif aim is not None and aim.service != doc.service:
+            text = (
+                f"«Хранилище:» ведёт на хранилище сервиса {aim.service}, а объект лежит"
+                f" у {doc.service}: объект живёт у сервиса, который хранит его данные —"
+                f" перенеси документ в md/{doc.world}/{aim.service}/objects/"
+            )
+        if text:
+            out.append(_at(doc, None, TEMPLATE, text, storage.line))
+    for title in mapdoc.OBJECT_PARTS:
+        part = parts.get(title)
+        if part is None:
+            continue  # нет раздела: сказала проверка разделов
+        if title in item.none and title in ("Свойства", "Действия"):
+            say(
+                title,
+                f"в разделе «{title}» слово «{mapdoc.NOTHING}» не пишется: у объекта"
+                " есть хотя бы одно свойство и всегда пять действий",
+            )
+        elif not part.text:
+            tail = (
+                f" или одно слово «{mapdoc.NOTHING}»"
+                if title in ("Переходы", "Где видно")
+                else ""
+            )
+            say(title, f"раздел «{title}» пустой: допиши пункты{tail}")
+    lists = (item.props, item.moves, item.actions, item.seen)
+    for title, found in zip(mapdoc.OBJECT_PARTS, lists):
+        for one in found:
+            if one.mark:
+                say(
+                    title,
+                    f"строка {one.line}: пометка ({one.mark}) в карте не пишется: вопросы"
+                    " и предложения живут в требованиях задачи — реши пункт и убери"
+                    " пометку",
+                    one.line,
+                )
+    # свойства
+    names = [prop.name for prop in item.props]
+    for name in dict.fromkeys(names):
+        if names.count(name) > 1:
+            say(
+                "Свойства",
+                f"свойство `{name}` описано {names.count(name)} раза: оставь один пункт",
+            )
+    for prop in item.props:
+        lost = [
+            w for w, v in (("Задаёт", prop.sets), ("Значения", prop.values)) if not v
+        ]
+        if lost:
+            say(
+                "Свойства",
+                f"у свойства `{prop.name}` нет {' и '.join(f'«{w}:»' for w in lost)}:"
+                " пиши «- `имя` — что это. Задаёт: человек, система или провайдер."
+                " Значения: …»",
+                prop.line,
+            )
+    # переходы
+    by_name = {prop.name: prop for prop in item.props}
+    for move in item.moves:
+        prop = by_name.get(move.prop)
+        if prop is None:
+            text = (
+                f"переход по свойству `{move.prop}`, а в «Свойства» его нет: допиши"
+                " свойство или поправь имя"
+            )
+        elif not prop.choices:
+            text = (
+                f"переход по свойству `{move.prop}`, а его значения — не перечень «…»:"
+                " переход пишется только у свойства с перечнем"
+            )
+        else:
+            lost = [v for v in (move.src, move.dst) if v not in prop.choices]
+            if not lost:
+                continue
+            listed = " / ".join(f"«{c}»" for c in prop.choices)
+            text = (
+                f"переход `{move.prop}`: «{move.src}» → «{move.dst}» — значения"
+                f" «{lost[0]}» нет в перечне свойства: {listed}"
+            )
+        say("Переходы", text, move.line)
+    # действия
+    verbs = [action.verb for action in item.actions]
+    standard = ", ".join(mapdoc.ACTIONS)
+    # строку действия не понял разбор — он о ней и сказал: набор действий не сверяется
+    missing = [verb for verb in mapdoc.ACTIONS if verb not in verbs]
+    first = verbs[: len(mapdoc.ACTIONS)]
+    for verb in missing if "Действия" not in item.broken else ():
+        say(
+            "Действия",
+            f"нет действия «{verb}»: у объекта всегда пять действий — {standard};"
+            f" такого действия нет — итог «{mapdoc.NOTHING}»",
+        )
+    if not missing and first != list(mapdoc.ACTIONS):
+        say(
+            "Действия",
+            f"действия идут не по шаблону: сейчас {', '.join(first)} — первыми пять"
+            f" в порядке: {standard}, вложенные — после них",
+        )
+    for verb in dict.fromkeys(verbs):
+        if verbs.count(verb) > 1:
+            say(
+                "Действия",
+                f"действие «{verb}» стоит {verbs.count(verb)} раза: оставь одно",
+            )
+    for action in item.actions:
+        if action.result == mapdoc.NOTHING:
+            continue
+        fits, aim = _aim(ctx, action.link, "метод")
+        if fits:
+            continue
+        if aim is not None:
+            what = f"ведёт на {_name(aim)}"
+        elif action.link is not None:
+            what = f"ведёт на `{action.link.raw}`"
+        else:
+            what = f"«{action.result}»"
+        say(
+            "Действия",
+            f"действие «{action.verb}»: итог {what} — нужна ссылка на документ метода"
+            f" `[<МЕТОД> <путь>](../methods/<имя>.md)` или слово «{mapdoc.NOTHING}»",
+            action.line,
+        )
+    # где видно
+    for seen in item.seen:
+        fits, aim = _aim(ctx, seen.link, "экран")
+        if not fits:
+            what = _name(aim) if aim else f"`{seen.raw}`"
+            say(
+                "Где видно",
+                f"«{seen.text}» ведёт на {what}: нужна ссылка на документ экрана —"
+                " `../pages/<экран>.md`, у чужого сервиса"
+                " `../../<сервис>/pages/<экран>.md`",
+                seen.line,
+            )
     return out
 
 
