@@ -45,7 +45,7 @@
   .ico { flex: none; width: var(--icon-sm); height: var(--icon-sm); }
   .ico--md { width: var(--icon-md); height: var(--icon-md); }
 
-  /* Шапка: слева название и разделы, справа фото — меню */
+  /* Шапка: слева название и разделы, справа кружок с первой буквой имени — меню */
   .top { position: sticky; top: 0; z-index: 5; background: var(--color-card); border-bottom: var(--border-width) solid var(--color-border); }
   .top__inner { display: flex; align-items: center; gap: var(--space-3xl); height: var(--header-height); padding: 0 var(--page-gutter); }
   .top__brand { font-weight: var(--font-weight-semibold); color: var(--color-foreground); text-decoration: none; }
@@ -289,7 +289,7 @@
   <button type="button" data-mock-list="none">ничего не найдено</button>
 </nav>
 <script>
-  // Меню по фото: открыть нажатием, закрыть нажатием мимо или Esc; стрелки ходят по пунктам
+  // Меню по кружку: открыть нажатием, закрыть нажатием мимо или Esc; стрелки ходят по пунктам
   const meBtn = document.querySelector('[data-me]');
   const meMenu = document.getElementById('me-menu');
   function menu(open) {

@@ -52,7 +52,7 @@
   .top__nav a:hover { color: var(--color-foreground); }
   body[data-role="admin"] .top__nav, body[data-role="superadmin"] .top__nav { display: flex; }
   body:not([data-role="superadmin"]) .top__nav [data-super] { display: none; }
-  /* Справа — фото вошедшего; нет фото — первая буква имени в кружке; нажатие открывает меню */
+  /* Справа — кружок с первой буквой имени вошедшего, фото не храним; нажатие открывает меню */
   .me { position: relative; }
   .me__photo { display: grid; place-items: center; width: var(--photo-size); height: var(--photo-size); padding: 0; border: 0; border-radius: 50%; background: var(--color-muted); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); cursor: pointer; }
   .me__photo:hover, .me__photo[aria-expanded="true"] { box-shadow: 0 0 0 var(--ring-width) var(--color-border); }
@@ -166,7 +166,7 @@
   </section>
   <section class="card" aria-labelledby="me">
     <div class="who">
-      <span class="avatar" role="img" aria-label="Фото из Telegram">М</span>
+      <span class="avatar" aria-hidden="true">М</span>
       <div>
         <h1 id="me">Мария Соколова<span class="role-badge" data-role-label>Пользователь</span></h1>
         <p class="who__nick">@maria_sokolova <span class="mock-note">пример</span></p>
@@ -275,7 +275,7 @@
     const l = e.target.closest('[data-link]');
     if (l) l.closest('.way').dataset.state = 'linking';
   });
-  // Меню по фото: открыть нажатием, закрыть нажатием мимо или Esc; стрелки ходят по пунктам
+  // Меню по кружку: открыть нажатием, закрыть нажатием мимо или Esc; стрелки ходят по пунктам
   const meBtn = document.querySelector('[data-me]');
   const meMenu = document.getElementById('me-menu');
   function menu(open) {

@@ -45,7 +45,7 @@
   .ico { flex: none; width: var(--icon-sm); height: var(--icon-sm); }
   .ico--md { width: var(--icon-md); height: var(--icon-md); }
 
-  /* Шапка: слева название и разделы, справа фото — меню */
+  /* Шапка: слева название и разделы, справа кружок с первой буквой имени — меню */
   .top { position: sticky; top: 0; z-index: 5; background: var(--color-card); border-bottom: var(--border-width) solid var(--color-border); }
   .top__inner { display: flex; align-items: center; gap: var(--space-3xl); height: var(--header-height); padding: 0 var(--page-gutter); }
   .top__brand { font-weight: var(--font-weight-semibold); color: var(--color-foreground); text-decoration: none; }
@@ -139,6 +139,11 @@
   <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></g></symbol>
   <symbol id="i-switch" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></g></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></g></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></g></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></g></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></g></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></g></symbol>
 </svg>
 
 <header class="top">
@@ -182,7 +187,7 @@
 
 </nav>
 <script>
-  // Меню по фото: открыть нажатием, закрыть нажатием мимо или Esc; стрелки ходят по пунктам
+  // Меню по кружку: открыть нажатием, закрыть нажатием мимо или Esc; стрелки ходят по пунктам
   const meBtn = document.querySelector('[data-me]');
   const meMenu = document.getElementById('me-menu');
   function menu(open) {
