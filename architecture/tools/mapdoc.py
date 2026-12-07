@@ -1293,16 +1293,19 @@ def blocks(model: Model) -> list[Block]:
 
 
 # ─── требования изменения ──────────────────────────────────────────────────────────────────────────
-# Решения изменения живут в его требованиях — задаче бэклога: файл promt-<тема>.md и md папки <тема>/ рядом с ним.
-# Пункт без пометки согласован; (открыто) — вопрос решающему; (не согласовано) — предложение сессии, на которое
-# решающий ещё не ответил. Какие файлы входят в требования и какие строки считаются пометкой, записано только
-# здесь: «где мы», проверка, страница изменения и бэклог видят один и тот же список.
+# Решения изменения живут в его требованиях — задаче бэклога: папке <тема>/ с README.md, объектами objects/
+# и другими md. Поле «Требования:» файла изменения ведёт на её README.md. Пункт без пометки согласован;
+# (открыто) — вопрос решающему; (не согласовано) — предложение сессии, на которое решающий ещё не ответил. Какие
+# файлы входят в требования и какие строки считаются пометкой, записано только здесь: «где мы», проверка,
+# страница изменения и бэклог видят один и тот же список.
 
 OPEN, UNAGREED = "открыто", "не согласовано"
 # Сама пометка; сразу после «, * и ` — слово о пометке.
 MARK_RE = re.compile(rf"(?<![«*`])\(({OPEN}|{UNAGREED})\)")
 QUOTE_RE = re.compile(r"«[^«»]*»")
-PROMT_RE = re.compile(r"promt-(.+)\.md")
+TASK_README = "README.md"  # задача бэклога: <тема>/README.md
+# Старый вид задачи — файл promt-<тема>.md рядом с папкой: больше не читается, «Требования:» на него — ошибка.
+OLD_PROMT_RE = re.compile(r"promt-.+\.md")
 
 
 @dataclass(frozen=True)
@@ -1352,31 +1355,27 @@ def text_marks(text: str, file: str = "") -> list[Mark]:
 
 
 def requirement_files(target: Path) -> list[Path]:
-    """Набор файлов требований по тому, на что ведёт поле «Требования:». Файл promt-<тема>.md — он сам и все md
-    папки <тема>/ рядом с ним, с подпапками: материалы задачи — тоже требования. Папка или её README.md — все md
-    папки с подпапками. Другой md — он один. Не md (макеты, картинки) в набор не входят; чего нет на диске,
+    """Набор файлов требований по тому, на что ведёт поле «Требования:». README.md задачи или её папка —
+    README.md первым, за ним все остальные md папки с подпапками по пути: объекты objects/, CHECK.md, заметки —
+    тоже требования. Другой md — он один. Не md (макеты, картинки) в набор не входят; чего нет на диске,
     того нет и в наборе."""
-
-    def inside(folder: Path) -> list[Path]:
-        found = [p for p in folder.rglob("*.md") if p.is_file()]
-        return sorted(
-            found, key=lambda p: _path_order(p.relative_to(folder).as_posix())
-        )
-
-    if target.name == "README.md":
-        target = target.parent
-    if target.is_dir():
-        return inside(target)
-    out = [target] if target.is_file() else []
-    theme = PROMT_RE.fullmatch(target.name)
-    if theme and (target.parent / theme.group(1)).is_dir():
-        out += inside(target.parent / theme.group(1))
-    return out
+    folder = target.parent if target.name == TASK_README else target
+    if not folder.is_dir():
+        return [target] if target.is_file() else []
+    found = [p for p in folder.rglob("*.md") if p.is_file()]
+    return sorted(
+        found,
+        key=lambda p: (
+            p != folder / TASK_README,
+            _path_order(p.relative_to(folder).as_posix()),
+        ),
+    )
 
 
 def change_requirements(model: Model) -> tuple[list[Path], list[str]]:
     """Требования идущего изменения: (файлы набора, что не нашлось — строками). Набор — по каждой ссылке поля
-    «Требования:» в md/TOBE/change.md (requirement_files). Изменения нет — ([], [])."""
+    «Требования:» в md/TOBE/change.md (requirement_files); ссылка на старый promt-<тема>.md — в «что не нашлось».
+    Изменения нет — ([], [])."""
     change = model.docs.get("TOBE/change.md")
     if change is None:
         return [], []
@@ -1393,8 +1392,14 @@ def change_requirements(model: Model) -> tuple[list[Path], list[str]]:
         if link.scope != IN_REPO or link.to_path.startswith("../"):
             lost.append(f"«Требования:» ведёт не на файл репо: {link.raw}")
             continue
+        if OLD_PROMT_RE.fullmatch(Path(link.to_path).name):
+            lost.append(
+                f"«Требования:» ведёт на старый вид задачи {link.to_path}: задача — папка"
+                " <тема>/ с README.md (backlog.py migrate)"
+            )
+            continue
         found = requirement_files(model.repo / link.to_path)
-        if not found and not (model.repo / link.to_path).is_dir():
+        if not (model.repo / link.to_path).exists():
             lost.append(f"файла требований нет: {link.to_path}")
         files += found
     return list(dict.fromkeys(files)), lost

@@ -9,9 +9,13 @@
 
   python architecture/tools/where.py
       изменение, ветка, шаг, блоки, вопросы к решающему, что дальше
-  python architecture/tools/where.py --gate start
+  python architecture/tools/where.py --gate start [--task <тема>]
       можно начинать изменение: изменения нет (или старт уже идёт); с git — не стоим на ветке change/…,
-      оставшейся от перенесённого, но не слитого изменения; незакоммиченное только называется
+      оставшейся от перенесённого, но не слитого изменения; незакоммиченное только называется. С --task —
+      ещё и задача бэклога готова к /dev: та же проверка, что backlog.py ready <тема>; не готова — ворота
+      закрыты, причины — строками под ответом. Без --task готовность не проверяется — в ответе так и сказано:
+      на шаге «старт» её уже проверил change.py start, а вопросы, которые /dev-start пишет в требования,
+      ворота старта не закрывают
   python architecture/tools/where.py --gate ready
       описание готово к «да»: документы и блоки есть, в требованиях нет (открыто) и (не согласовано),
       в md/TOBE нет ошибок разбора и ссылок md без цели, перенос не оставит без цели ни одной ссылки md —
@@ -39,16 +43,18 @@
 а когда его работа сделана — /dev-describe; описание — /dev-describe; блоки — /dev-block <bN> и change.py
 block-done; сдача — /dev-deliver; перенос сделан, ветка не слита — /dev-deliver (PR и слияние).
 
-Вопросы к решающему — строки требований изменения с пометкой (открыто) или (не согласовано). Требования — файл
-по полю «Требования:» в change.md и md папки задачи рядом с ним; какие файлы входят и что считается пометкой,
-решает mapdoc.py (change_requirements, requirement_marks): пометка в «кавычках», в `обратных кавычках`
-и **жирная** — слово о пометке, а не пометка. Полную проверку «как будет» делает check.py: ворота её не зовут.
+Вопросы к решающему — строки требований изменения с пометкой (открыто) или (не согласовано). Требования — задача
+бэклога: README.md по полю «Требования:» в change.md и все md её папки, объекты objects/ тоже; какие файлы входят
+и что считается пометкой, решает mapdoc.py (change_requirements, requirement_marks): пометка в «кавычках»,
+в `обратных кавычках` и **жирная** — слово о пометке, а не пометка. Полную проверку «как будет» делает check.py:
+ворота её не зовут.
 
 Что читает. Карту через mapdoc.py (change.md, блоки, документы md/TOBE), файлы требований, настройки проекта
-(decider — как назвать решающего); с git — имя текущей ветки и список незакоммиченных файлов. Ничего не пишет.
+(decider — как назвать решающего); --gate start --task — задачу бэклога через backlog.py (ready); с git — имя
+текущей ветки и список незакоммиченных файлов. Ничего не пишет.
 
-Коды выхода: где мы — 0; --gate — 0 открыты, 1 закрыты и причина; 2 — неверный вызов, в корне карты нет md/
-или состояние, в котором шаг не узнать: в md/TOBE лежат документы, а change.md нет.
+Коды выхода: где мы — 0; --gate — 0 открыты, 1 закрыты и причина; 2 — неверный вызов (--task не с --gate
+start), в корне карты нет md/ или состояние, в котором шаг не узнать: в md/TOBE лежат документы, а change.md нет.
 """
 
 from __future__ import annotations
@@ -61,6 +67,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import backlog  # noqa: E402
 import mapdoc  # noqa: E402
 
 CHANGE = "TOBE/change.md"  # документ изменения: ключ в модели
@@ -310,7 +317,23 @@ def tobe_errors(state: State) -> list[str]:
     return out + [f"после переноса без цели: {x}" for x in broken_after(state.model)]
 
 
-def gate_start(state: State, use_git: bool) -> tuple[bool, str]:
+def task_ready(state: State, task: str) -> tuple[bool, str]:
+    """Готова ли задача бэклога task к /dev — та же проверка, что backlog.py ready: (да или нет, строка
+    ответа и под ней причины по строке на каждую)."""
+    try:
+        reasons = backlog.ready(state.model.root, task)
+    except backlog.Fail as error:
+        reasons = [str(error)]
+    if not reasons:
+        return True, f"задача {task} готова к /dev"
+    head = (
+        f"задача {task} не готова к /dev — причин {len(reasons)}; довести: /backlog"
+        f" ({TOOL}backlog.py ready {task})"
+    )
+    return False, "\n".join([head, *(f"  {line}" for line in reasons)])
+
+
+def gate_start(state: State, use_git: bool, task: str = "") -> tuple[bool, str]:
     ok, notes = True, []
     if state.step == NO_CHANGE:
         notes.append("изменения нет")
@@ -338,13 +361,25 @@ def gate_start(state: State, use_git: bool) -> tuple[bool, str]:
             names = [x.split(None, 1)[-1] for x in dirty.splitlines() if x.strip()]
             some = f": {', '.join(names[:5])}" if names else ""
             notes.append(f"незакоммичено файлов: {len(names)}{some}")
-    return ok, "; ".join(notes)
+    if not task:
+        if state.step == NO_CHANGE:
+            notes.append(
+                "готовность задачи к /dev не проверена: задача не названа (--task <тема>)"
+            )
+        return ok, "; ".join(notes)
+    ready, said = task_ready(state, task)
+    head, _, reasons = said.partition("\n")
+    notes.append(head)
+    return ok and ready, "; ".join(notes) + (f"\n{reasons}" if reasons else "")
 
 
-def gate(state: State, name: str, use_git: bool = False) -> tuple[bool, str]:
-    """Открыты ли ворота name и почему: (да или нет, причина одной строкой)."""
+def gate(
+    state: State, name: str, use_git: bool = False, task: str = ""
+) -> tuple[bool, str]:
+    """Открыты ли ворота name и почему: (да или нет, причина одной строкой; у start с задачей task, которая
+    не готова к /dev, — ещё строки причин под ней)."""
     if name == "start":
-        return gate_start(state, use_git)
+        return gate_start(state, use_git, task)
     if name not in GATES:
         raise StateError(f"нет ворот «{name}»: {', '.join(GATES)}")
     if state.change is None:
@@ -597,12 +632,21 @@ def main(argv: list[str] | None = None) -> int:
         "--root", help="корень карты: папка с project/ и md/; без флага — карта репо"
     )
     parser.add_argument("--gate", choices=GATES, help="открыты ли ворота шага")
+    parser.add_argument(
+        "--task",
+        metavar="ТЕМА",
+        default="",
+        help="с --gate start: ещё и задача бэклога готова к /dev",
+    )
     parser.add_argument("--no-git", action="store_true", help="не звать git вовсе")
     args = parser.parse_args(argv)
+    if args.task and args.gate != "start":
+        print("where: --task — только с --gate start", file=sys.stderr)
+        return 2
     try:
         state = read(args.root or mapdoc.default_root())
         if args.gate:
-            ok, why = gate(state, args.gate, not args.no_git)
+            ok, why = gate(state, args.gate, not args.no_git, args.task)
             print(f"ворота {args.gate}: {'открыты' if ok else 'закрыты'} — {why}")
             return 0 if ok else 1
         print("\n".join(report(state, not args.no_git)))

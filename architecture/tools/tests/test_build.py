@@ -467,7 +467,7 @@ def test_long_table_is_wide_with_search(tmp_path):
 
 def test_open_questions_close_the_gate(tmp_path):
     root = copy_sample(tmp_path / "good")
-    reqs = root.parent / "_backlog" / "promt-payment-retry.md"
+    reqs = root.parent / "_backlog" / "payment-retry" / "README.md"
     text = reqs.read_text(encoding="utf-8")
     text = text.replace(
         "- **Покупатель ждёт оплату на экране** {#d-poll}",
